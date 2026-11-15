@@ -135,16 +135,16 @@ export function PublicQuizCard({
           </div>
         </div>
 
-        {/* Action Button: Full-width Start Quiz (as in Image 3) */}
+        {/* Action Button: Full-width Start CTA */}
         <div className="mt-3 pt-1">
           {(() => {
-            const fallbackLabel = t("public.startQuiz");
+            const fallbackLabel = t("public.start");
             const ctaLabel =
               primaryLabel && primaryLabel.length > 0
                 ? primaryLabel
-                : fallbackLabel.length > 0
+                : fallbackLabel.length > 0 && fallbackLabel !== "public.start"
                   ? fallbackLabel
-                  : "Start Quiz";
+                  : "Start";
             return href && !locked ? (
               <Link
                 href={href}
