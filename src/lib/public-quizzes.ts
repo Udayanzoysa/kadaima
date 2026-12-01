@@ -122,16 +122,18 @@ export type PublicHomepagePayload = {
 };
 
 /** Server-side catalog fetch for SSR — guest unlock state is refreshed client-side. */
-export async function fetchPublicQuizzes(): Promise<CatalogQuiz[]> {
-  try {
-    const res = await fetch(`${APP_CONFIG.apiUrl}/public/quizzes`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return [];
-    return (await res.json()) as CatalogQuiz[];
-  } catch {
-    return [];
+export async function fetchPublicQuizzes(courseId?: string): Promise<CatalogQuiz[]> {
+  const query = courseId ? `?courseId=${encodeURIComponent(courseId)}` : "";
+  const res = await fetch(`${APP_CONFIG.apiUrl}/public/quizzes${query}`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) {
+    throw new Error(`Public quiz catalog returned HTTP ${res.status}`);
   }
+
+  const quizzes: unknown = await res.json();
+  if (!Array.isArray(quizzes)) throw new Error("Public quiz catalog returned an invalid response");
+  return quizzes as CatalogQuiz[];
 }
 
 /** Resolved home layout, featured courses, banners, and SEO quick links. */
@@ -144,21 +146,6 @@ export async function fetchPublicHomepage(): Promise<PublicHomepagePayload | nul
     return (await res.json()) as PublicHomepagePayload;
   } catch {
     return null;
-  }
-}
-
-/** Published quizzes for one course — used by the See All course page. */
-export async function fetchPublicQuizzesByCourse(courseId: string): Promise<CatalogQuiz[]> {
-  const id = courseId.trim();
-  if (!id) return [];
-  try {
-    const res = await fetch(`${APP_CONFIG.apiUrl}/public/quizzes?courseId=${encodeURIComponent(id)}`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return [];
-    return (await res.json()) as CatalogQuiz[];
-  } catch {
-    return [];
   }
 }
 

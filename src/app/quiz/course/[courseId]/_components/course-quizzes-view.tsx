@@ -33,6 +33,11 @@ const QuizUnlockModal = dynamic(
   { ssr: false },
 );
 
+const drivingCoverSizes =
+  "(min-width: 1280px) 459px, (min-width: 1024px) calc((100vw - 362px) / 2), (min-width: 640px) calc((100vw - 60px) / 2), calc(100vw - 32px)";
+const courseCoverSizes =
+  "(min-width: 1280px) 302px, (min-width: 1024px) calc((100vw - 362px) / 2), (min-width: 640px) calc((100vw - 60px) / 2), calc(100vw - 32px)";
+
 function sectionSubtitle(kind: ReturnType<typeof courseKindFromTitle>, t: (key: string) => string): string {
   return t(courseSectionSubtitleKey(kind));
 }
@@ -98,6 +103,8 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
   }, [courseId, t]);
 
   useEffect(() => {
+    if (!getClientCookie("session_token") && !getOrCreateGuestLead()?.guestSessionId) return;
+
     let cancelled = false;
     let idleId: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -160,7 +167,7 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
     else params.set("module", moduleId);
     const qs = params.toString();
     const path = `/quiz/course/${courseId}`;
-    router.replace(qs ? `${path}?${qs}` : path, { scroll: false });
+    window.history.replaceState(null, "", qs ? `${path}?${qs}` : path);
   };
 
   const needsUnlock = (quiz: CatalogQuiz) => Boolean(quiz.requiresUnlock) && quiz.unlocked !== true;
@@ -194,14 +201,8 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
     : "font-medium text-kd-text hover:bg-kd-surface-alt";
 
   return (
-    <PublicQuizShell activeNav="quiz" legacyTheme={isDriving}>
-      <main
-        className={
-          isDriving
-            ? "mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
-            : "public-container flex-1 py-5 sm:py-7"
-        }
-      >
+    <PublicQuizShell activeNav="quiz" legacyTheme={isDriving} standardContainer>
+      <main className="public-container flex-1 py-5 sm:py-7">
         <PublicBreadcrumbs
           className={cn(
             "mb-3",
@@ -215,18 +216,19 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
         />
 
         <header
-          className={
+          className={cn(
+            "mb-5 rounded-[16px] border px-4 py-4 sm:mb-6 sm:px-7 sm:py-5",
             isDriving
-              ? "mb-4 border-b border-slate-200/70 pb-3"
-              : "mb-6 rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7"
-          }
+              ? "border-[#DFE7F1] bg-white"
+              : "border-kd-border bg-kd-surface",
+          )}
         >
           <h1
             className={cn(
-              "font-bold tracking-tight break-words",
+              "break-words text-xl font-bold leading-[1.2] tracking-tight sm:text-3xl",
               isDriving
-                ? "font-[family-name:var(--font-outfit)] text-lg text-[#123a6b] sm:text-xl md:text-2xl"
-                : "font-[family-name:var(--font-jakarta)] text-2xl text-kd-text sm:text-3xl",
+                ? "font-[family-name:var(--font-outfit)] text-[#123a6b]"
+                : "font-[family-name:var(--font-jakarta)] text-kd-text",
             )}
           >
             {courseTitle}
@@ -353,7 +355,7 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
 
             {!loading && visibleQuizzes.length > 0 ? (
               <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", !isDriving && "xl:grid-cols-3")}>
-                {visibleQuizzes.map((quiz) => {
+                {visibleQuizzes.map((quiz, index) => {
                   const desc =
                     plainFromHtml(localize(quiz.description, locale as "en" | "si" | "ta")) ||
                     (quiz.module ? localize(quiz.module.title as LocalizedText, locale as "en" | "si" | "ta") : null) ||
@@ -367,6 +369,8 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
                       questionCount={quiz._count.questions}
                       viewCount={quiz._count.attempts ?? 0}
                       coverImageUrl={mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl)}
+                      coverSizes={isDriving ? drivingCoverSizes : courseCoverSizes}
+                      prioritizeCover={isDriving && index === 0}
                       locked={needsUnlock(quiz)}
                       languages={quiz.languages}
                       language={quiz.language}

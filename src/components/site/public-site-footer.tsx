@@ -30,6 +30,7 @@ type PublicSiteFooterProps = {
   poweredByAfter?: string;
   withMobileNavPad?: boolean;
   isMarketplaceTheme?: boolean;
+  standardContainer?: boolean;
   className?: string;
 };
 
@@ -99,6 +100,7 @@ export function PublicSiteFooter({
   poweredByAfter,
   withMobileNavPad = true,
   isMarketplaceTheme = false,
+  standardContainer = isMarketplaceTheme,
   className,
 }: PublicSiteFooterProps) {
   const whatsappHref = formatWhatsappHref(whatsappE164);
@@ -118,7 +120,7 @@ export function PublicSiteFooter({
       <div
         className={cn(
           "py-8 sm:py-10",
-          isMarketplaceTheme ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
+          standardContainer ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
         )}
       >
         {/* Mobile: compact stack */}
@@ -256,7 +258,7 @@ export function PublicSiteFooter({
         <div
           className={cn(
             "flex flex-col items-center justify-between gap-1 py-3 sm:flex-row",
-            isMarketplaceTheme ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
+            standardContainer ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
           )}
         >
           <p className={cn("text-xs", isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500")}>{copyright}</p>

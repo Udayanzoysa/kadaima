@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 
 import { PublicQuizCard } from "@/components/quiz/public-quiz-card";
-import { PublicCatalogSearch } from "@/components/site/public-catalog-search";
 import { PublicEmptyState, PublicErrorBanner } from "@/components/site/public-feedback";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +50,10 @@ type HomeSection = PublicHomepagePayload["sections"][number];
 const QuizUnlockModal = dynamic(() => import("./quiz-unlock-modal").then((m) => m.QuizUnlockModal), {
   ssr: false,
 });
+
+// Match the catalog columns, gaps, and public container gutters.
+const CATALOG_COVER_SIZES =
+  "(min-width: 1440px) 288px, (min-width: 1280px) 389px, (min-width: 1024px) calc((100vw - 112px) / 3), (min-width: 768px) calc((100vw - 64px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
 
 function QuizCatalogSkeleton({ label }: { label: string }) {
   return (
@@ -473,7 +476,7 @@ export function PublicQuizCatalog({
   }, [byCourse, selectedLevel, activePill, searchQuery, locale]);
 
   const discoveryBar = (
-    <div className="mb-6 space-y-3 rounded-2xl border border-kd-border bg-kd-surface p-3 sm:p-4">
+    <div className="mb-6 space-y-3 rounded-[16px] border border-kd-border bg-kd-surface p-3.5 sm:p-4">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex min-w-0 flex-1 items-center">
           <Search className="pointer-events-none absolute left-3 size-4 text-kd-text-muted" aria-hidden />
@@ -562,6 +565,7 @@ export function PublicQuizCatalog({
     <div className="min-w-0 flex-1 space-y-8">
       {filteredCourses.map((group) => {
         const isDriving = group.kind === "driving";
+        const courseHref = `/quiz/course/${group.courseId}`;
         const quizzesForSection =
           group.courseId === activeCourseId && activeModuleId !== "all"
             ? group.items.filter((q) => q.module?.id === activeModuleId)
@@ -569,20 +573,27 @@ export function PublicQuizCatalog({
 
         return (
           <section key={group.courseId} id={`course-section-${group.courseId}`} className="scroll-mt-20 space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-kd-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-kd-border pb-3">
               <div className="min-w-0">
-                <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold tracking-tight text-kd-text md:text-xl">
-                  {group.courseTitle}
+                <h2 className="font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-kd-text sm:text-2xl">
+                  <Link
+                    href={courseHref}
+                    prefetch={false}
+                    className="break-words hover:text-kd-primary focus-visible:underline"
+                  >
+                    {group.courseTitle}
+                  </Link>
                 </h2>
                 <p className="mt-1 text-sm text-kd-text-muted">{courseSectionSubtitle(group.kind, t)}</p>
               </div>
               <Link
-                href={`/quiz/course/${group.courseId}`}
+                href={courseHref}
+                prefetch={false}
                 aria-label={`See all ${group.courseTitle} quizzes`}
-                className="inline-flex min-h-10 shrink-0 items-center gap-1 text-xs font-semibold text-kd-primary transition hover:text-kd-primary-hover hover:underline sm:text-sm"
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-kd-primary px-4 text-sm font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt focus-visible:ring-2 focus-visible:ring-kd-primary/40"
               >
                 <span>{t("public.seeAll") || "See All"}</span>
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-4" aria-hidden />
               </Link>
             </div>
 
@@ -607,6 +618,7 @@ export function PublicQuizCatalog({
                       questionCount={quiz._count.questions}
                       viewCount={quiz._count.attempts ?? 0}
                       coverImageUrl={mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl)}
+                      coverSizes={embed ? undefined : CATALOG_COVER_SIZES}
                       locked={needsUnlock(quiz)}
                       languages={quiz.languages}
                       language={quiz.language}
@@ -676,30 +688,30 @@ export function PublicQuizCatalog({
   return (
     <PublicQuizShell activeNav="quiz">
       <main className="public-container flex-1 space-y-6 py-5 sm:space-y-8 sm:py-7">
-        <section className="rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
-          <div className="max-w-2xl space-y-3">
+        <section className="rounded-[16px] border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+          <div className="max-w-2xl space-y-3.5">
             <span className="inline-flex rounded-md border border-kd-border bg-kd-surface-alt px-3 py-1 text-[11px] font-bold tracking-wider text-kd-primary uppercase">
               {t("public.hero.badge")}
             </span>
-            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold leading-tight tracking-tight text-kd-text sm:text-3xl lg:text-4xl">
+            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold leading-[1.2] tracking-tight text-kd-text sm:text-3xl lg:text-[36px]">
               {t("public.hero.title")}
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-kd-text-muted md:text-base">
+            <p className="max-w-2xl text-[15px] leading-relaxed text-kd-text-muted sm:text-[16px]">
               {t("public.hero.description")}
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
                 size="lg"
-                className="h-11 bg-kd-primary px-5 font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:ring-kd-primary/40"
+                className="h-11 gap-2 rounded-lg bg-kd-primary px-5 text-[15px] font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:ring-kd-primary/40"
                 onClick={handleResume}
               >
-                <Play className="size-4 fill-current" />
+                <Play className="size-4" aria-hidden />
                 {firstInProgressId ? t("public.hero.resumeLastQuiz") : t("public.hero.browseQuizzes")}
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="h-11 border-kd-primary bg-transparent px-5 font-semibold text-kd-primary hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:ring-kd-primary/40 dark:border-kd-primary dark:bg-transparent dark:hover:bg-kd-surface-alt"
+                className="h-11 rounded-lg border-kd-primary bg-transparent px-5 text-[15px] font-semibold text-kd-primary hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:ring-kd-primary/40 dark:border-kd-primary dark:bg-transparent dark:hover:bg-kd-surface-alt"
                 onClick={() => router.push("/quiz/in-progress")}
               >
                 {t("public.hero.viewProgress")}

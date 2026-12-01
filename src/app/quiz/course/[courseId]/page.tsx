@@ -10,7 +10,7 @@ import { PublicContentSkeleton } from "@/components/site/public-content-skeleton
 import { APP_CONFIG } from "@/config/app-config";
 import { buildPageMetadata, jsonLdCollectionPage, withSeoOverrides } from "@/lib/page-seo";
 import { courseKindFromTitle, isValidCourseId } from "@/lib/public-catalog";
-import { fetchPublicQuizzesByCourse } from "@/lib/public-quizzes";
+import { fetchPublicQuizzes } from "@/lib/public-quizzes";
 import { type LocalizedText, localize, plainTextFromLocalized } from "@/types/quiz";
 
 import { CourseQuizzesView } from "./_components/course-quizzes-view";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: CoursePageProps): Promise<Met
     });
   }
 
-  const quizzes = await fetchPublicQuizzesByCourse(courseId);
+  const quizzes = await fetchPublicQuizzes(courseId);
   const course = quizzes[0]?.course;
   const titleBase = courseTitleEn(course?.title) || "Practice quizzes";
   const count = quizzes.length;
@@ -63,7 +63,7 @@ export default async function CourseQuizzesPage({ params }: CoursePageProps) {
   const { courseId } = await params;
   if (!isValidCourseId(courseId)) notFound();
 
-  const quizzes = await fetchPublicQuizzesByCourse(courseId);
+  const quizzes = await fetchPublicQuizzes(courseId);
   if (quizzes.length === 0) notFound();
 
   const course = quizzes[0].course;
@@ -92,7 +92,7 @@ export default async function CourseQuizzesPage({ params }: CoursePageProps) {
       />
       <Suspense
         fallback={
-          <PublicQuizShell activeNav="quiz" legacyTheme={courseKindFromTitle(course.title) === "driving"}>
+          <PublicQuizShell activeNav="quiz" legacyTheme={courseKindFromTitle(course.title) === "driving"} standardContainer>
             <PublicContentSkeleton variant="page" className="flex-1 py-6" />
           </PublicQuizShell>
         }

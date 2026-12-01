@@ -73,12 +73,14 @@ export function PublicQuizShell({
   activeNav,
   brandSlot,
   legacyTheme = false,
+  standardContainer = !legacyTheme,
   drivingExamLinks = [],
 }: {
   children: React.ReactNode;
   activeNav?: PublicNavId;
   brandSlot?: React.ReactNode;
   legacyTheme?: boolean;
+  standardContainer?: boolean;
   drivingExamLinks?: HomepageSeoQuickLink[];
 }) {
   const pathname = usePathname();
@@ -206,7 +208,7 @@ export function PublicQuizShell({
         <div
           className={cn(
             "flex h-16 items-center justify-between gap-3",
-            legacyTheme ? "mx-auto w-full max-w-7xl px-3 sm:px-6" : "public-container",
+            standardContainer ? "public-container" : "mx-auto w-full max-w-7xl px-3 sm:px-6",
           )}
         >
           <div className="flex min-w-0 items-center gap-4 xl:gap-6">
@@ -434,6 +436,7 @@ export function PublicQuizShell({
 
       <PublicSiteFooter
         isMarketplaceTheme={!legacyTheme}
+        standardContainer={standardContainer}
         withMobileNavPad={false}
         copyright={t("public.footerRights").replace("{year}", String(new Date().getFullYear()))}
         appStoresComingSoon={t("public.footer.appStoresComingSoon")}

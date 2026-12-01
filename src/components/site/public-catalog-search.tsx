@@ -30,7 +30,8 @@ export function PublicCatalogSearch({
 }) {
   const router = useRouter();
   const { locale, t } = useI18n();
-  const [catalogIndex, setCatalogIndex] = useState<CatalogIndex | null>(null);
+  const [catalogIndex, setCatalogIndex] = useState<CatalogIndex | null>();
+  const [searchStarted, setSearchStarted] = useState(autoFocus);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -41,21 +42,23 @@ export function PublicCatalogSearch({
   }, [searchQuery]);
 
   useEffect(() => {
+    if (!searchStarted) return;
+
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch(`${APP_CONFIG.apiUrl}/public/quizzes/catalog-index`);
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("Could not load the quiz search index");
         const data = (await res.json()) as CatalogIndex;
         if (!cancelled) setCatalogIndex(data);
       } catch {
-        /* search stays empty until index loads */
+        if (!cancelled) setCatalogIndex(null);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [searchStarted]);
 
   const searchHits = useMemo(
     () => searchCatalogIndex(catalogIndex?.entries ?? [], debouncedQuery, 10),
@@ -79,10 +82,14 @@ export function PublicCatalogSearch({
         type="search"
         value={searchQuery}
         onChange={(e) => {
+          setSearchStarted(true);
           setSearchQuery(e.target.value);
           setSearchOpen(true);
         }}
-        onFocus={() => setSearchOpen(true)}
+        onFocus={() => {
+          setSearchStarted(true);
+          setSearchOpen(true);
+        }}
         onBlur={() => {
           window.setTimeout(() => setSearchOpen(false), 150);
         }}
@@ -97,7 +104,9 @@ export function PublicCatalogSearch({
       />
       {searchOpen && debouncedQuery.length > 0 ? (
         <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-          {searchHits.length === 0 ? (
+          {catalogIndex === undefined ? (
+            <p className="px-3 py-2 text-sm text-slate-500" role="status">{t("customer.loading")}</p>
+          ) : searchHits.length === 0 ? (
             <p className="px-3 py-2 text-sm text-slate-500">{t("public.searchNoResults")}</p>
           ) : (
             searchHits.map((hit) => (

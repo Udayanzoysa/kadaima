@@ -28,6 +28,8 @@ export function PublicQuizCard({
   questionCount,
   viewCount = 0,
   coverImageUrl,
+  coverSizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
+  prioritizeCover = false,
   locked = false,
   languages,
   language,
@@ -43,6 +45,8 @@ export function PublicQuizCard({
   questionCount: number;
   viewCount?: number;
   coverImageUrl?: string | null;
+  coverSizes?: string;
+  prioritizeCover?: boolean;
   locked?: boolean;
   languages?: Array<SupportedLocale | string> | null;
   language?: SupportedLocale | string | null;
@@ -87,7 +91,9 @@ export function PublicQuizCard({
             src={coverImageUrl}
             alt={title}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            sizes={coverSizes}
+            loading={prioritizeCover ? "eager" : "lazy"}
+            fetchPriority={prioritizeCover ? "high" : undefined}
             className="object-cover transition duration-300 group-hover:scale-105"
             onError={() => setImgError(true)}
           />
@@ -133,7 +139,7 @@ export function PublicQuizCard({
           )}
         >
           {href ? (
-            <Link href={href} className="hover:underline focus-visible:outline-hidden focus-visible:underline">
+            <Link href={href} prefetch={false} className="hover:underline focus-visible:outline-hidden focus-visible:underline">
               {title}
             </Link>
           ) : (
@@ -196,7 +202,7 @@ export function PublicQuizCard({
                   ? fallbackLabel
                   : "Start";
             return href && !locked ? (
-              <Link href={href} className={actionClass}>
+              <Link href={href} prefetch={false} className={actionClass}>
                 <Play className="size-3 fill-current" />
                 <span>{ctaLabel}</span>
               </Link>
