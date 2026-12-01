@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { UiText } from "@/components/i18n/ui-text";
 import { JsonLd } from "@/components/site/json-ld";
 import { SiteStaticPage } from "@/components/site/site-static-page";
 import { APP_CONFIG } from "@/config/app-config";
@@ -24,33 +25,26 @@ export default function AboutPage() {
           description,
         })}
       />
-      <SiteStaticPage title="About Kadaima" subtitle="Sri Lanka’s online exam & quiz portal for students and teachers.">
-        <p>
-          Kadaima helps students practise for school and national exams with structured quizzes, timed attempts, and
-          clear results — while teachers publish courses, question banks, and public practice papers.
-        </p>
+      <SiteStaticPage title="aboutUi.title" subtitle="aboutUi.subtitle">
+        <p><UiText id="aboutUi.overview" /></p>
 
-        <h2>What we offer</h2>
+        <h2><UiText id="aboutUi.features" /></h2>
         <ul>
-          <li>Practice quizzes in English, Sinhala, and/or Tamil</li>
-          <li>Timed attempts with progress saving and result summaries</li>
-          <li>Teacher pages to share quizzes and class resources</li>
-          <li>Optional unlock and subscription options for premium practice content</li>
+          <li><UiText id="aboutUi.multilingual" /></li>
+          <li><UiText id="aboutUi.progress" /></li>
+          <li><UiText id="aboutUi.teacherPages" /></li>
+          <li><UiText id="aboutUi.premium" /></li>
         </ul>
 
-        <h2>Our focus</h2>
-        <p>
-          We build for Sri Lankan learners — Scholarship, O/L, A/L, and other academic pathways — with a simple
-          experience that works on phone and desktop.
-        </p>
+        <h2><UiText id="aboutUi.focus" /></h2>
+        <p><UiText id="aboutUi.learners" /></p>
 
-        <h2>Get in touch</h2>
+        <h2><UiText id="contactUi.title" /></h2>
         <p>
-          Questions about the platform, partnerships, or classroom use? Visit our{" "}
+          <UiText id="aboutUi.contactHint" />{" "}
           <Link href="/contact" className="font-medium text-kd-primary hover:underline">
-            Contact us
-          </Link>{" "}
-          page.
+            <UiText id="public.footer.contact" />
+          </Link>
         </p>
       </SiteStaticPage>
     </>

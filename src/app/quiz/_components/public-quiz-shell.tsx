@@ -168,10 +168,8 @@ export function PublicQuizShell({
     router.push(query ? searchPath + "?q=" + encodeURIComponent(query) : searchPath);
   };
   const handleNotificationClick = () => {
-    toast.info("You're all caught up! No unread notifications.", {
-      description: isQuizSurface
-        ? "Class announcements, quiz deadlines, and receipts will appear here."
-        : "Class announcements and receipts will appear here.",
+    toast.info(t("customer.noNotifications"), {
+      description: t(isQuizSurface ? "customer.quizNotificationsHint" : "customer.notificationsHint"),
     });
   };
 
@@ -219,20 +217,20 @@ export function PublicQuizShell({
                 <BrandLogo className="h-7 w-auto sm:h-8 lg:h-9" priority />
               </Link>
             )}
-            <nav className="hidden shrink-0 items-center gap-1 lg:flex" aria-label="Main navigation">
+            <nav className="hidden shrink-0 items-center gap-1 lg:flex" aria-label={t("customer.mainNav")}>
               <Link
                 href="/courses"
                 className={cn(navLinkClass, navStateClass(coursesActive))}
                 aria-current={pathname === "/courses" ? "page" : undefined}
               >
-                Courses
+                {t("customer.courses")}
               </Link>
               <Link
                 href="/teachers"
                 className={cn(navLinkClass, navStateClass(teachersActive))}
                 aria-current={pathname === "/teachers" ? "page" : undefined}
               >
-                Teachers
+                {t("customer.teachers")}
               </Link>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -274,9 +272,9 @@ export function PublicQuizShell({
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  aria-label={isQuizSurface ? "Search quizzes" : "Search courses"}
+                  aria-label={t(isQuizSurface ? "customer.searchQuizzes" : "customer.searchCourses")}
                   placeholder={
-                    isQuizSurface ? t("public.nav.searchPlaceholder") || "Search quizzes..." : "Search courses..."
+                    t(isQuizSurface ? "public.nav.searchPlaceholder" : "customer.searchCourses")
                   }
                   className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
@@ -306,7 +304,7 @@ export function PublicQuizShell({
                 <div
                   className="h-9 w-36 animate-pulse rounded-lg bg-muted"
                   role="status"
-                  aria-label="Loading account"
+                  aria-label={t("customer.loadingAccount")}
                 />
               ) : authUser ? (
                 <ProfileMenu user={authUser} themeClass={themeClass} />
@@ -324,7 +322,7 @@ export function PublicQuizShell({
 
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <button type="button" className={cn(iconButtonClass, "lg:hidden")} aria-label="Open navigation menu">
+                <button type="button" className={cn(iconButtonClass, "lg:hidden")} aria-label={t("customer.openMenu")}>
                   <Menu className="size-6" aria-hidden />
                 </button>
               </SheetTrigger>
@@ -332,21 +330,21 @@ export function PublicQuizShell({
                 aria-describedby={undefined}
                 className={cn(themeClass, "w-full max-w-[22rem] gap-3 overflow-y-auto border-border bg-popover p-4")}
               >
-                <SheetTitle className="pr-10">Menu</SheetTitle>
-                <nav className="grid gap-1" aria-label="Mobile navigation">
+                <SheetTitle className="pr-10">{t("customer.menu")}</SheetTitle>
+                <nav className="grid gap-1" aria-label={t("customer.mobileNav")}>
                   <Link
                     href="/courses"
                     className={cn(navLinkClass, navStateClass(coursesActive))}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Courses
+                    {t("customer.courses")}
                   </Link>
                   <Link
                     href="/teachers"
                     className={cn(navLinkClass, navStateClass(teachersActive))}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Teachers
+                    {t("customer.teachers")}
                   </Link>
                   <p className="mt-2 px-3 text-xs font-semibold text-muted-foreground">
                     {t("public.nav.myLearning") || "My Learning"}
@@ -367,7 +365,7 @@ export function PublicQuizShell({
                 <div className="grid gap-3 border-t border-border pt-3">
                   {!legacyTheme && (
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3">
-                      <span className="text-sm font-medium">Appearance</span>
+                      <span className="text-sm font-medium">{t("customer.appearance")}</span>
                       <PublicThemeToggle variant="mobile" />
                     </div>
                   )}
@@ -423,7 +421,7 @@ export function PublicQuizShell({
                       </Link>
                     </div>
                   ) : (
-                    <div className="h-9 animate-pulse rounded-lg bg-muted" role="status" aria-label="Loading account" />
+                    <div className="h-9 animate-pulse rounded-lg bg-muted" role="status" aria-label={t("customer.loadingAccount")} />
                   )}
                 </div>
               </SheetContent>
@@ -450,9 +448,9 @@ export function PublicQuizShell({
         poweredByBefore={t("public.footer.poweredBy")}
         poweredByAfter={t("public.footer.techwingSolutions")}
         links={[
-          { href: "/courses", label: "Courses" },
-          { href: "/lms", label: "Classroom LMS" },
-          { href: "/teachers", label: "Teachers" },
+          { href: "/courses", label: t("customer.courses") },
+          { href: "/lms", label: t("customer.lms") },
+          { href: "/teachers", label: t("customer.teachers") },
           { href: "/about", label: t("public.footer.about") },
           { href: "/contact", label: t("public.footer.contact") },
           { href: "/privacy-policy", label: t("public.footer.privacy") },
@@ -460,7 +458,7 @@ export function PublicQuizShell({
         ]}
         exploreLinks={[
           { href: "/faq", label: t("public.footer.faqs") || "FAQ" },
-          { href: "/partner", label: "Partner With Us" },
+          { href: "/partner", label: t("public.footer.partner") },
           ...drivingExamLinks.map((exam) => ({
             href: "/quiz/course/" + exam.id,
             label: typeof exam.title === "string" ? exam.title : localize(exam.title, locale),

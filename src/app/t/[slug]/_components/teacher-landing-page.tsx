@@ -167,11 +167,7 @@ export function TeacherLandingPage({
   slug: string;
   initialTeacher?: TeacherProfileData | null;
 }) {
-  const { locale, t: rawT } = useI18n();
-  const t = (key: string, fallback?: string) => {
-    const res = rawT(key);
-    return res && res !== key ? res : fallback || key;
-  };
+  const { locale, t } = useI18n();
 
   const [loading, setLoading] = useState(!initialTeacher);
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +231,7 @@ export function TeacherLandingPage({
           const teacherData = (await teacherRes.json()) as TeacherProfileData;
           setTeacher(teacherData);
         } else if (!initialTeacher) {
-          setError("Teacher profile not found or not published yet.");
+          setError("storefrontUi.notFound");
         }
 
         if (quizzesRes && quizzesRes.ok) {
@@ -256,9 +252,9 @@ export function TeacherLandingPage({
         } else {
           setQuizzes([]);
         }
-      } catch (err: any) {
+      } catch {
         if (!isCancelled && !initialTeacher) {
-          setError(err?.message || "Failed to load teacher profile.");
+          setError("storefrontUi.loadFailed");
         }
       } finally {
         if (!isCancelled) setLoading(false);
@@ -291,22 +287,23 @@ export function TeacherLandingPage({
 
   const timetableItems = useMemo<TimetableItem[]>(() => {
     if (!teacher) return [];
+    const dateLocale = `${locale}-LK`;
 
     if (teacher.upcomingSessions && teacher.upcomingSessions.length > 0) {
       return teacher.upcomingSessions.map((s) => {
         const start = new Date(s.startsAtUtc);
         const end = new Date(s.endsAtUtc);
-        const weekdayStr = start.toLocaleDateString("en-US", {
+        const weekdayStr = start.toLocaleDateString(dateLocale, {
           weekday: "short",
           timeZone: s.timezone || "Asia/Colombo",
         });
-        const startStr = start.toLocaleTimeString("en-US", {
+        const startStr = start.toLocaleTimeString(dateLocale, {
           hour: "numeric",
           minute: "2-digit",
           hour12: true,
           timeZone: s.timezone || "Asia/Colombo",
         });
-        const endStr = end.toLocaleTimeString("en-US", {
+        const endStr = end.toLocaleTimeString(dateLocale, {
           hour: "numeric",
           minute: "2-digit",
           hour12: true,
@@ -318,9 +315,9 @@ export function TeacherLandingPage({
           id: s.id,
           classId: s.classBatch?.id,
           weekday: weekdayStr,
-          classTitle: sessionTitle || batchTitle || "Scheduled Class",
+          classTitle: sessionTitle || batchTitle || t("storefrontUi.scheduledClass"),
           timeRange: `${startStr} - ${endStr}`,
-          subtitle: batchTitle && sessionTitle && batchTitle !== sessionTitle ? batchTitle : "Live Interactive Session",
+          subtitle: batchTitle && sessionTitle && batchTitle !== sessionTitle ? batchTitle : t("storefrontUi.liveSession"),
         };
       });
     }
@@ -331,15 +328,18 @@ export function TeacherLandingPage({
         weeklyItems.push({
           id: `${cls.id}-${sched.id}`,
           classId: cls.id,
-          weekday: sched.weekdayLabel,
+          weekday: new Date(Date.UTC(2024, 0, 7 + sched.weekday)).toLocaleDateString(dateLocale, {
+            weekday: "short",
+            timeZone: "UTC",
+          }),
           classTitle: cls.title,
           timeRange: sched.timeRange,
-          subtitle: sched.locationType === "ONLINE" ? "Live Online Class" : "Weekly Class",
+          subtitle: t(sched.locationType === "ONLINE" ? "storefrontUi.onlineClass" : "storefrontUi.weeklyClass"),
         });
       }
     }
     return weeklyItems;
-  }, [teacher, locale]);
+  }, [teacher, locale, t]);
 
   const handleOpenEnrollModal = (cls?: TeacherClassItem) => {
     enrollTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -356,7 +356,7 @@ export function TeacherLandingPage({
 
     const cleanPhone = enrollForm.mobileNumber.replace(/\s+/g, "");
     if (!/^07\d{8}$/.test(cleanPhone)) {
-      setEnrollErrorMessage("Please enter a valid 10-digit Sri Lankan mobile number (e.g. 0771234567).");
+      setEnrollErrorMessage(t("storefrontUi.invalidPhone"));
       setEnrollSubmitting(false);
       return;
     }
@@ -383,17 +383,15 @@ export function TeacherLandingPage({
         }),
       });
 
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Could not submit enrollment request.");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(locale === "en" && typeof data.message === "string" ? data.message : t("storefrontUi.enrollmentFailed"));
       }
 
-      setEnrollSuccessMessage(
-        data.message || "Enrollment request submitted! The teacher will review and contact you shortly.",
-      );
+      setEnrollSuccessMessage(t("teacherStorefront.enrollmentModal.successMessage"));
       setEnrollForm({ studentName: "", mobileNumber: "", email: "", note: "" });
-    } catch (err: any) {
-      setEnrollErrorMessage(err.message || "An error occurred while sending your request.");
+    } catch (err: unknown) {
+      setEnrollErrorMessage(locale === "en" && err instanceof Error ? err.message : t("storefrontUi.enrollmentFailed"));
     } finally {
       setEnrollSubmitting(false);
     }
@@ -421,19 +419,17 @@ export function TeacherLandingPage({
         }),
       });
 
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Could not send inquiry.");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(locale === "en" && typeof data.message === "string" ? data.message : t("storefrontUi.inquiryFailed"));
       }
 
       setContactStatus("success");
-      setContactMessage(
-        data.message || t("teacherStorefront.messageSent", "Message sent! The teacher will reply to you soon."),
-      );
+      setContactMessage(t("teacherStorefront.messageSent"));
       setContactForm({ name: "", contact: "", message: "" });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setContactStatus("error");
-      setContactMessage(err.message || "Failed to send message. Please try again later.");
+      setContactMessage(locale === "en" && err instanceof Error ? err.message : t("storefrontUi.inquiryFailed"));
     } finally {
       setContactSubmitting(false);
     }
@@ -465,10 +461,10 @@ export function TeacherLandingPage({
           <section className="flex flex-col items-center gap-4 rounded-2xl border border-kd-border bg-kd-surface px-4 py-12 text-center">
             <AlertTriangle className="size-8 text-kd-primary-hover" aria-hidden />
             <p role="alert" className="text-sm text-kd-text-muted">
-              {error || "This educator profile is currently not available."}
+              {t(error ?? "storefrontUi.notFound")}
             </p>
             <Button asChild variant="outline" className={outlineButtonClass}>
-              <Link href="/">Return to Homepage</Link>
+              <Link href="/">{t("storefrontUi.returnHome")}</Link>
             </Button>
           </section>
         </main>
@@ -502,12 +498,12 @@ export function TeacherLandingPage({
   };
 
   const tabs: Array<{ id: TeacherTab; label: string; icon?: typeof BookOpen; count?: number }> = [
-    { id: "overview", label: t("teacherStorefront.tabs.overview", "Overview") },
-    { id: "courses", label: "Courses", icon: GraduationCap, count: courses.length },
-    { id: "classes", label: t("teacherStorefront.tabs.classes", "Classes"), icon: BookOpen, count: allClasses.length },
-    { id: "timetable", label: t("teacherStorefront.tabs.timetable", "Timetable"), icon: CalendarDays },
-    { id: "quizzes", label: t("teacherStorefront.tabs.quizzes", "Quizzes"), icon: Layers, count: quizzes.length },
-    { id: "about", label: t("teacherStorefront.tabs.about", "About"), icon: HelpCircle },
+    { id: "overview", label: t("teacherStorefront.tabs.overview") },
+    { id: "courses", label: t("courseUi.courses"), icon: GraduationCap, count: courses.length },
+    { id: "classes", label: t("teacherStorefront.tabs.classes"), icon: BookOpen, count: allClasses.length },
+    { id: "timetable", label: t("teacherStorefront.tabs.timetable"), icon: CalendarDays },
+    { id: "quizzes", label: t("teacherStorefront.tabs.quizzes"), icon: Layers, count: quizzes.length },
+    { id: "about", label: t("teacherStorefront.tabs.about"), icon: HelpCircle },
   ];
 
   return (
@@ -542,9 +538,9 @@ export function TeacherLandingPage({
                     <h1 id="teacher-name" className="break-words font-heading text-2xl font-bold leading-tight tracking-tight text-kd-text sm:text-3xl lg:text-[36px]">
                       {teacher.displayName}
                     </h1>
-                    <span title="Verified Kadaima Educator" className="inline-flex shrink-0 text-kd-primary-hover">
+                    <span title={t("teacherStorefront.verified")} className="inline-flex shrink-0 text-kd-primary-hover">
                       <CheckCircle2 className="size-6" aria-hidden />
-                      <span className="sr-only">Verified Kadaima Educator</span>
+                      <span className="sr-only">{t("teacherStorefront.verified")}</span>
                     </span>
                   </div>
 
@@ -568,7 +564,7 @@ export function TeacherLandingPage({
                       <div className="flex items-center gap-1.5">
                         <Users className="h-4 w-4 text-kd-primary-hover" />
                         <span>
-                          {stats.studentsCount.toLocaleString()} {t("teacherStorefront.students", "Students")}
+                          {stats.studentsCount.toLocaleString(`${locale}-LK`)} {t("teacherStorefront.students")}
                         </span>
                       </div>
                     ) : null}
@@ -576,21 +572,21 @@ export function TeacherLandingPage({
                     <div className="flex items-center gap-1.5">
                       <GraduationCap className="h-4 w-4 text-kd-primary-hover" />
                       <span>
-                        {stats.coursesCount} {stats.coursesCount === 1 ? "Course" : "Courses"}
+                        {stats.coursesCount} {t(stats.coursesCount === 1 ? "courseUi.course" : "courseUi.courses")}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
                       <BookOpen className="h-4 w-4 text-kd-primary-hover" />
                       <span>
-                        {stats.classesCount} {stats.classesCount === 1 ? "Class" : t("teacherStorefront.classes", "Classes")}
+                        {stats.classesCount} {t(stats.classesCount === 1 ? "storefrontUi.class" : "teacherStorefront.classes")}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
                       <Layers className="h-4 w-4 text-kd-primary-hover" />
                       <span>
-                        {stats.quizzesCount} {stats.quizzesCount === 1 ? "Quiz" : t("teacherStorefront.quizzes", "Quizzes")}
+                        {stats.quizzesCount} {t(stats.quizzesCount === 1 ? "storefrontUi.quiz" : "teacherStorefront.quizzes")}
                       </span>
                     </div>
                   </div>
@@ -603,7 +599,7 @@ export function TeacherLandingPage({
                   className={cn(primaryButtonClass, "gap-2 px-5")}
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span>{t("teacherStorefront.requestEnrollment", "Request Enrollment")}</span>
+                  <span>{t("teacherStorefront.requestEnrollment")}</span>
                 </Button>
 
                 <Button
@@ -612,7 +608,7 @@ export function TeacherLandingPage({
                   className={cn(outlineButtonClass, "gap-2 px-5")}
                 >
                   <Mail className="h-4 w-4 text-kd-primary-hover" />
-                  <span>{t("teacherStorefront.contactTeacher", "Contact Teacher")}</span>
+                  <span>{t("teacherStorefront.contactTeacher")}</span>
                 </Button>
               </div>
             </div>
@@ -621,7 +617,7 @@ export function TeacherLandingPage({
           {/* ======================================================== */}
           {/* TAB NAVIGATION                                           */}
           {/* ======================================================== */}
-          <nav className="mt-5 flex items-center rounded-xl border border-kd-border bg-kd-surface p-1 text-sm sm:mt-6" aria-label="Teacher profile">
+          <nav className="mt-5 flex items-center rounded-xl border border-kd-border bg-kd-surface p-1 text-sm sm:mt-6" aria-label={t("storefrontUi.profile")}>
             <div className="scrollbar-none flex min-w-0 gap-1 overflow-x-auto">
               {tabs.map(({ id, label, icon: Icon, count }) => (
                 <button
@@ -657,7 +653,7 @@ export function TeacherLandingPage({
                   <div className="flex items-center justify-between pb-4">
                     <div className="flex items-center gap-2">
                       <GraduationCap className="h-5 w-5 text-kd-primary-hover" />
-                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">Courses</h2>
+                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">{t("courseUi.courses")}</h2>
                     </div>
                     {courses.length > 0 ? (
                       <button
@@ -665,7 +661,7 @@ export function TeacherLandingPage({
                         onClick={() => setActiveTab("courses")}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
-                        <span>View All Courses</span>
+                        <span>{t("courseUi.browseAllCourses")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
@@ -673,7 +669,7 @@ export function TeacherLandingPage({
 
                   {courses.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
-                      No published courses yet.
+                      {t("courseUi.noCourses")}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-3">
@@ -696,10 +692,10 @@ export function TeacherLandingPage({
                                 </p>
                               ) : null}
                               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-kd-text-muted">
-                                <span>{course.modulesCount} Modules</span>
+                                <span>{course.modulesCount} {t(course.modulesCount === 1 ? "courseUi.module" : "courseUi.modules")}</span>
                                 <span>•</span>
                                 <span>
-                                  {course.classesCount} {course.classesCount === 1 ? "Class" : "Classes"}
+                                  {course.classesCount} {t(course.classesCount === 1 ? "storefrontUi.class" : "teacherStorefront.classes")}
                                 </span>
                               </div>
                             </div>
@@ -708,7 +704,7 @@ export function TeacherLandingPage({
                           <div className="shrink-0 self-end sm:self-center">
                             {course.linkedClassId ? (
                               <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
-                                <Link href={`/classes/${course.linkedClassId}`}>View Details</Link>
+                                <Link href={`/classes/${course.linkedClassId}`}>{t("courseUi.details")}</Link>
                               </Button>
                             ) : (
                               <Button
@@ -717,7 +713,7 @@ export function TeacherLandingPage({
                                 onClick={() => setActiveTab("courses")}
                                 className={cn(outlineButtonClass, "h-9 px-3 text-xs")}
                               >
-                                View Details
+                                {t("courseUi.details")}
                               </Button>
                             )}
                           </div>
@@ -733,7 +729,7 @@ export function TeacherLandingPage({
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-5 w-5 text-kd-primary-hover" />
                       <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
-                        {t("teacherStorefront.upcomingClasses", "Classes")}
+                        {t("teacherStorefront.upcomingClasses")}
                       </h2>
                     </div>
                     {allClasses.length > 0 ? (
@@ -742,7 +738,7 @@ export function TeacherLandingPage({
                         onClick={() => setActiveTab("classes")}
                         className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
-                        <span>{t("teacherStorefront.viewAllClasses", "View All Classes")}</span>
+                        <span>{t("teacherStorefront.viewAllClasses")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
@@ -750,7 +746,7 @@ export function TeacherLandingPage({
 
                   {allClasses.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
-                      {t("teacherStorefront.emptyClasses", "No classes currently scheduled for enrollment.")}
+                      {t("teacherStorefront.emptyClasses")}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-3">
@@ -779,7 +775,7 @@ export function TeacherLandingPage({
                                 {cls.isLive !== false ? (
                                   <span className="inline-flex items-center gap-1 rounded-full border border-kd-live/20 bg-kd-live/10 px-2 py-0.5 font-semibold text-[11px] text-kd-live">
                                     <span className="h-1.5 w-1.5 rounded-full bg-kd-live" />
-                                    <span>{t("teacherStorefront.liveClass", "Live Class")}</span>
+                                    <span>{t("teacherStorefront.liveClass")}</span>
                                   </span>
                                 ) : null}
                               </div>
@@ -795,7 +791,7 @@ export function TeacherLandingPage({
                           <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:shrink-0 sm:self-center">
                             {cls.isClassroomBatch ? (
                               <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
-                                <Link href={`/classes/${cls.id}`}>View</Link>
+                                <Link href={`/classes/${cls.id}`}>{t("storefrontUi.view")}</Link>
                               </Button>
                             ) : null}
                             <Button
@@ -803,7 +799,7 @@ export function TeacherLandingPage({
                               onClick={() => handleOpenEnrollModal(cls)}
                               className={cn(primaryButtonClass, "h-9 px-3 text-xs")}
                             >
-                              {t("teacherStorefront.requestEnrollment", "Request Enrollment")}
+                              {t("teacherStorefront.requestEnrollment")}
                             </Button>
                           </div>
                         </div>
@@ -818,7 +814,7 @@ export function TeacherLandingPage({
                     <div className="flex items-center gap-2">
                       <Layers className="h-5 w-5 text-kd-primary-hover" />
                       <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
-                        {t("teacherStorefront.publishedQuizzes", "Published Quizzes")}
+                        {t("teacherStorefront.publishedQuizzes")}
                       </h2>
                     </div>
                     {quizzes.length > 0 ? (
@@ -827,7 +823,7 @@ export function TeacherLandingPage({
                         onClick={() => setActiveTab("quizzes")}
                         className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
-                        <span>{t("teacherStorefront.viewAllQuizzes", "View All Quizzes")}</span>
+                        <span>{t("teacherStorefront.viewAllQuizzes")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
@@ -835,7 +831,7 @@ export function TeacherLandingPage({
 
                   {quizzes.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
-                      No published quizzes yet.
+                      {t("teacherStorefront.emptyQuizzes")}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-3">
@@ -863,7 +859,7 @@ export function TeacherLandingPage({
                                     <span className="inline-flex items-center gap-1">
                                       <HelpCircle className="h-3.5 w-3.5 text-kd-text-muted" />
                                       <span>
-                                        {quiz.questionsCount} {t("teacherStorefront.questions", "Questions")}
+                                        {quiz.questionsCount} {t("teacherStorefront.questions")}
                                       </span>
                                     </span>
                                   </>
@@ -875,7 +871,7 @@ export function TeacherLandingPage({
                           <div className="shrink-0 self-end sm:self-center">
                             <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
                               <Link href={`/quiz/${quiz.id}`}>
-                                {t("teacherStorefront.startQuiz", "Start Quiz")}
+                                {t("teacherStorefront.startQuiz")}
                               </Link>
                             </Button>
                           </div>
@@ -894,7 +890,7 @@ export function TeacherLandingPage({
                     <div className="flex items-center gap-2">
                       <CalendarCheck className="h-5 w-5 text-kd-primary-hover" />
                       <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
-                        {t("teacherStorefront.classTimetable", "Class Timetable")}
+                        {t("teacherStorefront.classTimetable")}
                       </h2>
                     </div>
                     {timetableItems.length > 0 ? (
@@ -903,7 +899,7 @@ export function TeacherLandingPage({
                         onClick={() => setActiveTab("timetable")}
                         className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline"
                       >
-                        <span>{t("teacherStorefront.viewFullTimetable", "View Full Timetable")}</span>
+                        <span>{t("teacherStorefront.viewFullTimetable")}</span>
                         <ArrowRight className="h-3 w-3" />
                       </button>
                     ) : null}
@@ -911,7 +907,7 @@ export function TeacherLandingPage({
 
                   {timetableItems.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
-                      No class schedule posted yet.
+                      {t("teacherStorefront.emptyTimetable")}
                     </p>
                   ) : (
                     <div className="flex flex-col divide-y divide-kd-border">
@@ -938,15 +934,11 @@ export function TeacherLandingPage({
                   <div className="flex items-center gap-2 pb-2">
                     <Mail className="h-5 w-5 text-kd-primary-hover" />
                     <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
-                      {t("teacherStorefront.contactTitle", "Contact the Teacher")}
+                      {t("teacherStorefront.contactTitle")}
                     </h2>
                   </div>
                   <p className="mb-4 text-xs leading-relaxed text-kd-text-muted">
-                    {teacher.contactText ||
-                      t(
-                        "teacherStorefront.contactSubtitle",
-                        "Have a question about classes, enrollment or study materials? Send a message directly to the teacher.",
-                      )}
+                    {teacher.contactText || t("teacherStorefront.contactSubtitle")}
                   </p>
 
                   {(teacher.contactPhone || teacher.contactWhatsappUrl || teacher.contactAddress) ? (
@@ -985,8 +977,8 @@ export function TeacherLandingPage({
                           required
                           value={contactForm.name}
                           onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                          placeholder={t("teacherStorefront.yourName", "Your name")}
-                          aria-label={t("teacherStorefront.yourName", "Your name")}
+                          placeholder={t("teacherStorefront.yourName")}
+                          aria-label={t("teacherStorefront.yourName")}
                           className={cn(formControlClass, "h-10 pl-9")}
                         />
                       </div>
@@ -996,8 +988,8 @@ export function TeacherLandingPage({
                           required
                           value={contactForm.contact}
                           onChange={(e) => setContactForm({ ...contactForm, contact: e.target.value })}
-                          placeholder={t("teacherStorefront.yourEmail", "Your email or mobile")}
-                          aria-label={t("teacherStorefront.yourEmail", "Your email or mobile")}
+                          placeholder={t("teacherStorefront.yourEmail")}
+                          aria-label={t("teacherStorefront.yourEmail")}
                           className={cn(formControlClass, "h-10 pl-9")}
                         />
                       </div>
@@ -1010,8 +1002,8 @@ export function TeacherLandingPage({
                         rows={3}
                         value={contactForm.message}
                         onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                        placeholder={t("teacherStorefront.yourMessage", "Type your message...")}
-                        aria-label={t("teacherStorefront.yourMessage", "Type your message...")}
+                        placeholder={t("teacherStorefront.yourMessage")}
+                        aria-label={t("teacherStorefront.yourMessage")}
                         className={cn(formControlClass, "resize-none pl-9")}
                       />
                     </div>
@@ -1037,12 +1029,12 @@ export function TeacherLandingPage({
                       {contactSubmitting ? (
                         <>
                           <Spinner className="h-4 w-4" />
-                          <span>{t("teacherStorefront.sending", "Sending...")}</span>
+                          <span>{t("teacherStorefront.sending")}</span>
                         </>
                       ) : (
                         <>
                           <Send className="h-4 w-4" />
-                          <span>{t("teacherStorefront.sendMessage", "Send Message")}</span>
+                          <span>{t("teacherStorefront.sendMessage")}</span>
                         </>
                       )}
                     </Button>
@@ -1058,15 +1050,15 @@ export function TeacherLandingPage({
           {activeTab === "courses" && (
             <div className="mt-6 flex flex-col gap-6">
               <div>
-                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">Courses</h2>
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">{t("courseUi.courses")}</h2>
                 <p className="mt-1 text-sm text-kd-text-muted">
-                  Published courses and modules created by {teacher.displayName}.
+                  {t("storefrontUi.publishedCourses").replace("{teacher}", () => teacher.displayName)}
                 </p>
               </div>
 
               {courses.length === 0 ? (
                 <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
-                  No published courses yet.
+                  {t("courseUi.noCourses")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
@@ -1078,10 +1070,10 @@ export function TeacherLandingPage({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 font-semibold text-xs text-kd-primary-hover">
-                            {course.modulesCount} {course.modulesCount === 1 ? "Module" : "Modules"}
+                            {course.modulesCount} {t(course.modulesCount === 1 ? "courseUi.module" : "courseUi.modules")}
                           </span>
                           <span className="font-medium text-xs text-kd-text-muted">
-                            {course.classesCount} {course.classesCount === 1 ? "Class" : "Classes"}
+                            {course.classesCount} {t(course.classesCount === 1 ? "storefrontUi.class" : "teacherStorefront.classes")}
                           </span>
                         </div>
 
@@ -1106,7 +1098,7 @@ export function TeacherLandingPage({
                             ))}
                             {course.modules.length > 4 ? (
                               <span className="px-1 text-[11px] text-kd-text-muted">
-                                +{course.modules.length - 4} more
+                                {t("storefrontUi.moreModules").replace("{count}", String(course.modules.length - 4))}
                               </span>
                             ) : null}
                           </div>
@@ -1116,7 +1108,7 @@ export function TeacherLandingPage({
                       <div className="mt-4 flex flex-wrap gap-2 pt-2">
                         {course.linkedClassId ? (
                           <Button asChild className={cn(primaryButtonClass, "flex-1 px-3")}>
-                            <Link href={`/classes/${course.linkedClassId}`}>View Details</Link>
+                            <Link href={`/classes/${course.linkedClassId}`}>{t("courseUi.details")}</Link>
                           </Button>
                         ) : null}
                         {course.quizzesCount > 0 ? (
@@ -1125,7 +1117,7 @@ export function TeacherLandingPage({
                             variant={course.linkedClassId ? "outline" : "default"}
                             className={cn(course.linkedClassId ? outlineButtonClass : primaryButtonClass, "flex-1 px-3")}
                           >
-                            <Link href={`/quiz/course/${course.id}`}>Browse Quizzes</Link>
+                            <Link href={`/quiz/course/${course.id}`}>{t("public.hero.browseQuizzes")}</Link>
                           </Button>
                         ) : null}
                       </div>
@@ -1144,10 +1136,10 @@ export function TeacherLandingPage({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
-                    {t("teacherStorefront.tabs.classes", "Classes")}
+                    {t("teacherStorefront.tabs.classes")}
                   </h2>
                   <p className="mt-1 text-sm text-kd-text-muted">
-                    Active batches and classes led by {teacher.displayName}.
+                  {t("storefrontUi.activeClasses").replace("{teacher}", () => teacher.displayName)}
                   </p>
                 </div>
                 {allClasses.length > 0 ? (
@@ -1156,14 +1148,14 @@ export function TeacherLandingPage({
                     className={primaryButtonClass}
                   >
                     <UserPlus className="mr-1.5 h-3.5 w-3.5" />
-                    Request Enrollment
+                    {t("teacherStorefront.requestEnrollment")}
                   </Button>
                 ) : null}
               </div>
 
               {allClasses.length === 0 ? (
                 <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
-                  {t("teacherStorefront.emptyClasses", "No classes currently scheduled for enrollment.")}
+                  {t("teacherStorefront.emptyClasses")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
@@ -1176,12 +1168,12 @@ export function TeacherLandingPage({
                         <div className="flex items-center justify-between gap-2">
                           <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 font-semibold text-xs text-kd-primary-hover">
                             {[cls.grade, cls.subject].filter(Boolean).join(" • ") ||
-                              (cls.courseTitle ? localize(cls.courseTitle, locale) : "Class")}
+                              (cls.courseTitle ? localize(cls.courseTitle, locale) : t("storefrontUi.class"))}
                           </span>
                           {cls.isLive !== false ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-kd-live/20 bg-kd-live/10 px-2 py-0.5 font-semibold text-[11px] text-kd-live">
                               <span className="h-1.5 w-1.5 rounded-full bg-kd-live" />
-                              <span>Live</span>
+                              <span>{t("storefrontUi.live")}</span>
                             </span>
                           ) : null}
                         </div>
@@ -1207,14 +1199,14 @@ export function TeacherLandingPage({
                       <div className="mt-4 flex flex-wrap gap-2 pt-2">
                         {cls.isClassroomBatch ? (
                           <Button asChild variant="outline" className={cn(outlineButtonClass, "flex-1 px-3")}>
-                            <Link href={`/classes/${cls.id}`}>Class Details</Link>
+                            <Link href={`/classes/${cls.id}`}>{t("storefrontUi.classDetails")}</Link>
                           </Button>
                         ) : null}
                         <Button
                           onClick={() => handleOpenEnrollModal(cls)}
                           className={cn(primaryButtonClass, "flex-1 px-3")}
                         >
-                          {t("teacherStorefront.requestEnrollment", "Request Enrollment")}
+                          {t("teacherStorefront.requestEnrollment")}
                         </Button>
                       </div>
                     </div>
@@ -1231,14 +1223,14 @@ export function TeacherLandingPage({
             <div className="mt-6 flex flex-col gap-6">
               <div>
                 <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
-                  {t("teacherStorefront.tabs.timetable", "Timetable")}
+                  {t("teacherStorefront.tabs.timetable")}
                 </h2>
-                <p className="mt-1 text-sm text-kd-text-muted">Class schedule and upcoming sessions.</p>
+                <p className="mt-1 text-sm text-kd-text-muted">{t("storefrontUi.classSchedule")}</p>
               </div>
 
               {timetableItems.length === 0 ? (
                 <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
-                  No class schedule posted yet.
+                  {t("teacherStorefront.emptyTimetable")}
                 </div>
               ) : (
                 <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
@@ -1270,7 +1262,7 @@ export function TeacherLandingPage({
                               onClick={() => handleOpenEnrollModal(matchedClass)}
                               className={cn(primaryButtonClass, "h-9 px-3 text-xs")}
                             >
-                              Enroll
+                              {t("courseUi.enroll")}
                             </Button>
                           </div>
                         </div>
@@ -1289,16 +1281,16 @@ export function TeacherLandingPage({
             <div className="mt-6 flex flex-col gap-6">
               <div>
                 <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
-                  {t("teacherStorefront.tabs.quizzes", "Quizzes")}
+                  {t("teacherStorefront.tabs.quizzes")}
                 </h2>
                 <p className="mt-1 text-sm text-kd-text-muted">
-                  Practice tests and assessments created by {teacher.displayName}.
+                  {t("storefrontUi.teacherQuizzes").replace("{teacher}", () => teacher.displayName)}
                 </p>
               </div>
 
               {quizzes.length === 0 ? (
                 <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
-                  No published quizzes yet.
+                  {t("teacherStorefront.emptyQuizzes")}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
@@ -1320,7 +1312,7 @@ export function TeacherLandingPage({
                             <div className="flex items-center gap-1 text-xs text-kd-text-muted">
                               <Clock3 className="h-3.5 w-3.5" />
                               <span>
-                                {quiz.durationMinutes} {t("teacherStorefront.minutes", "min")}
+                                {quiz.durationMinutes} {t("teacherStorefront.minutes")}
                               </span>
                             </div>
                           ) : null}
@@ -1339,7 +1331,7 @@ export function TeacherLandingPage({
                       <div className="mt-5 border-t border-kd-border pt-3">
                         <div className="mb-3 flex items-center justify-between font-medium text-xs text-kd-text-muted">
                           <span>
-                            {quiz.questionsCount} {t("teacherStorefront.questions", "Questions")}
+                            {quiz.questionsCount} {t("teacherStorefront.questions")}
                           </span>
                           <span
                             className={cn(
@@ -1349,14 +1341,14 @@ export function TeacherLandingPage({
                           >
                             {quiz.requiresUnlock
                               ? quiz.priceLkr
-                                ? `LKR ${quiz.priceLkr.toLocaleString()}`
-                                : "Unlock required"
-                              : "Free Practice"}
+                              ? `LKR ${quiz.priceLkr.toLocaleString(`${locale}-LK`)}`
+                              : t("storefrontUi.unlockRequired")
+                            : t("storefrontUi.freePractice")}
                           </span>
                         </div>
                         <Button asChild className={cn(primaryButtonClass, "w-full")}>
                           <Link href={`/quiz/${quiz.id}`}>
-                            {t("teacherStorefront.startQuiz", "Start Quiz")}
+                            {t("teacherStorefront.startQuiz")}
                           </Link>
                         </Button>
                       </div>
@@ -1373,19 +1365,19 @@ export function TeacherLandingPage({
           {activeTab === "about" && (
             <div className="mt-6 flex flex-col gap-6">
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-sm sm:p-8">
-                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">About {teacher.displayName}</h2>
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">{t("teacherStorefront.tabs.about")} {teacher.displayName}</h2>
                 <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-kd-text">
                   {teacher.aboutText ? (
                     <p className="whitespace-pre-wrap">{teacher.aboutText}</p>
                   ) : teacher.description ? (
                     <p className="whitespace-pre-wrap">{teacher.description}</p>
                   ) : (
-                    <p className="text-kd-text-muted">No detailed bio added yet.</p>
+                    <p className="text-kd-text-muted">{t("teacherStorefront.emptyAbout")}</p>
                   )}
 
                   {teacher.contactText ? (
                     <div className="border-t border-kd-border pt-4">
-                      <h3 className="font-bold text-base text-kd-text">Contact Note</h3>
+                      <h3 className="font-bold text-base text-kd-text">{t("storefrontUi.contactNote")}</h3>
                       <p className="mt-1 whitespace-pre-wrap text-sm text-kd-text-muted">{teacher.contactText}</p>
                     </div>
                   ) : null}
@@ -1438,7 +1430,7 @@ export function TeacherLandingPage({
           >
             <button
               type="button"
-              aria-label={t("teacherStorefront.enrollmentModal.close", "Close")}
+              aria-label={t("teacherStorefront.enrollmentModal.close")}
               onClick={() => setEnrollModalOpen(false)}
               className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-lg text-kd-text-muted hover:bg-kd-surface-alt hover:text-kd-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
@@ -1451,7 +1443,7 @@ export function TeacherLandingPage({
               </div>
               <div>
                 <DialogTitle className="font-heading text-base font-bold text-kd-text">
-                  {t("teacherStorefront.enrollmentModal.title", "Request Class Enrollment")}
+                  {t("teacherStorefront.enrollmentModal.title")}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-kd-text-muted">{teacher.displayName}</DialogDescription>
               </div>
@@ -1463,7 +1455,7 @@ export function TeacherLandingPage({
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <h4 className="mt-3 font-bold text-base text-kd-text">
-                  {t("teacherStorefront.enrollmentModal.successTitle", "Enrollment Request Sent!")}
+                  {t("teacherStorefront.enrollmentModal.successTitle")}
                 </h4>
                 <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-kd-text-muted">
                   {enrollSuccessMessage}
@@ -1472,7 +1464,7 @@ export function TeacherLandingPage({
                   onClick={() => setEnrollModalOpen(false)}
                   className={cn(primaryButtonClass, "mt-6 w-full")}
                 >
-                  {t("teacherStorefront.enrollmentModal.close", "Close")}
+                  {t("teacherStorefront.enrollmentModal.close")}
                 </Button>
               </div>
             ) : (
@@ -1480,7 +1472,7 @@ export function TeacherLandingPage({
                 {allClasses.length > 0 ? (
                   <div>
                     <label htmlFor="teacher-enrollment-class" className="mb-1 block text-sm font-semibold text-kd-text">
-                      {t("teacherStorefront.enrollmentModal.selectedClass", "Selected Class")}
+                      {t("teacherStorefront.enrollmentModal.selectedClass")}
                     </label>
                     <select
                       id="teacher-enrollment-class"
@@ -1502,21 +1494,21 @@ export function TeacherLandingPage({
 
                 <div>
                   <label htmlFor="teacher-enrollment-name" className="mb-1 block text-sm font-semibold text-kd-text">
-                    {t("teacherStorefront.enrollmentModal.studentName", "Student Full Name")} *
+                    {t("teacherStorefront.enrollmentModal.studentName")} *
                   </label>
                   <Input
                     id="teacher-enrollment-name"
                     required
                     value={enrollForm.studentName}
                     onChange={(e) => setEnrollForm({ ...enrollForm, studentName: e.target.value })}
-                    placeholder="e.g. Kasun Perera"
+                    placeholder={t("storefrontUi.nameExample")}
                     className={cn(formControlClass, "h-10")}
                   />
                 </div>
 
                 <div>
                   <label htmlFor="teacher-enrollment-mobile" className="mb-1 block text-sm font-semibold text-kd-text">
-                    {t("teacherStorefront.enrollmentModal.mobileNumber", "Mobile Number (07XXXXXXXX)")} *
+                    {t("teacherStorefront.enrollmentModal.mobileNumber")} *
                   </label>
                   <Input
                     id="teacher-enrollment-mobile"
@@ -1531,7 +1523,7 @@ export function TeacherLandingPage({
 
                 <div>
                   <label htmlFor="teacher-enrollment-email" className="mb-1 block text-sm font-semibold text-kd-text">
-                    {t("teacherStorefront.enrollmentModal.email", "Email Address (Optional)")}
+                    {t("teacherStorefront.enrollmentModal.email")}
                   </label>
                   <Input
                     id="teacher-enrollment-email"
@@ -1545,14 +1537,14 @@ export function TeacherLandingPage({
 
                 <div>
                   <label htmlFor="teacher-enrollment-note" className="mb-1 block text-sm font-semibold text-kd-text">
-                    {t("teacherStorefront.enrollmentModal.note", "Message or Note (Optional)")}
+                    {t("teacherStorefront.enrollmentModal.note")}
                   </label>
                   <Textarea
                     id="teacher-enrollment-note"
                     rows={2}
                     value={enrollForm.note}
                     onChange={(e) => setEnrollForm({ ...enrollForm, note: e.target.value })}
-                    placeholder="Any specific questions about batch schedule or materials..."
+                    placeholder={t("storefrontUi.notePlaceholder")}
                     className={cn(formControlClass, "resize-none")}
                   />
                 </div>
@@ -1571,10 +1563,10 @@ export function TeacherLandingPage({
                   {enrollSubmitting ? (
                     <>
                       <Spinner className="mr-2 h-4 w-4" />
-                      <span>{t("teacherStorefront.enrollmentModal.submitting", "Submitting...")}</span>
+                      <span>{t("teacherStorefront.enrollmentModal.submitting")}</span>
                     </>
                   ) : (
-                    <span>{t("teacherStorefront.enrollmentModal.submit", "Submit Request")}</span>
+                    <span>{t("teacherStorefront.enrollmentModal.submit")}</span>
                   )}
                 </Button>
               </form>

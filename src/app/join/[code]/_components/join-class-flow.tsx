@@ -39,7 +39,7 @@ import { localize } from "@/types/quiz";
 export function JoinClassFlow({ code }: { code: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function JoinClassFlow({ code }: { code: string }) {
       })
       .catch((err) => {
         if (!active) return;
-        setPreviewError(err instanceof Error ? err.message : "Invalid or expired invitation link.");
+        setPreviewError(err instanceof Error ? err.message : t("studentClassUi.invalidInvite"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -95,7 +95,7 @@ export function JoinClassFlow({ code }: { code: string }) {
   const handleAcceptSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !mobileNumber.trim() || !email.trim()) {
-      toast.error("Please enter your name, mobile number, and email address.");
+      toast.error(t("studentClassUi.validationDetails"));
       return;
     }
 
@@ -113,7 +113,7 @@ export function JoinClassFlow({ code }: { code: string }) {
       setResendCooldown(30);
       toast.success(res.message);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not join class");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.joinFailed"));
     } finally {
       setSubmittingDetails(false);
     }
@@ -127,7 +127,7 @@ export function JoinClassFlow({ code }: { code: string }) {
       setResendCooldown(30);
       toast.success(res.message);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to resend code");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.resendFailed"));
     } finally {
       setResending(false);
     }
@@ -141,18 +141,18 @@ export function JoinClassFlow({ code }: { code: string }) {
     }
     if (!hasExistingPassword) {
       if (newPassword.length < 8) {
-        toast.error("Password must be at least 8 characters long.");
+        toast.error(t("studentClassUi.passwordTooShort"));
         return;
       }
       if (newPassword !== confirmPassword) {
-        toast.error("Passwords do not match.");
+        toast.error(t("studentClassUi.passwordMismatch"));
         return;
       }
     } else if (newPassword && newPassword.length < 8) {
-      toast.error("New password must be at least 8 characters long.");
+      toast.error(t("studentClassUi.passwordTooShort"));
       return;
     } else if (newPassword && newPassword !== confirmPassword) {
-      toast.error("Passwords do not match.");
+      toast.error(t("studentClassUi.passwordMismatch"));
       return;
     }
 
@@ -165,11 +165,11 @@ export function JoinClassFlow({ code }: { code: string }) {
       });
 
       setClientCookie("session_token", res.accessToken, 1);
-      toast.success("Email verified! Opening your class materials and quizzes…");
+      toast.success(t("studentClassUi.verifiedOpening"));
       router.push(`/classes/${res.classId}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Verification failed");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.verifyFailed"));
     } finally {
       setSubmittingVerify(false);
     }
@@ -184,17 +184,17 @@ export function JoinClassFlow({ code }: { code: string }) {
       <Card className="border-kd-live/30 bg-kd-surface shadow-sm">
         <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
           <ShieldAlert className="size-10 text-kd-live" />
-          <h1 className="font-heading text-xl font-bold text-kd-text">Invitation Unavailable</h1>
-          <p className="text-sm text-kd-text-muted">{previewError || "This class invitation link is not valid."}</p>
+          <h1 className="font-heading text-xl font-bold text-kd-text">{t("studentClassUi.inviteUnavailable")}</h1>
+          <p className="text-sm text-kd-text-muted">{previewError || t("studentClassUi.invalidInvite")}</p>
           <Button asChild variant="outline" className="mt-2 rounded-xl">
-            <Link href="/">Return Home</Link>
+            <Link href="/">{t("studentClassUi.returnHome")}</Link>
           </Button>
         </CardContent>
       </Card>
     );
   }
 
-  const classTitle = localize(preview.classTitle, locale) || "Class";
+  const classTitle = localize(preview.classTitle, locale) || t("studentClassUi.class");
   const courseTitle = preview.courseTitle ? localize(preview.courseTitle, locale) : null;
 
   return (
@@ -204,8 +204,7 @@ export function JoinClassFlow({ code }: { code: string }) {
         <CardHeader className="space-y-2 pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-kd-surface px-3 py-1 font-semibold text-xs text-kd-primary ring-1 ring-kd-border">
-              <GraduationCap className="size-3.5" />
-              Class Invitation
+              <GraduationCap className="size-3.5" />{t("studentClassUi.classInvitation")}
             </span>
             {courseTitle ? (
               <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs font-semibold text-kd-primary">
@@ -220,8 +219,7 @@ export function JoinClassFlow({ code }: { code: string }) {
           </div>
 
           <h1 className="font-heading text-2xl font-bold text-kd-text">{classTitle}</h1>
-          <CardDescription className="text-kd-text-muted">
-            Invited by{" "}
+          <CardDescription className="text-kd-text-muted">{t("studentClassUi.invitedBy")}{" "}
             {preview.teacherSlug ? (
               <Link href={`/t/${preview.teacherSlug}`} className="font-semibold text-kd-primary hover:underline">
                 {preview.teacherName}
@@ -236,7 +234,7 @@ export function JoinClassFlow({ code }: { code: string }) {
       {step === "details" ? (
         <Card className="border-kd-border bg-kd-surface shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg">Accept Invite &amp; Join Class</CardTitle>
+            <CardTitle className="text-lg">{t("studentClassUi.acceptAndJoin")}</CardTitle>
             <CardDescription>
               Enter your details below. We will enroll you and send a 6-digit verification code to your email so you can
               set a password and open your class materials &amp; quizzes.
@@ -245,7 +243,7 @@ export function JoinClassFlow({ code }: { code: string }) {
           <CardContent>
             <form onSubmit={handleAcceptSubmit} className="space-y-4">
               <Field className="gap-1.5">
-                <FieldLabel htmlFor="invite-name">Full Name</FieldLabel>
+                <FieldLabel htmlFor="invite-name">{t("studentClassUi.fullName")}</FieldLabel>
                 <div className="relative">
                   <User className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
@@ -253,14 +251,14 @@ export function JoinClassFlow({ code }: { code: string }) {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Kasun Perera"
+                    placeholder={t("studentClassUi.exampleName")}
                     className="pl-9"
                   />
                 </div>
               </Field>
 
               <Field className="gap-1.5">
-                <FieldLabel htmlFor="invite-phone">Mobile Number</FieldLabel>
+                <FieldLabel htmlFor="invite-phone">{t("studentClassUi.mobileNumber")}</FieldLabel>
                 <div className="relative">
                   <Phone className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
@@ -273,11 +271,11 @@ export function JoinClassFlow({ code }: { code: string }) {
                     className="pl-9"
                   />
                 </div>
-                <FieldDescription>Your teacher receives your name, mobile number, and email.</FieldDescription>
+                <FieldDescription>{t("studentClassUi.teacherContactNotice")}</FieldDescription>
               </Field>
 
               <Field className="gap-1.5">
-                <FieldLabel htmlFor="invite-email">Email Address</FieldLabel>
+                <FieldLabel htmlFor="invite-email">{t("studentClassUi.emailAddress")}</FieldLabel>
                 <div className="relative">
                   <Mail className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
@@ -290,7 +288,7 @@ export function JoinClassFlow({ code }: { code: string }) {
                     className="pl-9"
                   />
                 </div>
-                <FieldDescription>We will send your verification code to this email address.</FieldDescription>
+                <FieldDescription>{t("studentClassUi.codeEmailNotice")}</FieldDescription>
               </Field>
 
               <Button
@@ -300,12 +298,11 @@ export function JoinClassFlow({ code }: { code: string }) {
               >
                 {submittingDetails ? (
                   <>
-                    <Spinner className="mr-2 size-4" />
-                    Enrolling &amp; Sending Code…
+                    <Spinner className="mr-2 size-4" />{t("studentClassUi.enrollingSending")}
                   </>
                 ) : (
                   <>
-                    <span>Accept Invite &amp; Continue</span>
+                    <span>{t("studentClassUi.acceptInviteContinue")}</span>
                     <ArrowRight className="ml-2 size-4" />
                   </>
                 )}
@@ -318,9 +315,9 @@ export function JoinClassFlow({ code }: { code: string }) {
           <CardHeader>
             <div className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-xs text-emerald-700">
               <CheckCircle2 className="size-3.5" />
-              {enrollmentStatus === "PENDING" ? "Enrollment Request Submitted" : "Enrolled in Class"}
+              {enrollmentStatus === "PENDING" ? t("studentClassUi.requestSubmitted") : t("studentClassUi.enrolledInClass")}
             </div>
-            <CardTitle className="text-lg">Verify Email &amp; Set Password</CardTitle>
+            <CardTitle className="text-lg">{t("studentClassUi.verifySetPassword")}</CardTitle>
             <CardDescription>
               Enter the 6-digit verification code sent to <strong className="text-kd-text">{email}</strong>
               {hasExistingPassword
@@ -332,7 +329,7 @@ export function JoinClassFlow({ code }: { code: string }) {
             <form onSubmit={handleVerifySubmit} className="space-y-4">
               <Field className="gap-1.5">
                 <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="invite-otp">Verification Code</FieldLabel>
+                  <FieldLabel htmlFor="invite-otp">{t("studentClassUi.verificationCode")}</FieldLabel>
                   <button
                     type="button"
                     disabled={resending || resendCooldown > 0}
@@ -340,7 +337,7 @@ export function JoinClassFlow({ code }: { code: string }) {
                     className="inline-flex items-center gap-1 font-semibold text-xs text-kd-primary hover:underline disabled:opacity-50"
                   >
                     <RefreshCw className="size-3" />
-                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : t("studentClassUi.resendCode")}
                   </button>
                 </div>
                 <div className="relative">
@@ -359,7 +356,7 @@ export function JoinClassFlow({ code }: { code: string }) {
 
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="invite-password">
-                  {hasExistingPassword ? "New Password (Optional)" : "Create Password"}
+                  {hasExistingPassword ? t("studentClassUi.newPasswordOptional") : t("studentClassUi.createPassword")}
                 </FieldLabel>
                 <div className="relative">
                   <Input
@@ -368,14 +365,14 @@ export function JoinClassFlow({ code }: { code: string }) {
                     required={!hasExistingPassword}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 8 characters"
+                    placeholder={t("studentClassUi.passwordHint")}
                     className="pr-10"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
                     className="absolute right-3 top-2.5 text-kd-text-muted hover:text-kd-text-muted"
-                    aria-label="Toggle password visibility"
+                    aria-label={t("studentClassUi.togglePassword")}
                   >
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -384,14 +381,14 @@ export function JoinClassFlow({ code }: { code: string }) {
 
               {(!hasExistingPassword || newPassword.length > 0) ? (
                 <Field className="gap-1.5">
-                  <FieldLabel htmlFor="invite-confirm-password">Confirm Password</FieldLabel>
+                  <FieldLabel htmlFor="invite-confirm-password">{t("studentClassUi.confirmPassword")}</FieldLabel>
                   <Input
                     id="invite-confirm-password"
                     type={showPass ? "text" : "password"}
                     required={!hasExistingPassword || newPassword.length > 0}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
+                    placeholder={t("studentClassUi.reenterPassword")}
                   />
                 </Field>
               ) : null}
@@ -403,13 +400,12 @@ export function JoinClassFlow({ code }: { code: string }) {
               >
                 {submittingVerify ? (
                   <>
-                    <Spinner className="mr-2 size-4" />
-                    Verifying…
+                    <Spinner className="mr-2 size-4" />{t("studentClassUi.verifying")}
                   </>
                 ) : (
                   <>
                     <BookOpen className="mr-2 size-4" />
-                    <span>Verify &amp; Open Class Materials</span>
+                    <span>{t("studentClassUi.verifyOpenMaterials")}</span>
                   </>
                 )}
               </Button>
@@ -418,8 +414,7 @@ export function JoinClassFlow({ code }: { code: string }) {
                 type="button"
                 onClick={() => setStep("details")}
                 className="w-full text-center text-xs text-kd-text-muted hover:text-kd-text hover:underline"
-              >
-                Use a different email or mobile number
+              >{t("studentClassUi.differentContact")}
               </button>
             </form>
           </CardContent>

@@ -282,7 +282,7 @@ export function StudentClassDetail({
         setBatch(null);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Class not found.");
+        setError(err instanceof Error ? err.message : "");
       } finally {
         setLoading(false);
       }
@@ -319,7 +319,7 @@ export function StudentClassDetail({
         setBatch(null);
         setError(null);
       } catch {
-        setError(err instanceof Error ? err.message : "Unable to open this class.");
+        setError(err instanceof Error ? err.message : "");
       }
     } finally {
       setLoading(false);
@@ -364,15 +364,15 @@ export function StudentClassDetail({
       const res = await requestMyClassEnrollment(classId);
       setMyEnrollmentStatus(res.status);
       if (res.status === "ACTIVE") {
-        toast.success("You are enrolled! Opening class workspace...");
+        toast.success(t("studentClassUi.enrolledOpening"));
         await loadData();
       } else {
         toast.success(
-          "Enrollment request submitted! Once the teacher approves, your class materials and premium features will unlock.",
+          t("studentClassUi.requestPending"),
         );
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not request enrollment");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.submitFailed"));
     } finally {
       setRequestingEnrollment(false);
     }
@@ -387,14 +387,14 @@ export function StudentClassDetail({
       setMyEnrollmentStatus(res.status);
       toast.success(
         action === "ACCEPT"
-          ? "Invitation accepted! Unlocking class workspace..."
+          ? t("studentClassUi.inviteAccepted")
           : action === "DECLINE"
-            ? "Invitation declined."
-            : "Enrollment request cancelled.",
+            ? t("studentClassUi.inviteDeclined")
+            : t("studentClassUi.enrollmentCancelled"),
       );
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update enrollment");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.enrollmentUpdateFailed"));
     } finally {
       setRequestingEnrollment(false);
     }
@@ -402,7 +402,7 @@ export function StudentClassDetail({
 
   const handleGuestRequestSubmit = async () => {
     if (!guestName.trim() || !guestMobile.trim() || !guestEmail.trim()) {
-      toast.error("Please enter your full name, mobile number, and email.");
+      toast.error(t("studentClassUi.validationDetails"));
       return;
     }
     setGuestSubmitting(true);
@@ -415,9 +415,12 @@ export function StudentClassDetail({
       setGuestEmail(res.email);
       setGuestNeedsPassword(res.requiresPasswordSetup);
       setGuestStep("verify");
-      toast.success(res.message);
+      toast[res.emailDelivered ? "success" : "warning"](
+        res.emailDelivered ? t("studentClassUi.codeSentTo", { email: res.email }) : t("studentClassUi.codeDeliveryFailed"),
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not submit request");
+      const existingAccount = err instanceof Error && err.message.startsWith("Please sign in with your existing account");
+      toast.error(existingAccount ? t("studentClassUi.existingAccount") : t("studentClassUi.submitFailed"));
     } finally {
       setGuestSubmitting(false);
     }
@@ -431,9 +434,13 @@ export function StudentClassDetail({
         classId,
         guestEmail.trim().toLowerCase(),
       );
-      toast.success(res.message);
+      toast[res.emailDelivered ? "success" : "warning"](
+        res.emailDelivered
+          ? t("studentClassUi.codeSentTo", { email: guestEmail.trim() })
+          : t("studentClassUi.codeDeliveryFailed"),
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to resend verification code");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.resendFailed"));
     } finally {
       setGuestResending(false);
     }
@@ -441,16 +448,16 @@ export function StudentClassDetail({
 
   const handleGuestVerifySubmit = async () => {
     if (!guestOtp.trim()) {
-      toast.error("Enter the 6-digit verification code sent to your email.");
+      toast.error(t("studentClassUi.validationCode"));
       return;
     }
     if (guestNeedsPassword) {
       if (guestPassword.length < 8) {
-        toast.error("Password must be at least 8 characters long.");
+        toast.error(t("studentClassUi.passwordTooShort"));
         return;
       }
       if (guestPassword !== guestConfirmPassword) {
-        toast.error("Passwords do not match.");
+        toast.error(t("studentClassUi.passwordMismatch"));
         return;
       }
     }
@@ -469,12 +476,12 @@ export function StudentClassDetail({
       setGuestConfirmPassword("");
       toast.success(
         res.enrollmentStatus === "ACTIVE"
-          ? "Verified! Opening your class..."
-          : "Verified! Your enrollment request is now waiting for teacher approval.",
+          ? t("studentClassUi.verifiedOpening")
+          : t("studentClassUi.verifiedPending"),
       );
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Verification failed");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.verifyFailed"));
     } finally {
       setGuestSubmitting(false);
     }
@@ -494,10 +501,10 @@ export function StudentClassDetail({
     try {
       const next = !lesson.isCompleted;
       await markLessonProgress(lesson.id, classId, next);
-      toast.success(next ? t("classes.learning.completed") : "Progress updated");
+      toast.success(next ? t("classes.learning.completed") : t("studentClassUi.progressUpdated"));
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update lesson progress");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.progressFailed"));
     } finally {
       setBusyLessonId(null);
     }
@@ -505,13 +512,13 @@ export function StudentClassDetail({
 
   const handleOpenResource = async (lessonId: string, resource: LessonResourceItem) => {
     setBusyResourceId(resource.id);
-    const rTitle = localize(resource.title, locale) || "Class Material";
+    const rTitle = localize(resource.title, locale) || t("studentClassUi.classMaterial");
     try {
       if (resource.type === "TEACHER_NOTE") {
         const access = await requestResourceAccessUrl(lessonId, resource.id, classId);
         const noteContent =
           localize(access.noteText ?? resource.noteText, locale) ||
-          "No note content available.";
+          t("studentClassUi.noteUnavailable");
         setNoteViewer({ title: rTitle, body: noteContent });
         return;
       }
@@ -520,7 +527,7 @@ export function StudentClassDetail({
         const access = await requestResourceAccessUrl(lessonId, resource.id, classId);
         const rawUrl = access.externalUrl || resource.externalUrl;
         if (!rawUrl) {
-          toast.error("Video URL is not available.");
+          toast.error(t("studentClassUi.videoUnavailable"));
           return;
         }
         setVideoViewer({
@@ -538,7 +545,7 @@ export function StudentClassDetail({
           classId,
         );
         if (!blobUrl) {
-          toast.error("Image preview is not available.");
+          toast.error(t("studentClassUi.previewUnavailable"));
           return;
         }
         setImageViewer((prev) => {
@@ -555,7 +562,7 @@ export function StudentClassDetail({
 
       await openProtectedLessonResource(lessonId, resource.id, classId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Access denied to resource");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.resourceUnavailable"));
     } finally {
       setBusyResourceId(null);
     }
@@ -565,11 +572,11 @@ export function StudentClassDetail({
     setLeavingClass(true);
     try {
       await respondToMyClassEnrollment(classId, "LEAVE");
-      toast.success("Enrollment ended. You have left this class.");
+      toast.success(t("studentClassUi.leftClass"));
       setConfirmLeaveOpen(false);
       router.push("/classes");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to end enrollment");
+      toast.error(err instanceof Error ? err.message : t("studentClassUi.endEnrollmentFailed"));
     } finally {
       setLeavingClass(false);
     }
@@ -582,7 +589,7 @@ export function StudentClassDetail({
       setCheckoutSession(session);
       await loadData();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to initiate online checkout");
+      toast.error(err?.message || t("studentClassUi.checkoutFailed"));
     } finally {
       setCheckingOutInvoiceId(null);
     }
@@ -592,11 +599,11 @@ export function StudentClassDetail({
     if (!manualInvoice) return;
     const major = Number(manualAmountLkr);
     if (Number.isNaN(major) || major < 1) {
-      toast.error("Enter a valid payment amount in LKR");
+      toast.error(t("studentClassUi.invalidAmount"));
       return;
     }
     if (manualRef.trim().length < 3) {
-      toast.error("Enter a valid bank deposit / cash receipt reference number");
+      toast.error(t("studentClassUi.invalidReference"));
       return;
     }
     setSubmittingManual(true);
@@ -610,7 +617,7 @@ export function StudentClassDetail({
         file: manualFile,
       });
       toast.success(
-        "Payment reference submitted for teacher verification. Invoice will update once verified.",
+        t("studentClassUi.paymentSubmitted"),
       );
       setManualInvoice(null);
       setManualRef("");
@@ -618,7 +625,7 @@ export function StudentClassDetail({
       setManualFile(null);
       await loadData();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to submit payment proof");
+      toast.error(err?.message || t("studentClassUi.paymentProofFailed"));
     } finally {
       setSubmittingManual(false);
     }
@@ -629,7 +636,7 @@ export function StudentClassDetail({
       await openPrintableReceipt(paymentId);
     } catch (err: any) {
       toast.error(
-        err?.message || "Official receipt is only available for confirmed payments",
+        err?.message || t("studentClassUi.receiptUnavailable"),
       );
     }
   };
@@ -645,20 +652,21 @@ export function StudentClassDetail({
   }
 
   if (publicOverview && !batch) {
-    const pubTitle = localize(publicOverview.title, locale) || "Class";
+    const pubTitle = localize(publicOverview.title, locale) || t("studentClassUi.class");
     const pubDesc = publicOverview.description ? localize(publicOverview.description, locale) : "";
     const pubCourse = publicOverview.course;
     const pubCourseTitle = pubCourse ? localize(pubCourse.title, locale) : null;
     const pubCourseDesc = pubCourse?.description ? localize(pubCourse.description, locale) : null;
     const pubPlan = publicOverview.feePlans?.[0];
     const pubFee = pubPlan
-      ? `${pubPlan.currency} ${(pubPlan.amountMinor / 100).toLocaleString()} (${pubPlan.frequency === "ONE_TIME" ? "One-Time" : "Monthly"})`
+      ? `${pubPlan.currency} ${(pubPlan.amountMinor / 100).toLocaleString(`${locale}-LK`)} (${pubPlan.frequency === "ONE_TIME" ? t("studentClassUi.oneTime") : t("studentClassUi.monthly")})`
       : null;
     const startLabel = publicOverview.startDate
-      ? new Date(publicOverview.startDate).toLocaleDateString("en-US", {
+      ? new Date(publicOverview.startDate).toLocaleDateString(`${locale}-LK`, {
           month: "short",
           day: "numeric",
           year: "numeric",
+          timeZone: "Asia/Colombo",
         })
       : null;
     const teacherAvatar =
@@ -669,13 +677,11 @@ export function StudentClassDetail({
     return (
       <PublicQuizShell activeNav="courses">
         <main className="public-container flex-1 space-y-6 py-5 pb-20 sm:py-7">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-kd-text-muted">
-            <Link href="/" className="hover:text-kd-primary hover:underline">
-              Home
+          <nav aria-label={t("studentClassUi.breadcrumb")} className="flex items-center gap-2 text-xs text-kd-text-muted">
+            <Link href="/" className="hover:text-kd-primary hover:underline">{t("studentClassUi.home")}
             </Link>
             <span aria-hidden>/</span>
-            <Link href="/courses" className="hover:text-kd-primary hover:underline">
-              Courses
+            <Link href="/courses" className="hover:text-kd-primary hover:underline">{t("studentClassUi.courses")}
             </Link>
             <span aria-hidden>/</span>
             <span className="truncate font-medium text-kd-text">{pubCourseTitle || pubTitle}</span>
@@ -724,7 +730,7 @@ export function StudentClassDetail({
                         publicOverview.teacher.name.charAt(0).toUpperCase()
                       )}
                     </div>
-                    <span>Teacher:</span>
+                    <span>{t("studentClassUi.teacherLabel")}</span>
                     {publicOverview.teacher.slug ? (
                       <Link href={`/t/${publicOverview.teacher.slug}`} className="font-semibold text-kd-primary hover:underline">
                         {publicOverview.teacher.name}
@@ -737,15 +743,16 @@ export function StudentClassDetail({
                   <div className="flex items-center gap-1.5">
                     <Users className="size-4 text-kd-primary" />
                     <span>
-                      {publicOverview.studentsCount}{" "}
-                      {publicOverview.studentsCount === 1 ? "Student enrolled" : "Students enrolled"}
+                      {t(publicOverview.studentsCount === 1 ? "studentClassUi.studentEnrolled" : "studentClassUi.studentsEnrolled", {
+                        count: publicOverview.studentsCount,
+                      })}
                     </span>
                   </div>
 
                   {startLabel ? (
                     <div className="flex items-center gap-1.5">
                       <CalendarDays className="size-4 text-kd-primary" />
-                      <span>Starts: {startLabel}</span>
+                      <span>{t("studentClassUi.starts", { date: startLabel })}</span>
                     </div>
                   ) : null}
 
@@ -763,14 +770,11 @@ export function StudentClassDetail({
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
-                        <Clock className="size-3.5" />
-                        Pending Teacher Approval
+                        <Clock className="size-3.5" />{t("studentClassUi.pendingApproval")}
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed text-kd-text-muted">
-                      Your enrollment request has been sent to{" "}
-                      <strong className="text-kd-text">{publicOverview.teacher.name}</strong>.
-                      Once approved, all class materials, videos, quizzes, and premium features will unlock automatically.
+                      {t("studentClassUi.requestSentTo", { name: publicOverview.teacher.name })}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -779,8 +783,7 @@ export function StudentClassDetail({
                         disabled={requestingEnrollment}
                         className="h-11 flex-1 rounded-[8px] bg-kd-primary text-sm font-semibold text-kd-primary-fg hover:bg-kd-primary-hover cursor-pointer"
                       >
-                        <RotateCcw className="mr-1.5 size-4" />
-                        Check Status
+                        <RotateCcw className="mr-1.5 size-4" />{t("studentClassUi.checkStatus")}
                       </Button>
                       <Button
                         size="sm"
@@ -788,19 +791,16 @@ export function StudentClassDetail({
                         disabled={requestingEnrollment}
                         onClick={() => void handlePublicRespondEnrollment("LEAVE")}
                         className="h-11 rounded-[8px] border-kd-border bg-kd-surface text-xs font-semibold text-kd-live hover:bg-kd-surface-alt cursor-pointer"
-                      >
-                        Cancel
+                      >{t("studentClassUi.cancel")}
                       </Button>
                     </div>
                   </div>
                 ) : myEnrollmentStatus === "INVITED" ? (
                   <div className="space-y-3">
                     <div className="inline-flex items-center gap-1.5 rounded-md border border-kd-primary/30 bg-kd-primary/10 px-2.5 py-1 text-xs font-bold text-kd-primary">
-                      <Sparkles className="size-3.5" />
-                      Invited by Teacher
+                      <Sparkles className="size-3.5" />{t("studentClassUi.invitedByTeacher")}
                     </div>
-                    <p className="text-xs leading-relaxed text-kd-text-muted">
-                      Accept your invitation to unlock class materials, quizzes, live schedules, and billing immediately.
+                    <p className="text-xs leading-relaxed text-kd-text-muted">{t("studentClassUi.acceptInviteHint")}
                     </p>
                     <div className="flex gap-2">
                       <Button
@@ -813,8 +813,7 @@ export function StudentClassDetail({
                           <Loader2 className="mr-1.5 size-4 animate-spin" />
                         ) : (
                           <Check className="mr-1.5 size-4" />
-                        )}
-                        Accept & Unlock
+                        )}{t("studentClassUi.acceptUnlock")}
                       </Button>
                       <Button
                         size="sm"
@@ -822,29 +821,24 @@ export function StudentClassDetail({
                         disabled={requestingEnrollment}
                         onClick={() => void handlePublicRespondEnrollment("DECLINE")}
                         className="h-11 rounded-[8px] border-kd-border bg-kd-surface text-xs text-kd-text"
-                      >
-                        Decline
+                      >{t("classes.studentPortal.declineInvite")}
                       </Button>
                     </div>
                   </div>
                 ) : myEnrollmentStatus === "SUSPENDED" ? (
                   <div className="space-y-2">
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-kd-live/30 bg-kd-live/10 px-2.5 py-1 text-xs font-bold text-kd-live">
-                      <ShieldAlert className="size-3.5" />
-                      Enrollment Suspended
+                      <ShieldAlert className="size-3.5" />{t("studentClassUi.enrollmentSuspended")}
                     </span>
-                    <p className="text-xs text-kd-text-muted">
-                      Please contact your teacher for assistance with your class enrollment.
+                    <p className="text-xs text-kd-text-muted">{t("studentClassUi.enrollmentSupport")}
                     </p>
                   </div>
                 ) : (
                   <>
                     <div className="space-y-1">
-                      <p className="font-[family-name:var(--font-jakarta)] text-base font-bold text-kd-text">
-                        Enroll in This Class
+                      <p className="font-[family-name:var(--font-jakarta)] text-base font-bold text-kd-text">{t("studentClassUi.enrollInClass")}
                       </p>
-                      <p className="text-xs leading-relaxed text-kd-text-muted">
-                        Request enrollment now. Once approved by the teacher, you unlock full access to materials, videos, quizzes, and live sessions.
+                      <p className="text-xs leading-relaxed text-kd-text-muted">{t("studentClassUi.enrollHint")}
                       </p>
                     </div>
 
@@ -861,8 +855,8 @@ export function StudentClassDetail({
                       )}
                       <span>
                         {myEnrollmentStatus === "REJECTED" || myEnrollmentStatus === "LEFT"
-                          ? "Request Enrollment Again"
-                          : "Enroll Now"}
+                          ? t("studentClassUi.requestAgain")
+                          : t("studentClassUi.enrollNow")}
                       </span>
                     </button>
 
@@ -873,7 +867,7 @@ export function StudentClassDetail({
                         className="inline-flex items-center gap-1 text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
                       >
                         <KeyRound className="size-3.5" />
-                        <span>{showInviteInput ? "Hide invite code" : "Have an instant invite code?"}</span>
+                        <span>{showInviteInput ? t("studentClassUi.hideCode") : t("studentClassUi.haveCode")}</span>
                       </button>
 
                       {showInviteInput ? (
@@ -881,7 +875,7 @@ export function StudentClassDetail({
                           <Input
                             value={inviteCodeInput}
                             onChange={(e) => setInviteCodeInput(e.target.value)}
-                            placeholder="e.g. KDM-PYWS-2026"
+                            placeholder={t("studentClassUi.exampleInviteCode")}
                             className="h-9 border-kd-border bg-kd-surface text-xs text-kd-text"
                           />
                           <Button
@@ -891,8 +885,7 @@ export function StudentClassDetail({
                               router.push(`/join/${encodeURIComponent(inviteCodeInput.trim())}`)
                             }
                             className="h-9 rounded-[8px] bg-kd-primary text-xs font-semibold text-kd-primary-fg hover:bg-kd-primary-hover"
-                          >
-                            Join
+                          >{t("studentClassUi.join")}
                           </Button>
                         </div>
                       ) : null}
@@ -905,23 +898,20 @@ export function StudentClassDetail({
                     <Link
                       href={`/t/${publicOverview.teacher.slug}`}
                       className="inline-flex h-9 flex-1 items-center justify-center rounded-[8px] border border-kd-primary px-3 text-xs font-semibold text-kd-primary transition hover:bg-kd-surface-alt"
-                    >
-                      Teacher Profile
+                    >{t("studentClassUi.teacherProfile")}
                     </Link>
                   ) : null}
                   {!hasSessionToken ? (
                     <Link
                       href={`/login?next=${encodeURIComponent(`/classes/${classId}`)}`}
                       className="inline-flex h-9 flex-1 items-center justify-center rounded-[8px] border border-kd-border bg-kd-surface px-3 text-xs font-semibold text-kd-text transition hover:border-kd-primary"
-                    >
-                      Student Sign In
+                    >{t("studentClassUi.studentSignIn")}
                     </Link>
                   ) : (
                     <Link
                       href="/classes"
                       className="inline-flex h-9 flex-1 items-center justify-center rounded-[8px] border border-kd-border bg-kd-surface px-3 text-xs font-semibold text-kd-text transition hover:border-kd-primary"
-                    >
-                      My Classes
+                    >{t("classes.studentPortal.myClassesTitle")}
                     </Link>
                   )}
                 </div>
@@ -935,31 +925,27 @@ export function StudentClassDetail({
               <div className="rounded-[16px] border border-kd-border bg-kd-surface p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
                   <div>
-                    <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold text-kd-text sm:text-xl">
-                      Course Syllabus{pubCourseTitle ? `: ${pubCourseTitle}` : ""}
+                    <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold text-kd-text sm:text-xl">{t("studentClassUi.syllabus")}{pubCourseTitle ? `: ${pubCourseTitle}` : ""}
                     </h2>
                     {pubCourseDesc ? <p className="mt-1 text-sm text-kd-text-muted">{pubCourseDesc}</p> : null}
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-md border border-kd-border bg-kd-surface-alt px-2.5 py-1 text-xs font-semibold text-kd-text-muted">
-                    <Lock className="size-3" />
-                    Materials unlock after approval
+                    <Lock className="size-3" />{t("studentClassUi.materialsLocked")}
                   </span>
                 </div>
 
                 {!pubCourse || pubCourse.modules.length === 0 ? (
-                  <p className="rounded-[12px] border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
-                    Course modules will appear here once published by the teacher.
+                  <p className="rounded-[12px] border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">{t("studentClassUi.courseModulesEmpty")}
                   </p>
                 ) : (
                   <div className="space-y-3">
                     {pubCourse.modules.map((mod, idx) => (
                       <div key={mod.id} className="rounded-[12px] border border-kd-border bg-kd-bg p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-bold text-kd-text">
-                            Module {idx + 1}: {localize(mod.title, locale)}
+                          <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-bold text-kd-text">{t("studentClassUi.module")} {idx + 1}: {localize(mod.title, locale)}
                           </h3>
                           <span className="text-xs text-kd-text-muted">
-                            {mod.lessons.length} lessons · {mod.quizzesCount} quizzes
+                            {t("studentClassUi.moduleStats", { lessons: mod.lessons.length, quizzes: mod.quizzesCount })}
                           </span>
                         </div>
                         {mod.description ? (
@@ -974,7 +960,7 @@ export function StudentClassDetail({
                                   <span>{localize(lesson.title, locale)}</span>
                                 </span>
                                 {lesson.estimatedMinutes ? (
-                                  <span className="text-kd-text-muted">{lesson.estimatedMinutes} min</span>
+                                  <span className="text-kd-text-muted">{t("studentClassUi.minutes", { count: lesson.estimatedMinutes })}</span>
                                 ) : null}
                               </li>
                             ))}
@@ -991,11 +977,10 @@ export function StudentClassDetail({
             <div className="space-y-4 lg:col-span-4">
               <div className="rounded-[16px] border border-kd-border bg-kd-surface p-5">
                 <h2 className="flex items-center gap-2 pb-3 font-[family-name:var(--font-jakarta)] text-base font-bold text-kd-text">
-                  <CalendarClock className="size-4 text-kd-primary" />
-                  Class Schedule
+                  <CalendarClock className="size-4 text-kd-primary" />{t("studentClassUi.classSchedule")}
                 </h2>
                 {publicOverview.schedules.length === 0 ? (
-                  <p className="text-xs text-kd-text-muted">Flexible / scheduled by teacher.</p>
+                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.flexibleSchedule")}</p>
                 ) : (
                   <ul className="space-y-2">
                     {publicOverview.schedules.map((s) => (
@@ -1003,7 +988,7 @@ export function StudentClassDetail({
                         key={s.id}
                         className="flex items-center justify-between rounded-[10px] border border-kd-border bg-kd-bg px-3 py-2 text-xs"
                       >
-                        <span className="font-bold text-kd-primary">{s.weekdayLabel}</span>
+                        <span className="font-bold text-kd-primary">{t(`classes.schedule.days.${s.weekday}`)}</span>
                         <span className="font-medium text-kd-text">{s.timeRange}</span>
                       </li>
                     ))}
@@ -1014,31 +999,31 @@ export function StudentClassDetail({
               <div className="rounded-[16px] border border-kd-border bg-kd-surface p-5 space-y-3">
                 <h3 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] text-sm font-bold text-kd-text">
                   <Sparkles className="size-4 text-kd-primary" />
-                  <span>Unlocked After Teacher Approval</span>
+                  <span>{t("studentClassUi.approvedAccess")}</span>
                 </h3>
                 <ul className="space-y-2.5 text-xs text-kd-text-muted">
                   <li className="flex items-start gap-2">
                     <FileText className="mt-0.5 size-3.5 shrink-0 text-kd-primary" />
                     <span>
-                      <strong className="text-kd-text">All Class Materials:</strong> Downloadable PDFs, study documents, diagrams, embedded videos & teacher notes
+                      <strong className="text-kd-text">{t("studentClassUi.allMaterials")}</strong>{t("studentClassUi.materialsHint")}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <ClipboardList className="mt-0.5 size-3.5 shrink-0 text-kd-primary" />
                     <span>
-                      <strong className="text-kd-text">Assigned Class Quizzes:</strong> Timed assessments, instant scoring & progress tracking
+                      <strong className="text-kd-text">{t("studentClassUi.assignedQuizzes")}</strong>{t("studentClassUi.quizzesHint")}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Video className="mt-0.5 size-3.5 shrink-0 text-kd-primary" />
                     <span>
-                      <strong className="text-kd-text">Live Class Sessions:</strong> Direct meeting links, timetable & verified attendance records
+                      <strong className="text-kd-text">{t("studentClassUi.liveSessions")}</strong>{t("studentClassUi.liveSessionsHint")}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CreditCard className="mt-0.5 size-3.5 shrink-0 text-kd-primary" />
                     <span>
-                      <strong className="text-kd-text">Payments & Receipts:</strong> Online checkout, bank slip upload & printable official receipts
+                      <strong className="text-kd-text">{t("studentClassUi.paymentsReceipts")}</strong>{t("studentClassUi.paymentsReceiptsHint")}
                     </span>
                   </li>
                 </ul>
@@ -1051,35 +1036,35 @@ export function StudentClassDetail({
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>
-                  {guestStep === "details" ? "Enroll in This Class" : "Verify Your Email"}
+                  {guestStep === "details" ? t("studentClassUi.enrollInClass") : t("studentClassUi.verifyEmail")}
                 </DialogTitle>
                 <DialogDescription>
                   {guestStep === "details"
-                    ? `Enter your student details to request enrollment in ${pubTitle}. Once verified, the teacher will review and approve your access.`
-                    : `We sent a 6-digit verification code to ${guestEmail}.`}
+                    ? t("studentClassUi.requestFormHint", { name: pubTitle })
+                    : t("studentClassUi.codeSentTo", { email: guestEmail })}
                 </DialogDescription>
               </DialogHeader>
 
               {guestStep === "details" ? (
                 <div className="space-y-3.5 py-1">
                   <div className="space-y-1.5">
-                    <Label>Full Name</Label>
+                    <Label>{t("studentClassUi.fullName")}</Label>
                     <Input
                       value={guestName}
                       onChange={(e) => setGuestName(e.target.value)}
-                      placeholder="e.g. Kasun Perera"
+                      placeholder={t("studentClassUi.exampleName")}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Mobile Number</Label>
+                    <Label>{t("studentClassUi.mobileNumber")}</Label>
                     <Input
                       value={guestMobile}
                       onChange={(e) => setGuestMobile(e.target.value)}
-                      placeholder="e.g. 0771234567"
+                      placeholder="0771234567"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Email Address</Label>
+                    <Label>{t("studentClassUi.emailAddress")}</Label>
                     <Input
                       type="email"
                       value={guestEmail}
@@ -1087,21 +1072,18 @@ export function StudentClassDetail({
                       placeholder="you@example.com"
                     />
                   </div>
-                  <p className="text-[11px] text-kd-text-muted">
-                    Already have a student account?{" "}
+                  <p className="text-[11px] text-kd-text-muted">{t("studentClassUi.haveAccount")}{" "}
                     <Link
                       href={`/login?next=${encodeURIComponent(`/classes/${classId}`)}`}
                       className="font-semibold text-kd-primary hover:underline"
-                    >
-                      Sign in here
-                    </Link>{" "}
-                    for 1-click enrollment.
+                    >{t("studentClassUi.signInHere")}
+                    </Link>{" "}{t("studentClassUi.quickEnrollment")}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3.5 py-1">
                   <div className="space-y-1.5">
-                    <Label>6-Digit Verification Code</Label>
+                    <Label>{t("studentClassUi.sixDigitCode")}</Label>
                     <Input
                       value={guestOtp}
                       onChange={(e) => setGuestOtp(e.target.value)}
@@ -1112,21 +1094,21 @@ export function StudentClassDetail({
                   {guestNeedsPassword ? (
                     <>
                       <div className="space-y-1.5">
-                        <Label>Create Student Password</Label>
+                        <Label>{t("studentClassUi.studentPassword")}</Label>
                         <Input
                           type="password"
                           value={guestPassword}
                           onChange={(e) => setGuestPassword(e.target.value)}
-                          placeholder="At least 8 characters"
+                          placeholder={t("studentClassUi.passwordHint")}
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Confirm Password</Label>
+                        <Label>{t("studentClassUi.confirmPassword")}</Label>
                         <Input
                           type="password"
                           value={guestConfirmPassword}
                           onChange={(e) => setGuestConfirmPassword(e.target.value)}
-                          placeholder="Re-enter password"
+                          placeholder={t("studentClassUi.reenterPassword")}
                         />
                       </div>
                     </>
@@ -1136,8 +1118,7 @@ export function StudentClassDetail({
                       type="button"
                       onClick={() => setGuestStep("details")}
                       className="text-kd-text-muted hover:underline cursor-pointer"
-                    >
-                      ← Change email
+                    >{t("studentClassUi.changeEmail")}
                     </button>
                     <button
                       type="button"
@@ -1145,7 +1126,7 @@ export function StudentClassDetail({
                       onClick={() => void handleGuestResendOtp()}
                       className="font-semibold text-kd-primary hover:underline cursor-pointer"
                     >
-                      {guestResending ? "Sending..." : "Resend code"}
+                      {guestResending ? t("studentClassUi.sending") : t("studentClassUi.resendCode")}
                     </button>
                   </div>
                 </div>
@@ -1156,8 +1137,7 @@ export function StudentClassDetail({
                   variant="outline"
                   onClick={() => setGuestEnrollOpen(false)}
                   disabled={guestSubmitting}
-                >
-                  Cancel
+                >{t("studentClassUi.cancel")}
                 </Button>
                 {guestStep === "details" ? (
                   <Button
@@ -1165,8 +1145,7 @@ export function StudentClassDetail({
                     disabled={guestSubmitting}
                     className="bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover"
                   >
-                    {guestSubmitting && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-                    Continue & Verify Email
+                    {guestSubmitting && <Loader2 className="mr-1.5 size-4 animate-spin" />}{t("studentClassUi.continueVerify")}
                   </Button>
                 ) : (
                   <Button
@@ -1174,8 +1153,7 @@ export function StudentClassDetail({
                     disabled={guestSubmitting}
                     className="bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover"
                   >
-                    {guestSubmitting && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-                    Verify & Submit Request
+                    {guestSubmitting && <Loader2 className="mr-1.5 size-4 animate-spin" />}{t("studentClassUi.verifySubmit")}
                   </Button>
                 )}
               </DialogFooter>
@@ -1192,8 +1170,10 @@ export function StudentClassDetail({
         <main className="public-container flex-1 py-5 sm:py-7">
           <div className="flex max-w-3xl flex-col items-center gap-3 rounded-2xl border border-kd-border bg-kd-surface p-6 text-center shadow-2xs sm:p-8">
             <ShieldAlert className="size-10 text-kd-live" />
-            <h1 className="font-bold text-lg text-kd-text">Access Restricted</h1>
-            <p className="text-kd-text-muted text-sm">{error || "Class not found."}</p>
+            <h1 className="font-bold text-lg text-kd-text">{t("studentClassUi.accessRestricted")}</h1>
+            <p className="text-kd-text-muted text-sm">
+              {(locale === "en" && error) || t("studentClassUi.cannotOpen")}
+            </p>
             <Button asChild variant="outline" size="sm" className="mt-2 rounded-xl">
               <Link href="/classes">
                 <ArrowLeft className="mr-1.5 size-4" />
@@ -1206,9 +1186,9 @@ export function StudentClassDetail({
     );
   }
 
-  const titleText = localize(batch.title, locale) || "Class Batch";
+  const titleText = localize(batch.title, locale) || t("studentClassUi.classBatch");
   const descText = localize(batch.description, locale) || "";
-  const courseTitleText = localize(batch.course?.title, locale) || "Course";
+  const courseTitleText = localize(batch.course?.title, locale) || t("classes.course");
   const firstInvoiceSnapshot = billing?.invoices?.[0]?.planSnapshot as
     | { frequency?: string; amountMinor?: number; currency?: string }
     | undefined;
@@ -1240,7 +1220,7 @@ export function StudentClassDetail({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-kd-text-muted transition hover:text-kd-primary"
           >
             <ArrowLeft className="size-3.5" />
-            <span>My Classes</span>
+            <span>{t("classes.studentPortal.myClassesTitle")}</span>
           </Link>
 
           <Button
@@ -1250,7 +1230,7 @@ export function StudentClassDetail({
             className="h-8 rounded-xl border-rose-200 bg-kd-surface text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800 cursor-pointer"
           >
             <LogOut className="mr-1.5 size-3.5" />
-            <span>End Enrollment</span>
+            <span>{t("studentClassUi.endEnrollment")}</span>
           </Button>
         </div>
 
@@ -1288,7 +1268,7 @@ export function StudentClassDetail({
                         : "border-emerald-200 bg-emerald-50 text-emerald-800",
                     )}
                   >
-                    {isOneTimePlan ? "One-Time Course Payment" : "Monthly Tuition"}
+                    {isOneTimePlan ? t("studentClassUi.oneTimeCoursePayment") : t("studentClassUi.monthlyTuition")}
                   </span>
                 ) : null}
                 {batch.academicYear ? (
@@ -1316,8 +1296,7 @@ export function StudentClassDetail({
                 <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-kd-surface-alt text-kd-primary font-bold text-[10px]">
                   {batch.primaryTeacher.name.charAt(0)}
                 </div>
-                <span>
-                  Teacher: <strong className="text-kd-text font-semibold">{batch.primaryTeacher.name}</strong>
+                <span>{t("studentClassUi.teacherLabel")} <strong className="text-kd-text font-semibold">{batch.primaryTeacher.name}</strong>
                 </span>
               </div>
 
@@ -1331,7 +1310,7 @@ export function StudentClassDetail({
             {/* Right Column: Your Progress Card with 3 Stat Chips */}
             <div className="lg:col-span-3 rounded-2xl border border-kd-border bg-kd-bg p-4 space-y-3">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-kd-text">Your Progress</span>
+                <span className="text-kd-text">{t("studentClassUi.progress")}</span>
                 <span className="font-bold text-kd-primary">{prog.completionPercentage}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
@@ -1341,7 +1320,7 @@ export function StudentClassDetail({
                 />
               </div>
               <p className="text-[11px] text-kd-text-muted">
-                {prog.completedLessons} of {prog.totalPublishedLessons} lessons completed
+                {t("studentClassUi.lessonsCompleted", { completed: prog.completedLessons, total: prog.totalPublishedLessons })}
               </p>
 
               {/* 3 Stat Chips */}
@@ -1350,19 +1329,19 @@ export function StudentClassDetail({
                   <span className="block text-xs font-bold text-kd-text">
                     {prog.totalPublishedLessons}
                   </span>
-                  <span className="block text-[9px] text-kd-text-muted">Total Lessons</span>
+                  <span className="block text-[9px] text-kd-text-muted">{t("studentClassUi.totalLessons")}</span>
                 </div>
                 <div>
                   <span className="block text-xs font-bold text-kd-text">
                     {quizAssignments.length}
                   </span>
-                  <span className="block text-[9px] text-kd-text-muted">Quiz Assigned</span>
+                  <span className="block text-[9px] text-kd-text-muted">{t("studentClassUi.quizzesAssigned")}</span>
                 </div>
                 <div>
                   <span className="block text-xs font-bold text-kd-text">
                     {attendanceRate}%
                   </span>
-                  <span className="block text-[9px] text-kd-text-muted">Attendance</span>
+                  <span className="block text-[9px] text-kd-text-muted">{t("classes.tabs.attendance")}</span>
                 </div>
               </div>
             </div>
@@ -1372,12 +1351,12 @@ export function StudentClassDetail({
         {/* 6 Tabs Navigation (Image 4) */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-kd-border no-scrollbar">
           {[
-            { id: "overview", label: "Overview", icon: Home },
+            { id: "overview", label: t("classes.tabs.overview"), icon: Home },
             { id: "lessons", label: "Lessons & Materials", icon: BookOpen },
-            { id: "quizzes", label: "Quizzes", icon: ClipboardList },
-            { id: "timetable", label: "Timetable", icon: CalendarDays },
-            { id: "attendance", label: "Attendance", icon: CheckCircle2 },
-            { id: "payments", label: "Payments", icon: CreditCard },
+            { id: "quizzes", label: t("classes.tabs.quizzes"), icon: ClipboardList },
+            { id: "timetable", label: t("classes.tabs.timetable"), icon: CalendarDays },
+            { id: "attendance", label: t("classes.tabs.attendance"), icon: CheckCircle2 },
+            { id: "payments", label: t("classes.tabs.payments"), icon: CreditCard },
           ].map((tabItem) => {
             const Icon = tabItem.icon;
             const isActive = activeTab === tabItem.id;
@@ -1408,10 +1387,9 @@ export function StudentClassDetail({
               {/* Card 1: Continue Learning (Image 4) */}
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3">
                 <div>
-                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">
-                    Continue Learning
+                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">{t("classes.learning.continueLearning")}
                   </h2>
-                  <p className="text-xs text-kd-text-muted">Pick up where you left off</p>
+                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.continueLearningHint")}</p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-slate-50/60 p-4">
@@ -1429,8 +1407,7 @@ export function StudentClassDetail({
                         <span className="font-bold text-xs text-kd-text">
                           {continueLesson ? localize(continueLesson.title, locale) : "Unit 1 • Lesson 1: Introduction to Quadratic Equations"}
                         </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">
-                          Completed
+                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.learning.completed")}
                         </span>
                       </div>
                       <p className="text-[11px] leading-relaxed text-kd-text-muted line-clamp-2">
@@ -1447,11 +1424,11 @@ export function StudentClassDetail({
                     className="shrink-0 rounded-xl border-kd-border bg-kd-surface text-xs font-semibold text-kd-primary hover:bg-kd-surface-alt h-9 px-4 cursor-pointer"
                     onClick={() => {
                       if (continueLesson) void handleToggleComplete(continueLesson);
-                      else toast.info("Opening lesson review...");
+                      else toast.info(t("studentClassUi.lessonReviewOpening"));
                     }}
                   >
                     <RotateCcw className="mr-1.5 size-3.5" />
-                    <span>Review</span>
+                    <span>{t("studentClassUi.review")}</span>
                   </Button>
                 </div>
               </div>
@@ -1460,16 +1437,14 @@ export function StudentClassDetail({
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">
-                      Modules, Lessons & Materials
+                    <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">{t("classes.learning.title")}
                     </h2>
-                    <p className="text-xs text-kd-text-muted">
-                      Complete all lessons, access notes and download materials
+                    <p className="text-xs text-kd-text-muted">{t("studentClassUi.learningHint")}
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="font-bold text-xs text-emerald-600">
-                      {prog.completedLessons}/{prog.totalPublishedLessons || 2} Completed
+                      {prog.completedLessons}/{prog.totalPublishedLessons || 2}{t("classes.learning.completed")}
                     </span>
                     <div className="mt-1 h-1.5 w-24 rounded-full bg-kd-surface-alt overflow-hidden">
                       <div className="h-full bg-emerald-500 rounded-full" style={{ width: "100%" }} />
@@ -1490,8 +1465,7 @@ export function StudentClassDetail({
                           className="w-full flex items-center justify-between bg-slate-50/80 px-4 py-3 text-left transition hover:bg-slate-100/70 cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5">
-                            <span className="rounded-lg bg-kd-surface-alt text-kd-primary font-bold text-[10px] px-2 py-0.5">
-                              Module {mIdx + 1}
+                            <span className="rounded-lg bg-kd-surface-alt text-kd-primary font-bold text-[10px] px-2 py-0.5">{t("studentClassUi.module")} {mIdx + 1}
                             </span>
                             <span className="font-bold text-xs text-kd-text">
                               {localize(mod.title, locale) || "Unit 1: Quadratic Equations & Functions"}
@@ -1519,8 +1493,7 @@ export function StudentClassDetail({
                                     </div>
                                     <div>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-bold text-xs text-kd-text">
-                                          Lesson {lIdx + 1}: {localize(lesson.title, locale)}
+                                        <span className="font-bold text-xs text-kd-text">{t("studentClassUi.lesson")} {lIdx + 1}: {localize(lesson.title, locale)}
                                         </span>
                                       </div>
                                       <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-kd-text-muted">
@@ -1529,24 +1502,23 @@ export function StudentClassDetail({
                                           <span>{lesson.estimatedMinutes || 45} min</span>
                                         </span>
                                         <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <Video className="size-3 text-kd-primary" /> Video
+                                          <Video className="size-3 text-kd-primary" />{t("studentClassUi.video")}
                                         </span>
                                         <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <FileText className="size-3 text-purple-600" /> Notes
+                                          <FileText className="size-3 text-purple-600" />{t("studentClassUi.notes")}
                                         </span>
                                         <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
                                           <Download className="size-3 text-emerald-600" /> PDF
                                         </span>
                                         <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <ClipboardList className="size-3 text-amber-600" /> Worksheet
+                                          <ClipboardList className="size-3 text-amber-600" />{t("studentClassUi.worksheet")}
                                         </span>
                                       </div>
                                     </div>
                                   </div>
 
                                   <div className="flex items-center gap-2.5">
-                                    <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">
-                                      Completed
+                                    <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.learning.completed")}
                                     </span>
                                     <Button
                                       size="sm"
@@ -1554,8 +1526,7 @@ export function StudentClassDetail({
                                       disabled={isBusy}
                                       onClick={() => handleToggleComplete(lesson)}
                                       className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary cursor-pointer"
-                                    >
-                                      Review
+                                    >{t("studentClassUi.review")}
                                     </Button>
                                   </div>
                                 </div>
@@ -1572,10 +1543,9 @@ export function StudentClassDetail({
               {/* Card 3: Assigned Quizzes (Image 4) */}
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3">
                 <div>
-                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">
-                    Assigned Quizzes
+                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">{t("studentClassUi.assignedQuizzesTitle")}
                   </h2>
-                  <p className="text-xs text-kd-text-muted">Quizzes from this class</p>
+                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.assignedQuizzesHint")}</p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-slate-50/60 p-4">
@@ -1590,8 +1560,7 @@ export function StudentClassDetail({
                             ? localize(quizAssignments[0].displayTitle, locale)
                             : "Unit 1 Diagnostic Assessment"}
                         </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">
-                          Open
+                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.quizzes.statusOpen")}
                         </span>
                         <span className="rounded-full bg-kd-surface-alt px-2 py-0.2 text-[9px] text-kd-text-muted">
                           ⏱ 30 min
@@ -1618,7 +1587,7 @@ export function StudentClassDetail({
                       >
                         <Link href={`/quiz/${quizAssignments[0].quizId}`} className="flex items-center gap-1.5">
                           <Play className="size-3 fill-current" />
-                          <span>Take Quiz</span>
+                          <span>{t("classes.quizzes.takeQuiz")}</span>
                         </Link>
                       </Button>
                     ) : (
@@ -1629,7 +1598,7 @@ export function StudentClassDetail({
                       >
                         <Link href="/quiz" className="flex items-center gap-1.5">
                           <Play className="size-3 fill-current" />
-                          <span>Take Quiz</span>
+                          <span>{t("classes.quizzes.takeQuiz")}</span>
                         </Link>
                       </Button>
                     )}
@@ -1637,8 +1606,7 @@ export function StudentClassDetail({
                     <Link
                       href="/quiz/my-attempts"
                       className="text-[11px] font-semibold text-kd-primary hover:underline"
-                    >
-                      View Results
+                    >{t("student.viewResult")}
                     </Link>
                   </div>
                 </div>
@@ -1647,10 +1615,9 @@ export function StudentClassDetail({
               {/* Card 4: Recent Lessons & Activities Timeline (Image 4) */}
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3">
                 <div>
-                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">
-                    Recent Lessons & Activities
+                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">{t("studentClassUi.recentActivity")}
                   </h2>
-                  <p className="text-xs text-kd-text-muted">Your latest learning activity in this class</p>
+                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.recentActivityHint")}</p>
                 </div>
 
                 <div className="space-y-3">
@@ -1707,14 +1674,13 @@ export function StudentClassDetail({
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <CalendarDays className="size-4 text-kd-primary" />
-                    <span>Weekly Schedule</span>
+                    <span>{t("classes.schedule.title")}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab("timetable")}
                     className="text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
-                  >
-                    See All
+                  >{t("studentClassUi.viewAll")}
                   </button>
                 </div>
 
@@ -1729,8 +1695,7 @@ export function StudentClassDetail({
                     <Button
                       size="sm"
                       className="h-7.5 rounded-lg bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-[11px] font-semibold px-3 shadow-2xs"
-                    >
-                      Join Class
+                    >{t("classes.studentPortal.joinClassBtn")}
                     </Button>
                   </div>
 
@@ -1745,8 +1710,7 @@ export function StudentClassDetail({
                       size="sm"
                       variant="outline"
                       className="h-7.5 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40"
-                    >
-                      Open Link
+                    >{t("classes.studentPortal.joinOnline")}
                     </Button>
                   </div>
                 </div>
@@ -1757,14 +1721,13 @@ export function StudentClassDetail({
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <Clock className="size-4 text-kd-primary" />
-                    <span>Attendance Summary</span>
+                    <span>{t("studentClassUi.attendanceSummary")}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab("attendance")}
                     className="text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
-                  >
-                    View All
+                  >{t("studentClassUi.viewAll")}
                   </button>
                 </div>
 
@@ -1800,25 +1763,25 @@ export function StudentClassDetail({
                   <div className="space-y-1.5 text-xs text-kd-text-muted min-w-[7rem]">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 text-emerald-700">
-                        <Check className="size-3 stroke-[2.5]" /> Present:
+                        <Check className="size-3 stroke-[2.5]" />{t("classes.attendance.statusPresent")}
                       </span>
                       <strong className="font-bold text-kd-text">{attendance?.summary.present ?? 0}</strong>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 text-amber-700">
-                        <Clock className="size-3" /> Late:
+                        <Clock className="size-3" />{t("classes.attendance.statusLate")}
                       </span>
                       <strong className="font-bold text-kd-text">{attendance?.summary.late ?? 0}</strong>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 text-rose-700">
-                        <Circle className="size-3" /> Absent:
+                        <Circle className="size-3" />{t("classes.attendance.statusAbsent")}
                       </span>
                       <strong className="font-bold text-kd-text">{attendance?.summary.absent ?? 0}</strong>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1 text-kd-text-muted">
-                        <Circle className="size-3" /> Unmarked:
+                        <Circle className="size-3" />{t("classes.attendance.statusUnmarked")}
                       </span>
                       <strong className="font-bold text-kd-text">{attendance?.summary.unmarked ?? 0}</strong>
                     </div>
@@ -1831,14 +1794,13 @@ export function StudentClassDetail({
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <CreditCard className="size-4 text-kd-primary" />
-                    <span>{isOneTimePlan ? "Course Payment" : "Monthly Tuition"}</span>
+                    <span>{isOneTimePlan ? t("studentClassUi.coursePayment") : t("studentClassUi.monthlyTuition")}</span>
                   </h3>
                   <button
                     type="button"
                     onClick={() => setActiveTab("payments")}
                     className="text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
-                  >
-                    View All
+                  >{t("studentClassUi.viewAll")}
                   </button>
                 </div>
 
@@ -1864,7 +1826,7 @@ export function StudentClassDetail({
                         >
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-kd-text">
-                              {isOneTimePlan ? "One-Time Fee" : inv.periodYyyyMm}
+                              {isOneTimePlan ? t("studentClassUi.oneTimeFee") : inv.periodYyyyMm}
                             </span>
                             <span
                               className={cn(
@@ -1883,8 +1845,7 @@ export function StudentClassDetail({
                           >
                             {formatMoneyMinor(inv.totalMinor, inv.currency)}
                           </div>
-                          <div className="text-[10px] text-kd-text-muted">
-                            Due: {inv.dueAt.slice(0, 10)} • {inv.invoiceNumber}
+                          <div className="text-[10px] text-kd-text-muted">{t("studentClassUi.dueLabel")} {inv.dueAt.slice(0, 10)} • {inv.invoiceNumber}
                           </div>
                           <div className="flex items-center gap-2 pt-1">
                             {!isPaid && inv.balanceMinor > 0 ? (
@@ -1893,8 +1854,7 @@ export function StudentClassDetail({
                                 className="h-7.5 rounded-lg bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-[11px] font-semibold px-3 flex-1 shadow-2xs"
                                 disabled={checkingOutInvoiceId === inv.id}
                                 onClick={() => void handleInitiateCheckout(inv)}
-                              >
-                                Pay Now
+                              >{t("studentClassUi.payNow")}
                               </Button>
                             ) : confirmedPay ? (
                               <Button
@@ -1902,8 +1862,7 @@ export function StudentClassDetail({
                                 variant="outline"
                                 className="h-7.5 rounded-lg border-emerald-200 bg-kd-surface text-[11px] font-semibold text-emerald-700 px-3 flex-1 hover:bg-emerald-50"
                                 onClick={() => void handlePrintStudentReceipt(confirmedPay.paymentId)}
-                              >
-                                Receipt
+                              >{t("studentClassUi.receipt")}
                               </Button>
                             ) : null}
                             <Button
@@ -1911,8 +1870,7 @@ export function StudentClassDetail({
                               variant="outline"
                               className="h-7.5 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text px-3 flex-1 hover:border-kd-primary/40"
                               onClick={() => setActiveTab("payments")}
-                            >
-                              View Details
+                            >{t("studentClassUi.viewDetails")}
                             </Button>
                           </div>
                         </div>
@@ -1920,7 +1878,7 @@ export function StudentClassDetail({
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-kd-text-muted">No fee plan or invoices configured yet.</p>
+                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.noFeePlan")}</p>
                 )}
               </div>
 
@@ -1931,11 +1889,9 @@ export function StudentClassDetail({
                     🤖
                   </div>
                   <div>
-                    <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text">
-                      Need Help?
+                    <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text">{t("studentClassUi.needHelp")}
                     </h3>
-                    <p className="text-[11px] text-kd-text-muted leading-snug mt-0.5">
-                      Have questions about this class? Chat with Kadaima AI for instant help.
+                    <p className="text-[11px] text-kd-text-muted leading-snug mt-0.5">{t("studentClassUi.classHelp")}
                     </p>
                   </div>
                 </div>
@@ -1943,10 +1899,10 @@ export function StudentClassDetail({
                   size="sm"
                   variant="outline"
                   className="w-full rounded-xl border-kd-border bg-kd-surface text-xs font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary h-9 gap-1.5 shadow-2xs cursor-pointer"
-                  onClick={() => toast.info("Kadaima AI study assistant is ready to help! Ask any question.")}
+                  onClick={() => toast.info(t("studentClassUi.chatReady"))}
                 >
                   <MessageSquare className="size-3.5 text-kd-primary" />
-                  <span>Chat Now</span>
+                  <span>{t("studentClassUi.chatNow")}</span>
                 </Button>
               </div>
             </div>
@@ -1969,9 +1925,9 @@ export function StudentClassDetail({
                   <div key={mod.id} className="space-y-3 rounded-xl border border-kd-border p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary">Module {mIdx + 1}</Badge>
+                        <Badge variant="secondary">{t("studentClassUi.module")} {mIdx + 1}</Badge>
                         <h3 className="font-bold text-base text-kd-text">
-                          {localize(mod.title, locale) || "Untitled Module"}
+                          {localize(mod.title, locale) || t("studentClassUi.untitledModule")}
                         </h3>
                       </div>
                       <span className="text-kd-text-muted text-xs">{mod.lessons.length} lesson(s)</span>
@@ -1979,7 +1935,7 @@ export function StudentClassDetail({
 
                     <div className="space-y-3">
                       {mod.lessons.map((lesson, lIdx) => {
-                        const lTitle = localize(lesson.title, locale) || "Untitled Lesson";
+                        const lTitle = localize(lesson.title, locale) || t("studentClassUi.untitledLesson");
                         const lSummary = localize(lesson.summary, locale);
                         const lBody = localize(lesson.body, locale);
                         const isBusy = busyLessonId === lesson.id;
@@ -2041,7 +1997,7 @@ export function StudentClassDetail({
                             {lesson.resources.length > 0 ? (
                               <div className="space-y-2 border-t border-kd-border pt-3">
                                 {lesson.resources.map((res) => {
-                                  const rTitle = localize(res.title, locale) || "Material";
+                                  const rTitle = localize(res.title, locale) || t("studentClassUi.material");
                                   const resBusy = busyResourceId === res.id;
                                   const meta = RESOURCE_UI_META[res.type] ?? RESOURCE_UI_META.DOCUMENT;
                                   const ResIcon = meta.icon;
@@ -2077,8 +2033,7 @@ export function StudentClassDetail({
                                           ) : null}
                                           {isDownloadableFile && res.type !== "IMAGE" ? (
                                             <span className="inline-flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.5 text-[10px] text-kd-text-muted">
-                                              <Download className="size-2.5" />
-                                              Downloadable
+                                              <Download className="size-2.5" />{t("classes.learning.downloadable")}
                                             </span>
                                           ) : null}
                                         </div>
@@ -2103,7 +2058,7 @@ export function StudentClassDetail({
                                           )}
                                           <span>
                                             {isDownloadableFile && res.type !== "IMAGE"
-                                              ? "Download"
+                                              ? t("classes.learning.downloadResource")
                                               : meta.actionLabel}
                                           </span>
                                         </Button>
@@ -2143,7 +2098,7 @@ export function StudentClassDetail({
             ) : (
               <div className="space-y-3">
                 {quizAssignments.map((qa) => {
-                  const qTitle = localize(qa.displayTitle, locale) || "Class Quiz";
+                  const qTitle = localize(qa.displayTitle, locale) || t("studentClassUi.classQuiz");
                   const summary = qa.studentAttemptSummary;
                   const canTake = qa.availabilityState === "OPEN";
 
@@ -2174,13 +2129,13 @@ export function StudentClassDetail({
                           <Button asChild size="sm" variant="outline" className="bg-kd-surface">
                             <Link href={`/results/${summary.latestResultToken}`}>
                               <Sparkles className="mr-1.5 size-3.5 text-kd-primary" />
-                              <span>View Results</span>
+                              <span>{t("student.viewResult")}</span>
                             </Link>
                           </Button>
                         ) : null}
                         {canTake ? (
                           <Button asChild size="sm" className="bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover">
-                            <Link href={`/quiz/${qa.quizId}`}>Take Quiz</Link>
+                            <Link href={`/quiz/${qa.quizId}`}>{t("classes.quizzes.takeQuiz")}</Link>
                           </Button>
                         ) : null}
                       </div>
@@ -2255,31 +2210,30 @@ export function StudentClassDetail({
                 </h2>
                 <p className="text-xs text-kd-text-muted mt-0.5">{t("classes.attendance.formulaHint")}</p>
               </div>
-              <Badge className="bg-emerald-600 text-white text-sm">
-                Rate: {attendanceRate}%
+              <Badge className="bg-emerald-600 text-white text-sm">{t("studentClassUi.rate")} {attendanceRate}%
               </Badge>
             </div>
 
             {attendance ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-center">
-                  <div className="text-xs text-emerald-700">Present</div>
+                  <div className="text-xs text-emerald-700">{t("classes.attendance.statusPresent")}</div>
                   <div className="mt-1 font-bold text-lg text-emerald-800">{attendance.summary.present}</div>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-center">
-                  <div className="text-xs text-amber-700">Late</div>
+                  <div className="text-xs text-amber-700">{t("classes.attendance.statusLate")}</div>
                   <div className="mt-1 font-bold text-lg text-amber-800">{attendance.summary.late}</div>
                 </div>
                 <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 text-center">
-                  <div className="text-xs text-rose-700">Absent</div>
+                  <div className="text-xs text-rose-700">{t("classes.attendance.statusAbsent")}</div>
                   <div className="mt-1 font-bold text-lg text-rose-800">{attendance.summary.absent}</div>
                 </div>
                 <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 text-center">
-                  <div className="text-xs text-blue-700">Excused</div>
+                  <div className="text-xs text-blue-700">{t("classes.attendance.statusExcused")}</div>
                   <div className="mt-1 font-bold text-lg text-blue-800">{attendance.summary.excused}</div>
                 </div>
                 <div className="rounded-xl border border-kd-border bg-kd-surface-alt p-3 text-center">
-                  <div className="text-xs text-kd-text-muted">Unmarked</div>
+                  <div className="text-xs text-kd-text-muted">{t("classes.attendance.statusUnmarked")}</div>
                   <div className="mt-1 font-bold text-lg text-kd-text">{attendance.summary.unmarked}</div>
                 </div>
               </div>
@@ -2314,7 +2268,7 @@ export function StudentClassDetail({
                 ))}
               </div>
             ) : (
-              <p className="text-kd-text-muted text-xs">No attendance sessions recorded yet.</p>
+              <p className="text-kd-text-muted text-xs">{t("studentClassUi.noAttendance")}</p>
             )}
           </div>
         )}
@@ -2362,8 +2316,7 @@ export function StudentClassDetail({
                             {inv.status}
                           </Badge>
                         </div>
-                        <div className="text-xs text-kd-text-muted">
-                          Total: <strong>{formatMoneyMinor(inv.totalMinor, inv.currency)}</strong> • Due: {inv.dueAt.slice(0, 10)}
+                        <div className="text-xs text-kd-text-muted">{t("studentClassUi.total")} <strong>{formatMoneyMinor(inv.totalMinor, inv.currency)}</strong>{t("studentClassUi.dueLabel")} {inv.dueAt.slice(0, 10)}
                         </div>
                       </div>
 
@@ -2376,8 +2329,7 @@ export function StudentClassDetail({
                               disabled={checkingOutInvoiceId === inv.id}
                               onClick={() => handleInitiateCheckout(inv)}
                             >
-                              <CreditCard className="mr-1.5 size-3.5" />
-                              Pay Now
+                              <CreditCard className="mr-1.5 size-3.5" />{t("studentClassUi.payNow")}
                             </Button>
                             <Button
                               size="sm"
@@ -2388,8 +2340,7 @@ export function StudentClassDetail({
                                 setManualAmountLkr(String((inv.balanceMinor / 100).toFixed(2)));
                               }}
                             >
-                              <Banknote className="mr-1.5 size-3.5" />
-                              Bank Slip
+                              <Banknote className="mr-1.5 size-3.5" />{t("studentClassUi.bankSlip")}
                             </Button>
                           </>
                         ) : null}
@@ -2401,8 +2352,7 @@ export function StudentClassDetail({
                             className="bg-kd-surface border-emerald-200 text-emerald-700 h-8 text-xs"
                             onClick={() => handlePrintStudentReceipt(confirmedPayment.paymentId)}
                           >
-                            <Printer className="mr-1.5 size-3.5" />
-                            Receipt
+                            <Printer className="mr-1.5 size-3.5" />{t("studentClassUi.receipt")}
                           </Button>
                         ) : null}
                       </div>
@@ -2421,8 +2371,7 @@ export function StudentClassDetail({
               <DialogTitle>
                 {t("classes.billing.payOnlinePayHere")} ({checkoutSession?.mode})
               </DialogTitle>
-              <DialogDescription>
-                Order ID: {checkoutSession?.providerOrderId} • Amount: {checkoutSession?.currency}{" "}
+              <DialogDescription>{t("studentClassUi.orderId")} {checkoutSession?.providerOrderId}{t("studentClassUi.amount")} {checkoutSession?.currency}{" "}
                 {checkoutSession?.amountFormatted}
               </DialogDescription>
             </DialogHeader>
@@ -2445,8 +2394,7 @@ export function StudentClassDetail({
               ) : null}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setCheckoutSession(null)}>
-                Close
+              <Button variant="outline" onClick={() => setCheckoutSession(null)}>{t("studentClassUi.close")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2472,15 +2420,15 @@ export function StudentClassDetail({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="BANK_TRANSFER">Bank Deposit / Transfer</SelectItem>
-                    <SelectItem value="CASH">Cash Payment Reference</SelectItem>
+                    <SelectItem value="BANK_TRANSFER">{t("studentClassUi.bankTransfer")}</SelectItem>
+                    <SelectItem value="CASH">{t("studentClassUi.cashReference")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Amount Paid (LKR)</Label>
+                  <Label>{t("studentClassUi.paidAmount")}</Label>
                   <Input
                     type="number"
                     min="1"
@@ -2504,7 +2452,7 @@ export function StudentClassDetail({
                 <Input
                   value={manualRef}
                   onChange={(e) => setManualRef(e.target.value)}
-                  placeholder="e.g. BOC-20261031-8841"
+                  placeholder={t("studentClassUi.exampleReference")}
                 />
               </div>
 
@@ -2518,21 +2466,19 @@ export function StudentClassDetail({
               </div>
 
               <div className="space-y-1.5">
-                <Label>Note (optional)</Label>
+                <Label>{t("studentClassUi.optionalNote")}</Label>
                 <Input
                   value={manualNote}
                   onChange={(e) => setManualNote(e.target.value)}
-                  placeholder="e.g. Deposited at Colombo Main Branch"
+                  placeholder={t("studentClassUi.paymentNoteExample")}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setManualInvoice(null)}>
-                Cancel
+              <Button variant="outline" onClick={() => setManualInvoice(null)}>{t("studentClassUi.cancel")}
               </Button>
               <Button onClick={handleSubmitManualPayment} disabled={submittingManual}>
-                {submittingManual && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-                Submit for Teacher Verification
+                {submittingManual && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t("studentClassUi.submitForVerification")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2542,10 +2488,9 @@ export function StudentClassDetail({
         <Dialog open={confirmLeaveOpen} onOpenChange={setConfirmLeaveOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>End Class Enrollment?</DialogTitle>
+              <DialogTitle>{t("studentClassUi.endEnrollmentTitle")}</DialogTitle>
               <DialogDescription>
-                You will lose immediate access to private lessons, materials, and upcoming sessions in{" "}
-                <strong>{titleText}</strong>. You can re-join later using a valid class invite code.
+                {t("studentClassUi.endEnrollmentHint", { name: titleText })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -2553,16 +2498,14 @@ export function StudentClassDetail({
                 variant="outline"
                 onClick={() => setConfirmLeaveOpen(false)}
                 disabled={leavingClass}
-              >
-                Cancel
+              >{t("studentClassUi.cancel")}
               </Button>
               <Button
                 variant="destructive"
                 onClick={() => void handleEndEnrollment()}
                 disabled={leavingClass}
               >
-                {leavingClass && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-                Confirm End Enrollment
+                {leavingClass && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t("studentClassUi.confirmEndEnrollment")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2581,8 +2524,7 @@ export function StudentClassDetail({
               {noteViewer?.body}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setNoteViewer(null)}>
-                Close
+              <Button variant="outline" onClick={() => setNoteViewer(null)}>{t("studentClassUi.close")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2612,13 +2554,11 @@ export function StudentClassDetail({
               {videoViewer?.externalUrl ? (
                 <Button variant="outline" asChild>
                   <a href={videoViewer.externalUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-1.5 size-3.5" />
-                    Open in New Tab
+                    <ExternalLink className="mr-1.5 size-3.5" />{t("studentClassUi.openNewTab")}
                   </a>
                 </Button>
               ) : null}
-              <Button variant="outline" onClick={() => setVideoViewer(null)}>
-                Close
+              <Button variant="outline" onClick={() => setVideoViewer(null)}>{t("studentClassUi.close")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2657,8 +2597,7 @@ export function StudentClassDetail({
                     href={imageViewer.blobUrl}
                     download={imageViewer.fileName || "material-image.png"}
                   >
-                    <Download className="mr-1.5 size-3.5" />
-                    Download Image
+                    <Download className="mr-1.5 size-3.5" />{t("studentClassUi.downloadImage")}
                   </a>
                 </Button>
               ) : null}
@@ -2668,8 +2607,7 @@ export function StudentClassDetail({
                   if (imageViewer?.blobUrl) URL.revokeObjectURL(imageViewer.blobUrl);
                   setImageViewer(null);
                 }}
-              >
-                Close
+              >{t("studentClassUi.close")}
               </Button>
             </DialogFooter>
           </DialogContent>

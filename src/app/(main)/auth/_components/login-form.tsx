@@ -18,6 +18,7 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/comp
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { notifyAuthChanged, postLoginPath } from "@/lib/auth-redirect";
 import { setClientCookie } from "@/lib/cookie.client";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
+  const { t } = useI18n();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [show2FA, setShow2FA] = useState(false);
   const [preAuthToken, setPreAuthToken] = useState("");
@@ -143,9 +145,9 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
     return (
       <div className="flex flex-col gap-4 text-center">
         <div className="space-y-1">
-          <div className="font-medium text-sm text-foreground">Verify your Identity</div>
+          <div className="font-medium text-sm text-foreground">{t("customerAuth.verifyIdentity")}</div>
           <div className="text-xs text-muted-foreground">
-            Enter the 6-digit TOTP code from your Google Authenticator or secondary auth application.
+            {t("customerAuth.verifyHint")}
           </div>
         </div>
         <div className="flex justify-center py-2">
@@ -175,7 +177,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
             }}
             disabled={isSubmitting}
           >
-            Back
+            {t("customerAuth.back")}
           </Button>
           <Button
             type="button"
@@ -184,7 +186,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
             disabled={isSubmitting || otpValue.length < 6}
           >
             {isSubmitting && <Spinner className="size-4" />}
-            Verify Code
+            {t("customerAuth.verify")}
           </Button>
         </div>
       </div>
@@ -200,7 +202,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="login-email" className="text-muted-foreground">
-                Email Address
+                {t("customerAuth.email")}
               </FieldLabel>
               <InputGroup
                 className={cn(
@@ -233,14 +235,14 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel htmlFor="login-password" className="text-muted-foreground">
-                  Password
+                  {t("customerAuth.password")}
                 </FieldLabel>
                 <Link
                   prefetch={false}
                   href="/forgot-password"
                   className="text-xs font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline hover:underline"
                 >
-                  Forgot password?
+                  {t("customerAuth.forgot")}
                 </Link>
               </div>
               <div className="relative">
@@ -274,7 +276,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
               />
               <FieldContent>
                 <FieldLabel htmlFor="login-remember" className="font-normal text-muted-foreground">
-                  Remember me for 30 days
+                  {t("customerAuth.remember")}
                 </FieldLabel>
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
               </FieldContent>
@@ -284,7 +286,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
       </FieldGroup>
       <Button className={authPrimaryButtonClass} type="submit" disabled={isSubmitting}>
         {isSubmitting && <Spinner className="size-4" />}
-        Sign in
+        {t("customerAuth.signIn")}
       </Button>
     </form>
   );

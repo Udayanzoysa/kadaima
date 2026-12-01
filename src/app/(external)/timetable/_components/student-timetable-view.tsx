@@ -91,7 +91,7 @@ export function StudentTimetableView() {
         const res = await fetchMyStudentTimetable(from.toISOString(), to.toISOString());
         setOccurrences(res.occurrences ?? []);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load timetable");
+        setError(err instanceof Error ? err.message : t("studentClassUi.loadTimetableFailed"));
       } finally {
         setLoading(false);
       }
@@ -132,10 +132,10 @@ export function StudentTimetableView() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center justify-between">
           <div className="lg:col-span-7 space-y-3">
             <h1 className="font-[family-name:var(--font-jakarta)] font-bold text-2xl text-kd-text tracking-tight sm:text-3xl">
-              {t("classes.studentPortal.timetableTitle") || "My Timetable"}
+              {t("classes.studentPortal.timetableTitle")}
             </h1>
             <p className="text-kd-text-muted text-xs sm:text-sm">
-              {t("classes.studentPortal.timetableSubtitle") || "See your upcoming classes, session times, and quick access to join each lesson."}
+              {t("classes.studentPortal.timetableSubtitle")}
             </p>
 
             {/* Filter Pills */}
@@ -153,10 +153,10 @@ export function StudentTimetableView() {
                   )}
                 >
                   {d === 7
-                    ? t("classes.studentPortal.next7Days") || "Next 7 Days"
+                    ? t("classes.studentPortal.next7Days")
                     : d === 14
-                      ? t("classes.studentPortal.next14Days") || "Next 14 Days"
-                      : t("classes.studentPortal.next30Days") || "Next 30 Days"}
+                      ? t("classes.studentPortal.next14Days")
+                      : t("classes.studentPortal.next30Days")}
                 </button>
               ))}
 
@@ -165,7 +165,7 @@ export function StudentTimetableView() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-kd-border bg-kd-surface px-4 py-2 text-xs font-semibold text-kd-text shadow-2xs transition hover:border-kd-primary/40 hover:bg-kd-surface-alt"
               >
                 <GraduationCap className="size-4 text-kd-primary" />
-                <span>{t("classes.studentPortal.myClassesTitle") || "My Classes"}</span>
+                <span>{t("classes.studentPortal.myClassesTitle")}</span>
               </Link>
             </div>
           </div>
@@ -206,8 +206,7 @@ export function StudentTimetableView() {
         {/* Section Header: Upcoming Classes & Sort Dropdown */}
         <div className="flex items-center justify-between border-b border-kd-border pb-3 pt-2">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
-              Upcoming Classes
+            <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">{t("studentClassUi.upcomingClasses")}
             </h2>
             <span className="rounded-full border border-kd-border bg-kd-surface-alt px-2.5 py-0.5 text-xs font-bold text-kd-primary">
               {occurrences.length} sessions
@@ -215,10 +214,10 @@ export function StudentTimetableView() {
           </div>
 
           <div className="flex items-center gap-2 text-xs text-kd-text-muted">
-            <span className="hidden sm:inline">Sort by</span>
+            <span className="hidden sm:inline">{t("studentClassUi.sortBy")}</span>
             <div className="flex items-center gap-1 rounded-xl border border-kd-border bg-kd-surface px-3 py-1.5 text-xs font-semibold text-kd-text shadow-2xs">
               <CalendarDays className="size-3.5 text-kd-primary" />
-              <span>Date (Soonest first)</span>
+              <span>{t("studentClassUi.soonestFirst")}</span>
             </div>
           </div>
         </div>
@@ -268,7 +267,7 @@ export function StudentTimetableView() {
                         {idx === 0 ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                             <Zap className="size-3 text-emerald-600 fill-emerald-600" />
-                            <span>Next session</span>
+                            <span>{t("classes.studentPortal.nextSessionLabel")}</span>
                           </span>
                         ) : null}
 
@@ -330,7 +329,7 @@ export function StudentTimetableView() {
                         >
                           <a href={occ.locationValue} target="_blank" rel="noopener noreferrer">
                             <ExternalLink className="mr-1.5 size-3.5 text-kd-primary" />
-                            <span>{t("classes.studentPortal.joinOnline") || "Open Class Link"}</span>
+                            <span>{t("classes.studentPortal.joinOnline")}</span>
                           </a>
                         </Button>
                       ) : null}
@@ -342,7 +341,7 @@ export function StudentTimetableView() {
                       >
                         <Link href={`/classes/${occ.classId}`} className="flex items-center gap-1.5">
                           <GraduationCap className="size-3.5" />
-                          <span>{t("classes.studentPortal.openClass") || "Open Class"}</span>
+                          <span>{t("classes.studentPortal.openClass")}</span>
                         </Link>
                       </Button>
                     </div>

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 const SUBJECTS = [
@@ -45,24 +46,24 @@ function parseSubjectParam(raw: string | null): SubjectValue | "" {
 
 const SUPPORT_CARDS = [
   {
-    title: "Student Support",
-    description: "Help with quizzes, courses, or technical issues.",
+    title: "contactUi.student",
+    description: "contactUi.studentHelp",
     email: "support@kadaima.lk",
-    meta: "Mon - Sat: 8:00 AM - 6:00 PM",
+    meta: "contactUi.hours",
     icon: Headset,
   },
   {
-    title: "Teachers & Schools",
-    description: "Onboarding help, school-wide licenses, and collaboration.",
+    title: "contactUi.teacher",
+    description: "contactUi.teacherHelp",
     email: "partners@kadaima.lk",
-    meta: "Dedicated portal access available.",
+    meta: "contactUi.portal",
     icon: GraduationCap,
   },
   {
-    title: "Payments & Billing",
-    description: "Queries regarding subscriptions, invoices, or refunds.",
+    title: "contactUi.billing",
+    description: "contactUi.billingHelp",
     email: "billing@kadaima.lk",
-    meta: "Response within 24 business hours.",
+    meta: "contactUi.response",
     icon: WalletCards,
   },
 ] as const;
@@ -71,6 +72,7 @@ const fieldClass =
   "h-11 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/25 dark:bg-kd-surface";
 
 export function ContactPageContent() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -86,7 +88,7 @@ export function ContactPageContent() {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !subject || !message.trim()) {
-      toast.error("Please fill in all fields.");
+      toast.error(t("contactUi.required"));
       return;
     }
     const topic = SUBJECTS.find((s) => s.value === subject)?.label || subject;
@@ -95,7 +97,7 @@ export function ContactPageContent() {
     )}&body=${encodeURIComponent(`Name: ${fullName.trim()}\nEmail: ${email.trim()}\n\n${message.trim()}`)}`;
     setSending(true);
     window.location.href = mailto;
-    toast.success("Opening your email app…");
+    toast.success(t("contactUi.opening"));
     setTimeout(() => setSending(false), 800);
   };
 
@@ -104,11 +106,10 @@ export function ContactPageContent() {
       <main className="public-container flex-1 py-5 sm:py-7">
         <header className="mb-5 max-w-2xl sm:mb-7">
           <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-kd-text sm:text-[34px]">
-            Get in Touch
+            {t("contactUi.title")}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-kd-text-muted md:text-base">
-            Whether you&apos;re a student seeking academic clarity or a teacher aiming to empower your classroom, our
-            team is here to support your journey towards excellence.
+            {t("contactUi.intro")}
           </p>
         </header>
 
@@ -119,25 +120,25 @@ export function ContactPageContent() {
           >
             <div className="mx-auto flex h-full w-full max-w-lg flex-1 flex-col items-center">
               <BrandLogo className="h-9 w-auto md:h-10" priority />
-              <h2 className="mt-4 text-center text-lg font-semibold text-kd-text">Send us a Message</h2>
+              <h2 className="mt-4 text-center text-lg font-semibold text-kd-text">{t("contactUi.formTitle")}</h2>
 
               <div className="mt-6 grid w-full gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="contact-name" className="text-kd-text">
-                    Full Name
+                    {t("customerAuth.name")}
                   </Label>
                   <Input
                     id="contact-name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="E.g. Kamal Perera"
+                    placeholder={t("customerAuth.name")}
                     className={fieldClass}
                     autoComplete="name"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="contact-email" className="text-kd-text">
-                    Email Address
+                    {t("customerAuth.email")}
                   </Label>
                   <Input
                     id="contact-email"
@@ -153,11 +154,11 @@ export function ContactPageContent() {
 
               <div className="mt-4 w-full space-y-1.5">
                 <Label htmlFor="contact-subject" className="text-kd-text">
-                  Subject
+                  {t("contactUi.subject")}
                 </Label>
                 <Select value={subject || undefined} onValueChange={setSubject}>
                   <SelectTrigger id="contact-subject" className={cn(fieldClass, "w-full data-[size=default]:h-11")}>
-                    <SelectValue placeholder="Select a topic" />
+                    <SelectValue placeholder={t("contactUi.selectTopic")} />
                   </SelectTrigger>
                   <SelectContent className="border-kd-border bg-kd-surface text-kd-text">
                     {SUBJECTS.map((item) => (
@@ -166,7 +167,7 @@ export function ContactPageContent() {
                         value={item.value}
                         className="focus:bg-kd-surface-alt focus:text-kd-text"
                       >
-                        {item.label}
+                        {t(`contactUi.${item.value}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -175,13 +176,13 @@ export function ContactPageContent() {
 
               <div className="mt-4 flex min-h-0 w-full flex-1 flex-col space-y-1.5">
                 <Label htmlFor="contact-message" className="text-kd-text">
-                  Your Message
+                  {t("contactUi.message")}
                 </Label>
                 <Textarea
                   id="contact-message"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="How can we help you today?"
+                  placeholder={t("contactUi.help")}
                   className="min-h-28 w-full flex-1 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/25 dark:bg-kd-surface"
                 />
               </div>
@@ -191,7 +192,7 @@ export function ContactPageContent() {
                 disabled={sending}
                 className="mt-6 h-11 w-full shrink-0 px-5 font-semibold sm:w-auto rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/30"
               >
-                {sending ? "Opening…" : "Send Message"}
+                {t(sending ? "contactUi.opening" : "contactUi.send")}
                 <Send className="size-4" />
               </Button>
             </div>
@@ -210,15 +211,15 @@ export function ContactPageContent() {
                       <Icon className="size-5" strokeWidth={1.75} />
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <h2 className="font-semibold text-kd-text">{card.title}</h2>
-                      <p className="text-sm text-kd-text-muted">{card.description}</p>
+                      <h2 className="font-semibold text-kd-text">{t(card.title)}</h2>
+                      <p className="text-sm text-kd-text-muted">{t(card.description)}</p>
                       <a
                         href={`mailto:${card.email}`}
                         className="inline-block break-all text-sm font-medium text-kd-primary hover:underline"
                       >
                         {card.email}
                       </a>
-                      <p className="text-xs text-kd-text-muted">{card.meta}</p>
+                      <p className="text-xs text-kd-text-muted">{t(card.meta)}</p>
                     </div>
                   </div>
                 </div>

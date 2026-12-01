@@ -12,8 +12,7 @@ import { mediaUrl } from "@/types/quiz";
 function pickLocalized(value: HomepageLocalized | null | undefined, locale: string, fallback: string): string {
   if (!value) return fallback;
   const loc = locale === "si" || locale === "ta" ? locale : "en";
-  const picked = (value[loc] || value.en || value.si || value.ta || "").trim();
-  return picked || fallback;
+  return value[loc]?.trim() || fallback;
 }
 
 function resolveHeroImage(path?: string | null): string | null {
@@ -40,12 +39,12 @@ export function PublicHomeHero({
 } = {}) {
   const { locale, t } = useI18n();
 
-  const badge = pickLocalized(hero?.badge, locale, "LEARN · PRACTICE · EXCEL");
-  const title = pickLocalized(hero?.title, locale, "Expert-Led Online Courses & Live Classes");
+  const badge = pickLocalized(hero?.badge, locale, t("publicHomeUi.heroBadge"));
+  const title = pickLocalized(hero?.title, locale, t("publicHomeUi.heroTitle"));
   const description = pickLocalized(
     hero?.description,
     locale,
-    "Discover structured teacher-led courses, attend live interactive classes, and access verified study materials in one place.",
+    t("publicHomeUi.heroDescription"),
   );
   const showSecondary = hero?.showSecondaryCta !== false;
   const customImage = resolveHeroImage(hero?.imageUrl);
@@ -72,7 +71,7 @@ export function PublicHomeHero({
               href="/courses"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-kd-primary px-5 text-[15px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
-              <span>Browse Courses</span>
+              <span>{t("courseUi.browseCourses")}</span>
               <ArrowRight className="size-4" aria-hidden />
             </Link>
             {showSecondary ? (
@@ -81,7 +80,7 @@ export function PublicHomeHero({
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-kd-primary bg-transparent px-5 text-[15px] font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
               >
                 <Play className="size-4" aria-hidden />
-                <span>{t("public.hero.browseQuizzes") || "Practice Quizzes"}</span>
+                <span>{t("public.hero.browseQuizzes")}</span>
               </Link>
             ) : null}
           </div>
@@ -102,7 +101,7 @@ export function PublicHomeHero({
             ) : (
               <Image
                 src="/media/hero/kadaima-student.webp"
-                alt="Student learning online on Kadaima"
+                alt={t("publicHomeUi.heroImage")}
                 width={454}
                 height={504}
                 priority

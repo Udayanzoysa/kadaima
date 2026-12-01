@@ -2,16 +2,13 @@ import type { MetadataRoute } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { fetchPublicCourseCatalog } from "@/lib/public-quizzes";
-import { fetchFeaturedTeachers } from "@/lib/public-teachers";
+import { fetchPublicTeachers } from "@/lib/public-teachers";
 import { absoluteUrl } from "@/lib/site-url";
 
 type PublishedQuizRow = {
   id: string;
   updatedAt?: string | null;
   course?: { id?: string | null; updatedAt?: string | null } | null;
-  createdBy?: {
-    teacherProfile?: { slug?: string | null } | null;
-  } | null;
 };
 
 const STATIC_PATHS: Array<{
@@ -62,9 +59,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: entry.priority,
   }));
 
-  const [quizzes, featuredTeachers, publicCourses] = await Promise.all([
+  const [quizzes, publicTeachers, publicCourses] = await Promise.all([
     fetchPublishedQuizzes(),
-    fetchFeaturedTeachers(),
+    fetchPublicTeachers(),
     fetchPublicCourseCatalog(),
   ]);
 
@@ -99,18 +96,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  const teacherSlugs = new Set<string>();
-  for (const q of quizzes) {
-    const slug = q.createdBy?.teacherProfile?.slug?.trim().toLowerCase();
-    if (slug) teacherSlugs.add(slug);
-  }
-  for (const teacher of featuredTeachers) {
-    const slug = teacher.slug?.trim().toLowerCase();
-    if (slug) teacherSlugs.add(slug);
-  }
-
-  const teacherEntries: MetadataRoute.Sitemap = [...teacherSlugs].map((slug) => ({
-    url: absoluteUrl(`/t/${slug}`),
+  const teacherEntries: MetadataRoute.Sitemap = publicTeachers.map((teacher) => ({
+    url: absoluteUrl(`/t/${encodeURIComponent(teacher.slug)}`),
     lastModified: now,
     changeFrequency: "weekly" as const,
     priority: 0.75,

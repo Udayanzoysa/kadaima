@@ -416,14 +416,14 @@ export function PublicQuizCatalog({
     const newCount = 8;
 
     return [
-      { id: "driving", label: "Driving Licence Exam", count: drivingCount, icon: Car },
+      { id: "driving", label: t("public.nav.drivingLicense"), count: drivingCount, icon: Car },
       { id: "ol", label: "G.C.E. O/L", count: olCount, icon: GraduationCap },
       { id: "al", label: "G.C.E. A/L", count: alCount, icon: GraduationCap },
-      { id: "school", label: "School Subjects", count: schoolCount, icon: BookOpen },
-      { id: "popular", label: "Popular", count: popularCount, icon: Star },
-      { id: "new", label: "New", count: newCount, icon: Flame },
+      { id: "school", label: t("quizUi.school"), count: schoolCount, icon: BookOpen },
+      { id: "popular", label: t("quizUi.popular"), count: popularCount, icon: Star },
+      { id: "new", label: t("public.newBadge"), count: newCount, icon: Flame },
     ];
-  }, [byCourse, quizzes.length]);
+  }, [byCourse, quizzes.length, t]);
 
   const filteredCourses = useMemo(() => {
     let result = byCourse;
@@ -481,8 +481,8 @@ export function PublicQuizCatalog({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search quizzes, subjects or topics..."
-            aria-label="Search quizzes, subjects or topics"
+            placeholder={t("quizUi.search")}
+            aria-label={t("quizUi.search")}
             className="h-11 w-full rounded-lg border border-kd-border bg-kd-bg pr-16 pl-9 text-sm text-kd-text placeholder:text-kd-text-muted focus:border-kd-primary focus:outline-hidden [&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery ? (
@@ -491,7 +491,7 @@ export function PublicQuizCatalog({
               onClick={() => setSearchQuery("")}
               className="absolute right-3 rounded px-1 py-2 text-xs font-semibold text-kd-text-muted hover:text-kd-primary focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
-              Clear
+              {t("quizUi.clear")}
             </button>
           ) : null}
         </div>
@@ -505,14 +505,14 @@ export function PublicQuizCatalog({
               setActivePill("all");
             }
           }}
-          aria-label="Quiz level"
+          aria-label={t("quizUi.level")}
           className="h-11 cursor-pointer rounded-lg border border-kd-border bg-kd-bg px-3 text-sm font-medium text-kd-text focus:border-kd-primary focus:outline-hidden"
         >
-          <option value="all">All Levels</option>
-          <option value="driving">Driving Licence</option>
+          <option value="all">{t("quizUi.allLevels")}</option>
+          <option value="driving">{t("public.nav.drivingLicense")}</option>
           <option value="ol">G.C.E. O/L</option>
           <option value="al">G.C.E. A/L</option>
-          <option value="scholarship">Grade 5 Scholarship</option>
+          <option value="scholarship">{t("public.nav.grade5Scholarship")}</option>
         </select>
       </div>
 
@@ -643,7 +643,7 @@ export function PublicQuizCatalog({
         {!loading && !error && filteredCourses.length === 0 && (
           <PublicEmptyState
             className="mt-8 border-kd-border bg-kd-surface [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted"
-            message={searchQuery ? "No quizzes match your search criteria." : t("public.noQuizzesFound")}
+            message={t(searchQuery ? "quizUi.noMatches" : "public.noQuizzesFound")}
             icon={Play}
           />
         )}

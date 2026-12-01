@@ -12,23 +12,23 @@ import { localize, type LocalizedText } from "@/types/quiz";
  * from / to Driving Licence Examination (Sri Lanka) and all public quiz portals.
  */
 export function PublicHomeQuizLinks({ links }: { links: HomepageSeoQuickLink[] }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   if (!links || links.length === 0) return null;
 
   return (
     <section
-      aria-label="Practice Exam Portals and Quizzes"
+      aria-label={t("publicHomeUi.examPortals")}
       className="mb-8 rounded-2xl border border-[#DFE7F1] bg-white p-5 shadow-2xs sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <div className="flex items-center gap-2">
           <FileCheck2 className="size-4 text-[#1769D2]" />
           <h2 className="font-[family-name:var(--font-outfit)] font-bold text-base text-[#12243E] sm:text-lg">
-            Popular Practice Quizzes &amp; Exam Portals
+            {t("publicHomeUi.popularQuizzes")}
           </h2>
         </div>
         <Link href="/quiz" className="inline-flex items-center gap-1 font-semibold text-xs text-[#1769D2] hover:underline">
-          <span>All Practice Quizzes</span>
+          <span>{t("publicHomeUi.allQuizzes")}</span>
           <ArrowRight className="size-3.5" />
         </Link>
       </div>

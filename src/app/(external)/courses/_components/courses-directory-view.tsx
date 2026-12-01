@@ -12,12 +12,6 @@ import type { HomepageFeaturedCourse } from "@/lib/public-quizzes";
 import { cn } from "@/lib/utils";
 import { localize, type LocalizedText } from "@/types/quiz";
 
-const LANG_NAMES: Record<string, string> = {
-  en: "English",
-  si: "Sinhala",
-  ta: "Tamil",
-};
-
 export function CoursesDirectoryView({
   courses,
   initialQuery = "",
@@ -25,7 +19,7 @@ export function CoursesDirectoryView({
   courses: HomepageFeaturedCourse[];
   initialQuery?: string;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { activeClassIds, wishlistIds, toggleWishlist } = useCourseMarketplaceState();
 
   const [query, setQuery] = useState(initialQuery);
@@ -141,24 +135,24 @@ export function CoursesDirectoryView({
     <div className="space-y-6">
       {/* Breadcrumb & Page Header */}
       <div className="space-y-2">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-kd-text-muted">
+        <nav aria-label={t("courseUi.breadcrumb")} className="flex items-center gap-2 text-xs text-kd-text-muted">
           <Link href="/" className="hover:text-kd-primary hover:underline">
-            Home
+            {t("courseUi.home")}
           </Link>
           <span aria-hidden>/</span>
-          <span className="font-medium text-kd-text">Courses</span>
+          <span className="font-medium text-kd-text">{t("courseUi.courses")}</span>
         </nav>
 
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1">
             <span className="block text-xs font-bold tracking-widest text-kd-primary uppercase">
-              STRUCTURED LEARNING
+              {t("courseUi.structuredLearning")}
             </span>
             <h1 className="font-[family-name:var(--font-jakarta)] text-[28px] font-bold leading-tight tracking-tight text-kd-text sm:text-[36px]">
-              All Courses & Live Classes
+              {t("courseUi.allCourses")}
             </h1>
             <p className="text-[16px] text-kd-text-muted">
-              Explore teacher-created courses, review syllabus modules, and enroll in live or self-paced classes.
+              {t("courseUi.directoryDescription")}
             </p>
           </div>
         </div>
@@ -173,8 +167,8 @@ export function CoursesDirectoryView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search courses, topics, or teachers..."
-              aria-label="Search courses"
+              placeholder={t("courseUi.directorySearch")}
+              aria-label={t("courseUi.search")}
               className="h-11 w-full rounded-[8px] border border-kd-border bg-kd-bg pr-3 pl-9 text-sm text-kd-text placeholder:text-kd-text-muted focus:border-kd-primary focus:outline-none"
             />
           </div>
@@ -185,7 +179,7 @@ export function CoursesDirectoryView({
             className="inline-flex h-11 items-center gap-2 rounded-[8px] border border-kd-border bg-kd-bg px-3.5 text-sm font-semibold text-kd-text md:hidden cursor-pointer"
           >
             <Filter className="size-4 text-kd-primary" />
-            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+            <span>{t("courseUi.filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
           </button>
 
           <button
@@ -200,7 +194,7 @@ export function CoursesDirectoryView({
             )}
           >
             <Heart className={cn("size-4", savedOnly && "fill-current")} />
-            <span>Wishlist</span>
+            <span>{t("courseUi.wishlist")}</span>
           </button>
 
           {hasAnyFilter ? (
@@ -210,7 +204,7 @@ export function CoursesDirectoryView({
               className="inline-flex h-11 items-center gap-1.5 rounded-[8px] border border-kd-border bg-kd-surface-alt px-3.5 text-sm font-semibold text-kd-text hover:border-kd-primary cursor-pointer"
             >
               <RotateCcw className="size-4" />
-              <span>Reset</span>
+              <span>{t("courseUi.reset")}</span>
             </button>
           ) : null}
         </div>
@@ -224,10 +218,10 @@ export function CoursesDirectoryView({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            aria-label="Category"
+            aria-label={t("courseUi.category")}
             className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
           >
-            <option value="ALL">All Categories</option>
+            <option value="ALL">{t("courseUi.allCategories")}</option>
             {filterOptions.categories.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -238,10 +232,10 @@ export function CoursesDirectoryView({
           <select
             value={teacher}
             onChange={(e) => setTeacher(e.target.value)}
-            aria-label="Teacher"
+            aria-label={t("courseUi.teacher")}
             className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
           >
-            <option value="ALL">All Teachers</option>
+            <option value="ALL">{t("courseUi.allTeachers")}</option>
             {filterOptions.teachers.map((tName) => (
               <option key={tName} value={tName}>
                 {tName}
@@ -252,13 +246,15 @@ export function CoursesDirectoryView({
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            aria-label="Teaching language"
+            aria-label={t("courseUi.language")}
             className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
           >
-            <option value="ALL">All Languages</option>
+            <option value="ALL">{t("courseUi.allLanguages")}</option>
             {filterOptions.languages.map((code) => (
               <option key={code} value={code}>
-                {LANG_NAMES[code] || code.toUpperCase()}
+                {code === "en" || code === "si" || code === "ta"
+                  ? t(`courseUi.language.${code}`)
+                  : code.toUpperCase()}
               </option>
             ))}
           </select>
@@ -266,33 +262,34 @@ export function CoursesDirectoryView({
           <select
             value={learningType}
             onChange={(e) => setLearningType(e.target.value)}
-            aria-label="Learning format"
+            aria-label={t("courseUi.format")}
             className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
           >
-            <option value="ALL">All Learning Types</option>
-            <option value="LIVE">Live Class</option>
-            <option value="HYBRID">Hybrid</option>
-            <option value="RECORDED">Recorded</option>
+            <option value="ALL">{t("courseUi.allFormats")}</option>
+            <option value="LIVE">{t("courseUi.live")}</option>
+            <option value="HYBRID">{t("courseUi.hybrid")}</option>
+            <option value="RECORDED">{t("courseUi.recorded")}</option>
           </select>
 
           <select
             value={pricing}
             onChange={(e) => setPricing(e.target.value)}
-            aria-label="Payment type"
+            aria-label={t("courseUi.paymentType")}
             className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
           >
-            <option value="ALL">All Prices</option>
-            <option value="MONTHLY">Monthly Fee</option>
-            <option value="ONE_TIME">One-Time Fee</option>
-            <option value="FREE">Free</option>
+            <option value="ALL">{t("courseUi.allPricing")}</option>
+            <option value="MONTHLY">{t("courseUi.monthlyFee")}</option>
+            <option value="ONE_TIME">{t("courseUi.onceFee")}</option>
+            <option value="FREE">{t("courseUi.free")}</option>
           </select>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kd-border pt-2.5 text-xs text-kd-text-muted">
           <div className="flex flex-wrap items-center gap-1.5">
             <span>
-              <strong>{filtered.length}</strong> of <strong>{courses.length}</strong>{" "}
-              {courses.length === 1 ? "course" : "courses"}
+              {t(courses.length === 1 ? "courseUi.courseCountOne" : "courseUi.courseCount")
+                .replace("{shown}", String(filtered.length))
+                .replace("{total}", String(courses.length))}
             </span>
             {category !== "ALL" ? (
               <button
@@ -315,7 +312,7 @@ export function CoursesDirectoryView({
               </button>
             ) : null}
           </div>
-          <span>Sorted by newest published</span>
+          <span>{t("courseUi.sortedNewest")}</span>
         </div>
       </div>
 
@@ -325,10 +322,10 @@ export function CoursesDirectoryView({
           <BookOpen className="size-9 text-kd-text-muted" aria-hidden />
           <div className="space-y-1">
             <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold text-kd-text">
-              No courses match your filters
+              {t(courses.length ? "courseUi.noMatches" : "courseUi.noCourses")}
             </h2>
             <p className="max-w-md text-sm text-kd-text-muted">
-              Try adjusting your search keywords or resetting the active filters to view all published courses.
+              {t(courses.length ? "courseUi.adjustFilters" : "courseUi.comingCourses")}
             </p>
           </div>
           {hasAnyFilter ? (
@@ -337,7 +334,7 @@ export function CoursesDirectoryView({
               onClick={resetAll}
               className="inline-flex h-11 items-center gap-1.5 rounded-[8px] bg-kd-primary px-5 text-sm font-semibold text-kd-primary-fg hover:bg-kd-primary-hover cursor-pointer"
             >
-              Reset All Filters
+              {t("courseUi.resetFilters")}
             </button>
           ) : null}
         </div>

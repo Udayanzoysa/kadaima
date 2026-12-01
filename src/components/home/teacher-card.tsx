@@ -40,7 +40,7 @@ export function TeacherCard({
   teacher: FeaturedTeacher;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [imgError, setImgError] = useState(false);
 
   const badgeInfo = subjectBadgeStyle(teacher.subject);
@@ -48,10 +48,10 @@ export function TeacherCard({
   const initial = teacher.name.charAt(0).toUpperCase();
 
   const formattedStudents = teacher.studentsCount
-    ? teacher.studentsCount.toLocaleString()
+    ? teacher.studentsCount.toLocaleString(locale)
     : null;
   const formattedReviews = teacher.reviewCount
-    ? teacher.reviewCount.toLocaleString()
+    ? teacher.reviewCount.toLocaleString(locale)
     : null;
 
   return (
@@ -61,7 +61,7 @@ export function TeacherCard({
         "group relative flex flex-col justify-between overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-kd-primary/50 hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/50",
         className,
       )}
-      aria-label={`${teacher.name} — ${teacher.designation || teacher.subject || "Teacher"}`}
+      aria-label={`${teacher.name} — ${teacher.designation || teacher.subject || t("teacherDirectory.educator")}`}
     >
       <div>
         {/* Top Portrait Banner (4:3 aspect ratio) with Subject Badge */}
@@ -81,7 +81,7 @@ export function TeacherCard({
                 {initial}
               </span>
               <span className="mt-1.5 text-[11px] font-medium text-kd-text-muted">
-                {teacher.subject || "Educator"}
+                {teacher.subject || t("teacherDirectory.educator")}
               </span>
             </div>
           )}
@@ -126,9 +126,7 @@ export function TeacherCard({
               <div className="flex items-center gap-1.5">
                 <Users className="size-3.5 shrink-0 text-kd-primary" />
                 <span>
-                  {t("teachersSection.studentsCount")
-                    ? t("teachersSection.studentsCount").replace("{count}", formattedStudents)
-                    : `${formattedStudents}+ Students`}
+                  {t("teacherDirectory.students", { count: formattedStudents })}
                 </span>
               </div>
             ) : null}

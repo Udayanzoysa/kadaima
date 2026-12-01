@@ -1,5 +1,9 @@
 import en from "@/locales/en.json";
 
+import { courseTeacherUi } from "./course-teacher-ui-i18n";
+import { getCustomerUiTranslation } from "./customer-ui-i18n";
+import { studentClassUi } from "./student-class-ui-i18n";
+
 export type Locale = "en" | "si" | "ta";
 
 export const LOCALES: { code: Locale; label: string }[] = [
@@ -29,16 +33,20 @@ export async function loadLocaleDictionary(locale: Locale): Promise<Dictionary> 
 
   if (locale === "en") return en;
 
-  const promise = loaders[locale]().then((mod) => {
-    resources[locale] = mod.default;
-    pending.delete(locale);
-    return mod.default;
-  });
+  const promise = loaders[locale]()
+    .then((mod) => {
+      resources[locale] = mod.default;
+      return mod.default;
+    })
+    .finally(() => pending.delete(locale));
   pending.set(locale, promise);
   return promise;
 }
 
 export function getTranslation(locale: Locale, key: string): string {
+  const customerMessage = getCustomerUiTranslation(locale, key) ?? courseTeacherUi[locale][key] ?? studentClassUi[locale][key];
+  if (customerMessage !== undefined) return customerMessage;
+
   const keys = key.split(".");
   let value: unknown = resources[locale] ?? resources.en;
 

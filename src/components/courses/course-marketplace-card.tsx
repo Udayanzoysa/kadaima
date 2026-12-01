@@ -15,22 +15,17 @@ import {
 
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
+import type { Locale } from "@/lib/i18n";
 import { plainFromHtml } from "@/lib/public-catalog";
 import type { HomepageFeaturedCourse } from "@/lib/public-quizzes";
 import { cn } from "@/lib/utils";
 import { localize, mediaUrl, type LocalizedText } from "@/types/quiz";
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: "English",
-  si: "Sinhala",
-  ta: "Tamil",
-};
-
-function formatStartDate(iso?: string | null): string | null {
+function formatStartDate(iso: string | null | undefined, locale: Locale): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(`${locale}-LK`, {
     month: "long",
     day: "numeric",
     year: "numeric",
@@ -44,7 +39,7 @@ function getSubjectArtworkPalette(title: string, subject?: string | null) {
     return {
       bgClass: "from-[#16364F] via-[#1B4B6B] to-[#0E2638]",
       accentHex: "#FFD43B",
-      tag: "PYTHON · AI",
+      tag: null,
       icon: Cpu,
     };
   }
@@ -52,14 +47,14 @@ function getSubjectArtworkPalette(title: string, subject?: string | null) {
     return {
       bgClass: "from-[#143546] via-[#175676] to-[#0E2532]",
       accentHex: "#61DAFB",
-      tag: "FULL-STACK WEB",
+      tag: "courseUi.fullStack",
       icon: Code2,
     };
   }
   return {
     bgClass: "from-[#183342] via-[#1C4D63] to-[#112530]",
     accentHex: "#63C5E7",
-    tag: (subject || "STRUCTURED COURSE").toUpperCase().slice(0, 22),
+    tag: "courseUi.structuredCourse",
     icon: GraduationCap,
   };
 }
@@ -97,9 +92,9 @@ export function CourseMarketplaceCard({
   isWishlisted = false,
   onToggleWishlist,
 }: CourseMarketplaceCardProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
 
-  const title = localize(course.title as LocalizedText, locale) || "Course";
+  const title = localize(course.title as LocalizedText, locale) || t("courseUi.course");
   const rawDesc = plainFromHtml(
     course.description ? localize(course.description as LocalizedText, locale) : "",
   );
@@ -113,21 +108,21 @@ export function CourseMarketplaceCard({
   const learningType = targetClass?.learningType ?? course.learningType ?? (classId ? "LIVE" : "RECORDED");
   const learningBadgeLabel =
     learningType === "LIVE"
-      ? "LIVE CLASS"
+      ? t("courseUi.live")
       : learningType === "HYBRID"
-        ? "HYBRID CLASS"
-        : "RECORDED COURSE";
+        ? t("courseUi.hybridClass")
+        : t("courseUi.recordedCourse");
 
   const levelOrCategory =
     targetClass?.grade?.trim() || targetClass?.subject?.trim() || course.category?.trim() || null;
 
-  const teacherName = targetClass?.teacherName || course.teacherName || "Kadaima Instructor";
+  const teacherName = targetClass?.teacherName || course.teacherName || t("courseUi.instructor");
   const teacherSlug = targetClass?.teacherSlug || course.teacherSlug || null;
   const teacherAvatar = resolveAvatarUrl(
     targetClass?.teacherAvatarUrl ?? course.teacherAvatarUrl,
   );
 
-  const startDateLabel = formatStartDate(targetClass?.startDate ?? course.enrollmentDate);
+  const startDateLabel = formatStartDate(targetClass?.startDate ?? course.enrollmentDate, locale);
   const scheduleSummary = targetClass?.scheduleSummary ?? null;
   const studentsCount = targetClass?.studentsCount ?? course.studentsCount ?? 0;
 
@@ -140,25 +135,26 @@ export function CourseMarketplaceCard({
   const feePlan = targetClass?.feePlan ?? null;
   const hasPaidPlan = feePlan && feePlan.amountMinor > 0;
   const priceMain = hasPaidPlan
-    ? `${feePlan.currency} ${(feePlan.amountMinor / 100).toLocaleString()}`
+    ? `${feePlan.currency} ${(feePlan.amountMinor / 100).toLocaleString(`${locale}-LK`)}`
     : targetClass?.feeLabel
       ? targetClass.feeLabel.replace(/\s*\([^)]*\)\s*$/, "")
-      : "Free";
+      : t("courseUi.free");
   const priceFrequency = hasPaidPlan
     ? feePlan.frequency === "ONE_TIME"
-      ? "one-time"
-      : "/ month"
+      ? t("courseUi.once")
+      : t("courseUi.perMonth")
     : targetClass?.feeLabel?.toLowerCase().includes("one-time")
-      ? "one-time"
+      ? t("courseUi.once")
       : targetClass?.feeLabel?.toLowerCase().includes("month")
-        ? "/ month"
+        ? t("courseUi.perMonth")
         : null;
 
   const languages = (targetClass?.languages ?? course.languages ?? ["en"])
-    .map((code) => LANGUAGE_LABELS[code] || code.toUpperCase())
-    .slice(0, 2);
+    .map((code) =>
+      code === "en" || code === "si" || code === "ta" ? t(`courseUi.language.${code}`) : code.toUpperCase(),
+    );
 
-  const artwork = getSubjectArtworkPalette(title, targetClass?.subject);
+  const artwork = getSubjectArtworkPalette(localize(course.title, "en"), targetClass?.subject);
   const ArtworkIcon = artwork.icon;
 
   return (
@@ -167,7 +163,7 @@ export function CourseMarketplaceCard({
       <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-slate-900">
         <Link
           href={detailsHref}
-          aria-label={`View details for ${title}`}
+          aria-label={t("courseUi.detailsFor").replace("{title}", () => title)}
           className={cn(
             "flex size-full flex-col justify-between bg-gradient-to-br p-4 text-white transition-transform duration-300 group-hover:scale-[1.02]",
             artwork.bgClass,
@@ -201,7 +197,11 @@ export function CourseMarketplaceCard({
                 className="block font-mono text-[10px] font-semibold tracking-wider uppercase"
                 style={{ color: artwork.accentHex }}
               >
-                {artwork.tag}
+                {artwork.tag === null
+                  ? "Python · AI"
+                  : artwork.tag === "courseUi.structuredCourse" && targetClass?.subject
+                    ? targetClass.subject
+                    : t(artwork.tag)}
               </span>
               <span className="line-clamp-2 font-[family-name:var(--font-jakarta)] text-sm font-bold leading-snug text-white">
                 {title}
@@ -212,7 +212,7 @@ export function CourseMarketplaceCard({
           <div className="flex items-center justify-between text-[11px] text-slate-200/90">
             <span>{languages.join(" · ")}</span>
             {course.lessonsCount && course.lessonsCount > 0 ? (
-              <span>{course.lessonsCount} Lessons</span>
+              <span>{course.lessonsCount} {t(course.lessonsCount === 1 ? "courseUi.lesson" : "courseUi.lessons")}</span>
             ) : null}
           </div>
         </Link>
@@ -221,7 +221,7 @@ export function CourseMarketplaceCard({
           <button
             type="button"
             onClick={() => onToggleWishlist(course.id)}
-            aria-label={isWishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
+            aria-label={t(isWishlisted ? "courseUi.removeWishlist" : "courseUi.saveWishlist").replace("{title}", () => title)}
             aria-pressed={isWishlisted}
             className="absolute top-3 right-3 z-10 inline-flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/65 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
           >
@@ -250,7 +250,7 @@ export function CourseMarketplaceCard({
           <span className="inline-flex items-center gap-1">
             <Layers className="size-3.5 shrink-0" aria-hidden />
             <span>
-              {course.modulesCount} {course.modulesCount === 1 ? "Module" : "Modules"}
+              {course.modulesCount} {t(course.modulesCount === 1 ? "courseUi.module" : "courseUi.modules")}
             </span>
           </span>
         </div>
@@ -285,7 +285,7 @@ export function CourseMarketplaceCard({
             )}
           </div>
           <div className="min-w-0 text-[14px] text-kd-text-muted">
-            <span>Teacher: </span>
+            <span>{t("courseUi.teacher")}: </span>
             {teacherSlug ? (
               <Link
                 href={`/t/${teacherSlug}`}
@@ -304,7 +304,7 @@ export function CourseMarketplaceCard({
           {startDateLabel ? (
             <div className="flex items-center gap-2">
               <CalendarDays className="size-3.5 shrink-0 text-kd-primary" aria-hidden />
-              <span>Starts: {startDateLabel}</span>
+              <span>{t("courseUi.starts").replace("{date}", startDateLabel)}</span>
             </div>
           ) : null}
 
@@ -318,8 +318,8 @@ export function CourseMarketplaceCard({
           <div className="flex items-center gap-2">
             <Users className="size-3.5 shrink-0 text-kd-primary" aria-hidden />
             <span>
-              {studentsCount.toLocaleString()}{" "}
-              {studentsCount === 1 ? "Student enrolled" : "Students enrolled"}
+              {t(studentsCount === 1 ? "courseUi.enrolledOne" : "courseUi.enrolled")
+                .replace("{count}", studentsCount.toLocaleString(`${locale}-LK`))}
             </span>
           </div>
         </div>
@@ -342,7 +342,7 @@ export function CourseMarketplaceCard({
               href={detailsHref}
               className="inline-flex h-11 items-center justify-center rounded-[8px] border border-kd-primary bg-transparent px-3 text-[14px] font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
-              View Details
+              {t("courseUi.details")}
             </Link>
 
             {isEnrolledActive ? (
@@ -350,7 +350,7 @@ export function CourseMarketplaceCard({
                 href={detailsHref}
                 className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] bg-kd-primary px-3 text-[14px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
               >
-                <span>Continue Learning</span>
+                <span>{t("courseUi.continue")}</span>
               </Link>
             ) : isSeatFull ? (
               <button
@@ -358,14 +358,14 @@ export function CourseMarketplaceCard({
                 disabled
                 className="inline-flex h-11 cursor-not-allowed items-center justify-center rounded-[8px] bg-kd-surface-alt px-3 text-[14px] font-semibold text-kd-text-muted opacity-70"
               >
-                Enrollment Closed
+                {t("courseUi.closed")}
               </button>
             ) : (
               <Link
                 href={enrollHref}
                 className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] bg-kd-primary px-3 text-[14px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
               >
-                <span>Enroll Now</span>
+                <span>{t("courseUi.enroll")}</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden />
               </Link>
             )}

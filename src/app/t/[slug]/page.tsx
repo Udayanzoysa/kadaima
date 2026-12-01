@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/site/json-ld";
 import { APP_CONFIG } from "@/config/app-config";
-import { I18nProvider } from "@/hooks/use-i18n";
 import { buildPageMetadata, jsonLdTeacherPage } from "@/lib/page-seo";
 import { mediaUrl } from "@/types/quiz";
 
@@ -19,6 +19,8 @@ type TeacherPublicMeta = {
   description?: string | null;
   aboutText?: string | null;
   sideBannerUrl?: string | null;
+  isPublic?: boolean;
+  reviewStatus?: string;
 };
 
 function resolvePublicImage(path?: string | null): string | undefined {
@@ -30,21 +32,27 @@ function resolvePublicImage(path?: string | null): string | undefined {
 }
 
 async function fetchTeacherMeta(slug: string): Promise<TeacherPublicMeta | null> {
-  try {
-    const res = await fetch(`${APP_CONFIG.apiUrl}/public/teachers/${encodeURIComponent(slug)}`, {
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as TeacherPublicMeta;
-  } catch {
-    return null;
-  }
+  const res = await fetch(`${APP_CONFIG.apiUrl}/public/teachers/${encodeURIComponent(slug)}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Unable to load the public teacher profile.");
+  const profile = (await res.json()) as TeacherPublicMeta;
+  return profile.isPublic === true && profile.reviewStatus === "Active" ? profile : null;
 }
 
 export async function generateMetadata({ params }: TeacherPageProps): Promise<Metadata> {
   const { slug } = await params;
   const teacher = await fetchTeacherMeta(slug);
-  const name = teacher?.displayName?.trim() || slug;
+  if (!teacher) {
+    return buildPageMetadata({
+      title: "Teacher profile unavailable",
+      description: "This teacher profile is not currently public on Kadaima.",
+      path: `/t/${slug}`,
+      noIndex: true,
+    });
+  }
+  const name = teacher.displayName?.trim() || slug;
   const title = `${name} — Teacher`;
   const description =
     teacher?.description?.trim() ||
@@ -65,7 +73,8 @@ export async function generateMetadata({ params }: TeacherPageProps): Promise<Me
 export default async function TeacherPublicPage({ params }: TeacherPageProps) {
   const { slug } = await params;
   const teacher = await fetchTeacherMeta(slug);
-  const name = teacher?.displayName?.trim() || slug;
+  if (!teacher) notFound();
+  const name = teacher.displayName?.trim() || slug;
   const description =
     teacher?.description?.trim() ||
     teacher?.title?.trim() ||
@@ -74,19 +83,17 @@ export default async function TeacherPublicPage({ params }: TeacherPageProps) {
   const image = resolvePublicImage(teacher?.sideBannerUrl);
 
   return (
-    <I18nProvider>
-      {teacher ? (
-        <JsonLd
-          data={jsonLdTeacherPage({
-            name,
-            description,
-            path: `/t/${slug}`,
-            image,
-            jobTitle: teacher.title,
-          })}
-        />
-      ) : null}
+    <>
+      <JsonLd
+        data={jsonLdTeacherPage({
+          name,
+          description,
+          path: `/t/${slug}`,
+          image,
+          jobTitle: teacher.title,
+        })}
+      />
       <TeacherLandingPage slug={slug} initialTeacher={teacher as any} />
-    </I18nProvider>
+    </>
   );
 }

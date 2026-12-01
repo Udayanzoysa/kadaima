@@ -16,6 +16,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 import { authInputGroupClass, authInputGroupControlClass, authPrimaryButtonClass } from "./auth-shell";
@@ -47,6 +48,7 @@ const formSchema = z
 type FormValues = z.infer<typeof formSchema>;
 
 export function ForgotPasswordForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -124,7 +126,7 @@ export function ForgotPasswordForm() {
               channel === value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-slate-800",
             )}
           >
-            {value === "EMAIL" ? "Email" : "SMS"}
+            {value === "EMAIL" ? t("customerAuth.email") : "SMS"}
           </button>
         ))}
       </div>
@@ -137,7 +139,7 @@ export function ForgotPasswordForm() {
             render={({ field, fieldState }) => (
               <Field className="gap-1.5" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="forgot-email" className="text-muted-foreground">
-                  Email Address
+                  {t("customerAuth.email")}
                 </FieldLabel>
                 <InputGroup
                   className={cn(
@@ -170,7 +172,7 @@ export function ForgotPasswordForm() {
             render={({ field, fieldState }) => (
               <Field className="gap-1.5" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="forgot-phone" className="text-muted-foreground">
-                  Mobile Number
+                  {t("customerAuth.phone")}
                 </FieldLabel>
                 <InputGroup
                   className={cn(
@@ -202,14 +204,14 @@ export function ForgotPasswordForm() {
 
       <Button className={authPrimaryButtonClass} type="submit" disabled={isSubmitting}>
         {isSubmitting ? <Spinner className="size-4" /> : null}
-        {channel === "EMAIL" ? "Send Recovery Link" : "Send reset code"}
+        {t(channel === "EMAIL" ? "customerAuth.sendLink" : "customerAuth.sendCode")}
         {!isSubmitting ? <Send className="size-4" /> : null}
       </Button>
 
       <p className="text-center text-xs text-muted-foreground">
-        Already have a code?{" "}
+        {t("customerAuth.haveCode")}{" "}
         <Link prefetch={false} href="/reset-password" className="font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline">
-          Enter reset code
+          {t("customerAuth.enterCode")}
         </Link>
       </p>
     </form>

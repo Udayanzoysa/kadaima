@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { setClientCookie } from "@/lib/cookie.client";
 
 import { authInputClass, authPrimaryButtonClass } from "./auth-shell";
@@ -40,6 +41,7 @@ interface AccountRegisterFormProps {
 }
 
 export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterFormProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isTeacher = accountType === "teacher";
@@ -117,13 +119,13 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="register-name" className="text-muted-foreground">
-                Full name
+                {t("customerAuth.name")}
               </FieldLabel>
               <Input
                 {...field}
                 id="register-name"
                 type="text"
-                placeholder={isTeacher ? "Nimal Silva" : "Saman Perera"}
+                placeholder={t("customerAuth.name")}
                 autoComplete="name"
                 aria-invalid={fieldState.invalid}
                 className={authInputClass}
@@ -138,7 +140,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="register-email" className="text-muted-foreground">
-                Email
+                {t("customerAuth.email")}
               </FieldLabel>
               <Input
                 {...field}
@@ -159,7 +161,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="register-password" className="text-muted-foreground">
-                Password
+                {t("customerAuth.password")}
               </FieldLabel>
               <PasswordInput
                 {...field}
@@ -179,7 +181,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="register-confirm-password" className="text-muted-foreground">
-                Confirm password
+                {t("customerAuth.confirmPassword")}
               </FieldLabel>
               <PasswordInput
                 {...field}
@@ -196,7 +198,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
       </FieldGroup>
       <Button className={authPrimaryButtonClass} type="submit" disabled={isSubmitting}>
         {isSubmitting && <Spinner className="size-4" />}
-        {isTeacher ? "Create teacher account" : "Create student account"}
+        {t(isTeacher ? "customerAuth.createTeacher" : "customerAuth.createStudent")}
       </Button>
     </form>
   );

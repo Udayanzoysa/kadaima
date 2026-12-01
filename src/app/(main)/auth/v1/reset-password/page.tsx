@@ -8,8 +8,8 @@ import { ResetPasswordForm } from "../../_components/reset-password-form";
 export default function ResetPasswordPage() {
   return (
     <AuthShell
-      title="Set a new password"
-      description="Choose a new password for your account. If you opened this from your email, the link is applied automatically."
+      title="customerAuth.reset"
+      description="customerAuth.resetHint"
     >
       <Suspense
         fallback={

@@ -34,7 +34,7 @@ export function PublicHomeMiddleBanner({
     ctaHref: string;
   };
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   if (!banner.enabled) return null;
 
   const image = resolveBannerImage(banner.imageUrl);
@@ -48,7 +48,7 @@ export function PublicHomeMiddleBanner({
 
   return (
     <section
-      aria-label={title || "Featured announcement"}
+      aria-label={title || t("publicHomeUi.announcement")}
       className="overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface-alt text-kd-text"
     >
       {image && !title && !description ? (
@@ -56,7 +56,7 @@ export function PublicHomeMiddleBanner({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image}
-            alt={badge || "Kadaima Announcement"}
+            alt={badge || t("publicHomeUi.announcement")}
             loading="lazy"
             className="h-auto max-h-[240px] w-full object-cover"
           />
@@ -92,7 +92,7 @@ export function PublicHomeMiddleBanner({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={image}
-                alt={title || "Featured banner"}
+                alt={title || t("publicHomeUi.banner")}
                 loading="lazy"
                 className="max-h-44 w-auto rounded-[12px] object-contain"
               />

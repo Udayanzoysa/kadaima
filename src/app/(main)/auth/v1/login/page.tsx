@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { buildPageMetadata } from "@/lib/page-seo";
 
+import { UiText } from "@/components/i18n/ui-text";
+
 import { AuthShell } from "../../_components/auth-shell";
 import { LoginForm } from "../../_components/login-form";
 import { GoogleButton } from "../../_components/social-auth/google-button";
@@ -20,25 +22,25 @@ export default async function LoginV1({ searchParams }: { searchParams: Promise<
 
   return (
     <AuthShell
-      title="Welcome back"
-      description="Sign in with your email and password to continue."
+      title="customerAuth.welcome"
+      description="customerAuth.loginDescription"
       backHref="/"
-      backLabel="Back to home"
+      backLabel="customerAuth.home"
     >
       <div className="space-y-4">
         <LoginForm redirectTo={redirectTo} />
         <div className="relative text-center text-xs text-kd-text-muted after:absolute after:inset-0 after:top-1/2 after:border-t after:border-kd-border">
-          <span className="relative z-10 bg-kd-surface px-2">or</span>
+          <span className="relative z-10 bg-kd-surface px-2"><UiText id="customerAuth.or" /></span>
         </div>
         <GoogleButton accountType="student" redirectTo={redirectTo} />
         <p className="text-center text-xs text-kd-text-muted">
-          New here?{" "}
+          <UiText id="customerAuth.newHere" />{" "}
           <Link prefetch={false} href="/student/register" className="font-medium text-kd-primary hover:underline">
-            Student
+            <UiText id="customerAuth.student" />
           </Link>
           {" · "}
           <Link prefetch={false} href="/teacher/register" className="font-medium text-kd-primary hover:underline">
-            Teacher
+            <UiText id="customerAuth.teacher" />
           </Link>
         </p>
       </div>

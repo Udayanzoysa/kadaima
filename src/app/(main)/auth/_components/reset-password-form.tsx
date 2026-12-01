@@ -19,6 +19,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 import { authInputClass, authInputGroupClass, authInputGroupControlClass, authPrimaryButtonClass } from "./auth-shell";
@@ -60,6 +61,7 @@ const formSchema = z
 type FormValues = z.infer<typeof formSchema>;
 
 export function ResetPasswordForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -181,7 +183,7 @@ export function ResetPasswordForm() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-10">
         <Spinner className="size-6 text-[color:var(--auth-primary,#1563b8)]" />
-        <p className="text-sm text-muted-foreground">Validating your reset link…</p>
+        <p className="text-sm text-muted-foreground">{t("customerAuth.checkingLink")}</p>
       </div>
     );
   }
@@ -190,10 +192,10 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm font-medium text-destructive">{linkError}</p>
-        <p className="text-sm text-muted-foreground">Request a new password reset email and use the latest link.</p>
+        <p className="text-sm text-muted-foreground">{t("customerAuth.useLatestLink")}</p>
         <Button asChild className={authPrimaryButtonClass}>
           <Link prefetch={false} href="/forgot-password">
-            Request a new link
+            {t("customerAuth.requestNewLink")}
           </Link>
         </Button>
       </div>
@@ -218,7 +220,7 @@ export function ResetPasswordForm() {
                   channel === value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-slate-800",
                 )}
               >
-                {value === "EMAIL" ? "Email" : "SMS"}
+                {value === "EMAIL" ? t("customerAuth.email") : "SMS"}
               </button>
             ))}
           </div>
@@ -231,7 +233,7 @@ export function ResetPasswordForm() {
                 render={({ field, fieldState }) => (
                   <Field className="gap-1.5" data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="reset-email" className="text-muted-foreground">
-                      Email Address
+                      {t("customerAuth.email")}
                     </FieldLabel>
                     <InputGroup
                       className={cn(
@@ -264,7 +266,7 @@ export function ResetPasswordForm() {
                 render={({ field, fieldState }) => (
                   <Field className="gap-1.5" data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="reset-phone" className="text-muted-foreground">
-                      Mobile Number
+                      {t("customerAuth.phone")}
                     </FieldLabel>
                     <InputGroup
                       className={cn(
@@ -299,13 +301,13 @@ export function ResetPasswordForm() {
               render={({ field, fieldState }) => (
                 <Field className="gap-1.5" data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="reset-token" className="text-muted-foreground">
-                    Reset code
+                    {t("customerAuth.resetCode")}
                   </FieldLabel>
                   <Input
                     {...field}
                     id="reset-token"
                     inputMode="numeric"
-                    placeholder="6-digit code"
+                    placeholder={t("customerAuth.sixDigitCode")}
                     autoComplete="one-time-code"
                     aria-invalid={fieldState.invalid}
                     disabled={isSubmitting}
@@ -319,7 +321,7 @@ export function ResetPasswordForm() {
         </>
       ) : (
         <p className="rounded-xl border border-border bg-muted px-3 py-2.5 text-center text-sm text-foreground">
-          Link verified. Choose a new password below.
+          {t("customerAuth.linkVerified")}
         </p>
       )}
 
@@ -330,7 +332,7 @@ export function ResetPasswordForm() {
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="reset-password" className="text-muted-foreground">
-                New password
+                {t("customerAuth.newPassword")}
               </FieldLabel>
               <PasswordInput
                 {...field}
@@ -352,7 +354,7 @@ export function ResetPasswordForm() {
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="reset-confirm" className="text-muted-foreground">
-                Confirm password
+                {t("customerAuth.confirmPassword")}
               </FieldLabel>
               <PasswordInput
                 {...field}
@@ -371,13 +373,13 @@ export function ResetPasswordForm() {
 
       <Button className={authPrimaryButtonClass} type="submit" disabled={isSubmitting}>
         {isSubmitting && <Spinner className="size-4" />}
-        Update password
+        {t("customerAuth.updatePassword")}
       </Button>
 
       <p className="text-center text-xs text-muted-foreground">
-        Didn&apos;t get a link?{" "}
+        {t("customerAuth.noLink")}{" "}
         <Link prefetch={false} href="/forgot-password" className="font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline">
-          Request again
+          {t("customerAuth.requestAgain")}
         </Link>
       </p>
     </form>

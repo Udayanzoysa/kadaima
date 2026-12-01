@@ -11,6 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 export type PublicThemeMode = "light" | "dark" | "system";
@@ -19,9 +20,9 @@ const STORAGE_KEY = "kadaima_theme";
 const THEME_CHANGE_EVENT = "kadaima-theme-change";
 const SYSTEM_THEME_QUERY = "(prefers-color-scheme: dark)";
 const options = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
+  { value: "light", icon: Sun },
+  { value: "dark", icon: Moon },
+  { value: "system", icon: Monitor },
 ] as const;
 
 function readPublicTheme(): PublicThemeMode {
@@ -43,6 +44,7 @@ function applyPublicTheme(mode: PublicThemeMode) {
 }
 
 export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mobile" }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<PublicThemeMode>("system");
 
   useEffect(() => {
@@ -77,8 +79,8 @@ export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mo
   if (variant === "mobile") {
     return (
       <fieldset className="inline-flex flex-wrap gap-1 rounded-lg border border-kd-border bg-kd-bg p-1">
-        <legend className="sr-only">Color theme</legend>
-        {options.map(({ value, label, icon: Icon }) => (
+        <legend className="sr-only">{t("customer.theme")}</legend>
+        {options.map(({ value, icon: Icon }) => (
           <button
             key={value}
             type="button"
@@ -92,7 +94,7 @@ export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mo
             )}
           >
             <Icon className="size-3.5" aria-hidden />
-            {label}
+            {t(`customer.${value}`)}
           </button>
         ))}
       </fieldset>
@@ -106,7 +108,7 @@ export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mo
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={"Color theme: " + mode}
+          aria-label={t("customer.themeSelected", { mode: t(`customer.${mode}`) })}
           className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-kd-border bg-kd-surface text-kd-text transition-colors hover:bg-kd-surface-alt focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary"
         >
           <ThemeIcon className="size-4" aria-hidden />
@@ -118,7 +120,7 @@ export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mo
         className="public-site-theme w-36 rounded-xl border border-kd-border p-1.5 shadow-lg ring-0"
       >
         <DropdownMenuRadioGroup value={mode}>
-          {options.map(({ value, label, icon: Icon }) => (
+          {options.map(({ value, icon: Icon }) => (
             <DropdownMenuRadioItem
               key={value}
               value={value}
@@ -126,7 +128,7 @@ export function PublicThemeToggle({ variant = "icon" }: { variant?: "icon" | "mo
               className="min-h-9 cursor-pointer gap-2 rounded-lg pr-2.5 text-xs font-medium"
             >
               <Icon className="size-3.5" aria-hidden />
-              {label}
+              {t(`customer.${value}`)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

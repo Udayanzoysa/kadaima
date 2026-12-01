@@ -15,7 +15,7 @@ import { localize, type LocalizedText } from "@/types/quiz";
  * Latest Courses Section — implements Sections 1, 2, 8, 11 & 13 of the Kadaima UI/UX Guidelines.
  */
 export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse[] }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const { activeClassIds, wishlistIds, toggleWishlist } = useCourseMarketplaceState();
 
   const [query, setQuery] = useState("");
@@ -88,16 +88,16 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <span className="block text-xs font-bold tracking-widest text-kd-primary uppercase">
-            STRUCTURED LEARNING
+            {t("courseUi.structuredLearning")}
           </span>
           <h2
             id="featured-courses-heading"
             className="font-[family-name:var(--font-jakarta)] text-[28px] font-bold leading-tight tracking-tight text-kd-text sm:text-[34px]"
           >
-            Latest Courses
+            {t("courseUi.latestCourses")}
           </h2>
           <p className="text-[16px] leading-relaxed text-kd-text-muted">
-            Discover expert-led courses, explore learning modules, and enroll in live classes.
+            {t("courseUi.featuredDescription")}
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
           href="/courses"
           className="inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-[8px] border border-kd-primary bg-transparent px-4 text-[14px] font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt sm:self-auto"
         >
-          <span>Browse All Courses</span>
+          <span>{t("courseUi.browseAllCourses")}</span>
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -119,8 +119,8 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by course, subject, or teacher..."
-              aria-label="Search courses"
+              placeholder={t("courseUi.homeSearch")}
+              aria-label={t("courseUi.search")}
               className="h-10 w-full rounded-[8px] border border-kd-border bg-kd-bg pr-3 pl-9 text-sm text-kd-text placeholder:text-kd-text-muted focus:border-kd-primary focus:outline-none"
             />
           </div>
@@ -130,10 +130,10 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                aria-label="Filter by category"
+                aria-label={t("courseUi.category")}
                 className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
               >
-                <option value="ALL">All Categories</option>
+                <option value="ALL">{t("courseUi.allCategories")}</option>
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -145,25 +145,25 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              aria-label="Filter by learning type"
+              aria-label={t("courseUi.format")}
               className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
             >
-              <option value="ALL">All Formats</option>
-              <option value="LIVE">Live Class</option>
-              <option value="HYBRID">Hybrid</option>
-              <option value="RECORDED">Recorded</option>
+              <option value="ALL">{t("courseUi.allFormats")}</option>
+              <option value="LIVE">{t("courseUi.live")}</option>
+              <option value="HYBRID">{t("courseUi.hybrid")}</option>
+              <option value="RECORDED">{t("courseUi.recorded")}</option>
             </select>
 
             <select
               value={selectedPricing}
               onChange={(e) => setSelectedPricing(e.target.value)}
-              aria-label="Filter by payment type"
+              aria-label={t("courseUi.paymentType")}
               className="h-10 rounded-[8px] border border-kd-border bg-kd-bg px-3 text-sm text-kd-text focus:border-kd-primary focus:outline-none"
             >
-              <option value="ALL">All Pricing</option>
-              <option value="MONTHLY">Monthly</option>
-              <option value="ONE_TIME">One-Time</option>
-              <option value="FREE">Free</option>
+              <option value="ALL">{t("courseUi.allPricing")}</option>
+              <option value="MONTHLY">{t("courseUi.monthly")}</option>
+              <option value="ONE_TIME">{t("courseUi.once")}</option>
+              <option value="FREE">{t("courseUi.free")}</option>
             </select>
 
             {hasActiveFilters ? (
@@ -173,14 +173,15 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
                 className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-kd-border bg-kd-surface-alt px-3 text-xs font-semibold text-kd-text transition hover:border-kd-primary cursor-pointer"
               >
                 <RotateCcw className="size-3.5" aria-hidden />
-                <span>Reset</span>
+                <span>{t("courseUi.reset")}</span>
               </button>
             ) : null}
           </div>
 
           <div className="text-xs font-medium text-kd-text-muted sm:ml-auto">
-            Showing {filtered.length} of {courses.length}{" "}
-            {courses.length === 1 ? "course" : "courses"}
+            {t(courses.length === 1 ? "courseUi.courseCountOne" : "courseUi.courseCount")
+              .replace("{shown}", String(filtered.length))
+              .replace("{total}", String(courses.length))}
           </div>
         </div>
       ) : null}
@@ -191,12 +192,10 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
           <BookOpen className="size-8 text-kd-text-muted" aria-hidden />
           <div className="space-y-1">
             <h3 className="font-[family-name:var(--font-jakarta)] text-base font-bold text-kd-text">
-              {courses.length === 0 ? "No published courses yet" : "No matching courses found"}
+              {t(courses.length ? "courseUi.noMatches" : "courseUi.noCourses")}
             </h3>
             <p className="text-sm text-kd-text-muted">
-              {courses.length === 0
-                ? "New teacher-led courses will appear here as soon as they are published."
-                : "Try clearing one or more filters to view all available courses."}
+              {t(courses.length ? "courseUi.adjustFilters" : "courseUi.comingCourses")}
             </p>
           </div>
           {hasActiveFilters ? (
@@ -205,7 +204,7 @@ export function PublicHomeCourses({ courses }: { courses: HomepageFeaturedCourse
               onClick={resetFilters}
               className="inline-flex h-10 items-center gap-1.5 rounded-[8px] bg-kd-primary px-4 text-sm font-semibold text-kd-primary-fg hover:bg-kd-primary-hover cursor-pointer"
             >
-              Reset Filters
+              {t("courseUi.resetFilters")}
             </button>
           ) : null}
         </div>
