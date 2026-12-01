@@ -75,7 +75,7 @@ export function ClassRosterTab({ classId, isArchived, onRosterMutated }: ClassRo
   const [invitations, setInvitations] = useState<ClassInvitation[]>([]);
   const [invLoading, setInvLoading] = useState(true);
   const [invLabel, setInvLabel] = useState("");
-  const [invRequiresApproval, setInvRequiresApproval] = useState(true);
+  const [invRequiresApproval, setInvRequiresApproval] = useState(false);
   const [invExpiresHours, setInvExpiresHours] = useState("168");
   const [invMaxUses, setInvMaxUses] = useState("");
   const [generatingCode, setGeneratingCode] = useState(false);
@@ -367,7 +367,7 @@ export function ClassRosterTab({ classId, isArchived, onRosterMutated }: ClassRo
                         variant="outline"
                         className="h-8 bg-white text-xs"
                         onClick={() => {
-                          const url = `${window.location.origin}/classes?join=${encodeURIComponent(newlyCreatedCode.code!)}`;
+                          const url = `${window.location.origin}/join/${encodeURIComponent(newlyCreatedCode.code!)}`;
                           void copyToClipboard(url, "Join link");
                         }}
                       >

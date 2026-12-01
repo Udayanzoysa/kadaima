@@ -3,10 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { BarChart3, Play, Sparkles } from "lucide-react";
+import { GraduationCap, Play, Sparkles } from "lucide-react";
 
+import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
 import type { HomepageLocalized } from "@/lib/public-quizzes";
+import { mediaUrl } from "@/types/quiz";
 
 function pickLocalized(value: HomepageLocalized | null | undefined, locale: string, fallback: string): string {
   if (!value) return fallback;
@@ -15,11 +17,15 @@ function pickLocalized(value: HomepageLocalized | null | undefined, locale: stri
   return picked || fallback;
 }
 
+function resolveHeroImage(path?: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  if (path.startsWith("/uploads/")) return mediaUrl(path, APP_CONFIG.apiUrl);
+  return path;
+}
+
 /**
- * Modern Kadaima Home Hero — Education-focused composition.
- * Features clean sky-blue gradient, bold typography with highlighted keywords,
- * dual CTAs ("Explore Quizzes" & "View My Progress"), and a clean student portrait
- * in white uniform with tablet positioned on the right side against soft blue wave shapes.
+ * Modern Kadaima Home Hero — Course-first Hero Banner with preserved Quiz portal CTA.
  */
 export function PublicHomeHero({
   hero,
@@ -29,6 +35,7 @@ export function PublicHomeHero({
     title?: HomepageLocalized;
     description?: HomepageLocalized;
     showSecondaryCta?: boolean;
+    imageUrl?: string | null;
   } | null;
 } = {}) {
   const { locale, t } = useI18n();
@@ -38,13 +45,13 @@ export function PublicHomeHero({
   const description = pickLocalized(
     hero?.description,
     locale,
-    "Explore quizzes, practice past papers and track your progress. Learn anytime, anywhere.",
+    "Join structured online courses, attend live interactive classes, and master Sri Lankan exams with confidence.",
   );
   const showSecondary = hero?.showSecondaryCta !== false;
+  const customImage = resolveHeroImage(hero?.imageUrl);
 
   return (
     <section className="relative mb-6 overflow-hidden rounded-3xl border border-[#D8E6F8] bg-linear-to-r from-[#EBF3FE] via-[#F2F7FF] to-[#E3EFFF] p-5 shadow-xs sm:mb-8 sm:p-8 md:p-10 lg:px-12 lg:py-10">
-      {/* Subtle decorative glow and wave shapes contained strictly within hero */}
       <div
         aria-hidden
         className="pointer-events-none absolute -top-16 -right-16 size-80 rounded-full bg-gradient-to-br from-[#1769D2]/15 to-[#3b9eff]/20 blur-3xl lg:size-96"
@@ -59,9 +66,8 @@ export function PublicHomeHero({
       />
 
       <div className="relative z-10 grid items-center gap-6 md:grid-cols-12 md:gap-8">
-        {/* Left column: Text & CTAs */}
         <div className="space-y-4 md:col-span-7 lg:col-span-7">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1 text-[11px] font-bold tracking-widest text-[#1769D2] uppercase shadow-2xs ring-1 ring-[#1769D2]/20 backdrop-blur-xs">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1 font-bold text-[11px] tracking-widest text-[#1769D2] uppercase shadow-2xs ring-1 ring-[#1769D2]/20 backdrop-blur-xs">
             <Sparkles className="size-3 text-[#1769D2]" />
             <span>{badge}</span>
           </div>
@@ -82,44 +88,52 @@ export function PublicHomeHero({
 
           <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
             <a
-              href="#quizzes-by-course"
+              href="#featured-courses"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1769D2] px-6 font-semibold text-sm text-white shadow-xs transition hover:bg-[#1152AA] active:scale-[0.98]"
             >
-              <Play className="size-4 fill-current" />
-              {t("public.hero.browseQuizzes") || "Explore Quizzes"}
+              <GraduationCap className="size-4" />
+              <span>Explore Courses</span>
             </a>
             {showSecondary ? (
               <Link
-                href="/quiz/in-progress"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DFE7F1] bg-white px-6 font-semibold text-[#12243E] text-sm shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                href="/quiz"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DFE7F1] bg-white px-6 font-semibold text-sm text-[#12243E] shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
               >
-                <BarChart3 className="size-4 text-[#1769D2]" />
-                {t("public.hero.viewProgress") || "View My Progress"}
+                <Play className="size-4 fill-current text-[#1769D2]" />
+                <span>{t("public.hero.browseQuizzes") || "Practice Quizzes"}</span>
               </Link>
             ) : null}
           </div>
         </div>
 
-        {/* Right column: High-quality Student Portrait in white uniform with tablet */}
         <div className="relative flex items-end justify-center md:col-span-5 md:justify-end lg:col-span-5">
-          <div className="relative w-full max-w-[280px] sm:max-w-[340px] md:max-w-none">
-            {/* Soft backdrop container with gentle gradient matching educational theme */}
+          <div className="relative w-full max-w-[320px] sm:max-w-[380px] md:max-w-none">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-2 -bottom-2 -top-2 rounded-3xl bg-linear-to-tr from-[#1769D2]/10 via-white/40 to-sky-200/30 ring-1 ring-white/60 shadow-inner"
+              className="pointer-events-none absolute inset-x-2 -bottom-2 -top-2 rounded-3xl bg-linear-to-tr from-[#1769D2]/10 via-white/40 to-sky-200/30 shadow-inner ring-1 ring-white/60"
             />
-
             <div className="relative z-10 mx-auto flex items-end justify-center overflow-hidden rounded-2xl">
-              <Image
-                src="/media/hero/kadaima-student.webp"
-                alt="Sri Lankan student learning on Kadaima online LMS and quiz portal"
-                width={454}
-                height={504}
-                priority
-                fetchPriority="high"
-                className="h-auto w-full max-h-[300px] sm:max-h-[340px] md:max-h-[360px] object-contain object-bottom select-none transition-transform duration-300 hover:scale-[1.02]"
-                sizes="(max-width: 640px) 280px, (max-width: 768px) 340px, (max-width: 1024px) 320px, 420px"
-              />
+              {customImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={customImage}
+                  alt={title}
+                  width={520}
+                  height={380}
+                  fetchPriority="high"
+                  className="h-auto max-h-[340px] w-full rounded-2xl object-cover shadow-xs"
+                />
+              ) : (
+                <Image
+                  src="/media/hero/kadaima-student.webp"
+                  alt="Sri Lankan student learning on Kadaima online LMS and course portal"
+                  width={454}
+                  height={504}
+                  priority
+                  fetchPriority="high"
+                  className="h-auto max-h-[300px] w-full select-none object-contain object-bottom transition-transform duration-300 hover:scale-[1.02] sm:max-h-[340px] md:max-h-[360px]"
+                />
+              )}
             </div>
           </div>
         </div>

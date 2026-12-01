@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { PublicQuizCatalog } from "@/app/quiz/_components/public-quiz-catalog";
 import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
 import { TeacherShowcaseSection } from "@/components/home/teacher-showcase-section";
 import { JsonLd } from "@/components/site/json-ld";
@@ -11,8 +10,11 @@ import { fetchFeaturedTeachers } from "@/lib/public-teachers";
 import { DEFAULT_SITE_SEO, getSiteSeo } from "@/lib/site-seo";
 import { getSiteUrl } from "@/lib/site-url";
 
+import { PublicHomeCourses } from "./_components/public-home-courses";
 import { PublicHomeHero } from "./_components/public-home-hero";
+import { PublicHomeMiddleBanner } from "./_components/public-home-middle-banner";
 import { PublicHomePromo } from "./_components/public-home-promo";
+import { PublicHomeQuizLinks } from "./_components/public-home-quiz-links";
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSiteSeo();
@@ -27,7 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Public Kadaima home — hero + curated catalog from homepage settings. */
+/**
+ * Public Kadaima home — Hero banner, Middle banner, Admin-curated Latest Courses
+ * (linking to Class -> Course curriculum), Featured Teachers, lightweight Quiz/Driving
+ * Licence SEO quick-links, and Promo banner.
+ */
 export default async function HomePage() {
   const [seo, homepage, featuredTeachers] = await Promise.all([
     getSiteSeo(),
@@ -50,12 +56,12 @@ export default async function HomePage() {
       <PublicQuizShell activeNav="quiz">
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5">
           <PublicHomeHero hero={homepage?.hero} />
+          {homepage?.middleBanner ? <PublicHomeMiddleBanner banner={homepage.middleBanner} /> : null}
+          <PublicHomeCourses courses={homepage?.featuredCourses ?? []} />
           <TeacherShowcaseSection teachers={featuredTeachers} />
-          <PublicQuizCatalog
-            embed
-            homeSections={homepage?.sections}
-            initialQuizzes={homepage?.sections.flatMap((s) => s.quizzes) ?? []}
-          />
+          {homepage?.showQuizQuickLinks !== false ? (
+            <PublicHomeQuizLinks links={homepage?.seoQuickLinks ?? []} />
+          ) : null}
           {homepage?.promoSection ? <PublicHomePromo promo={homepage.promoSection} /> : null}
         </main>
       </PublicQuizShell>

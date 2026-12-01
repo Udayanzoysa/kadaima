@@ -24,8 +24,10 @@ import {
   Eye,
   FileText,
   Globe,
+  GraduationCap,
   Home,
   Image as ImageIcon,
+  KeyRound,
   Link2,
   Loader2,
   Lock,
@@ -40,6 +42,7 @@ import {
   StickyNote,
   Trophy,
   User,
+  Users,
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -65,18 +68,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   fetchClassBatchById,
   fetchClassLearning,
   fetchMyStudentAttendance,
   fetchMyStudentInvoices,
+  fetchPublicClassOverview,
   formatMoneyMinor,
   initiateInvoiceCheckout,
   markLessonProgress,
   openPrintableReceipt,
   openProtectedLessonResource,
   submitManualTuitionPayment,
+  type PublicClassOverview,
 } from "@/lib/classes-api";
 import { getClientCookie } from "@/lib/cookie.client";
 import { cn } from "@/lib/utils";
@@ -90,7 +96,7 @@ import type {
   TuitionInvoiceItem,
   TuitionPaymentChannel,
 } from "@/types/classes";
-import { localize } from "@/types/quiz";
+import { localize, mediaUrl } from "@/types/quiz";
 
 /**
  * Modern Student Class Detail Hub — matches Image 4 high-fidelity design.
@@ -104,6 +110,8 @@ export function StudentClassDetail({ classId }: { classId: string }) {
   const { locale, t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [batch, setBatch] = useState<ClassBatch | null>(null);
+  const [publicOverview, setPublicOverview] = useState<PublicClassOverview | null>(null);
+  const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [learning, setLearning] = useState<ClassLearningResponse | null>(null);
   const [attendance, setAttendance] = useState<StudentClassAttendanceItem | null>(null);
   const [billing, setBilling] = useState<StudentTuitionInvoicesResponse | null>(null);
@@ -135,7 +143,16 @@ export function StudentClassDetail({ classId }: { classId: string }) {
   const loadData = useCallback(async () => {
     const token = getClientCookie("session_token");
     if (!token) {
-      router.push("/login");
+      try {
+        const pub = await fetchPublicClassOverview(classId);
+        setPublicOverview(pub);
+        setBatch(null);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Class not found.");
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -150,6 +167,7 @@ export function StudentClassDetail({ classId }: { classId: string }) {
       setLearning(learningData);
       setAttendance(attendanceData?.classes?.[0] ?? null);
       setBilling(billingData);
+      setPublicOverview(null);
       setError(null);
 
       // Default expand the first module
@@ -157,11 +175,18 @@ export function StudentClassDetail({ classId }: { classId: string }) {
         setOpenModuleIds(new Set([learningData.modules[0].id]));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to open this class.");
+      try {
+        const pub = await fetchPublicClassOverview(classId);
+        setPublicOverview(pub);
+        setBatch(null);
+        setError(null);
+      } catch {
+        setError(err instanceof Error ? err.message : "Unable to open this class.");
+      }
     } finally {
       setLoading(false);
     }
-  }, [classId, router]);
+  }, [classId]);
 
   useEffect(() => {
     void loadData();
@@ -265,6 +290,233 @@ export function StudentClassDetail({ classId }: { classId: string }) {
       <PublicQuizShell>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
           <PublicContentSkeleton variant="detail" />
+        </main>
+      </PublicQuizShell>
+    );
+  }
+
+  if (publicOverview && !batch) {
+    const pubTitle = localize(publicOverview.title, locale) || "Class";
+    const pubDesc = publicOverview.description ? localize(publicOverview.description, locale) : "";
+    const pubCourse = publicOverview.course;
+    const pubCourseTitle = pubCourse ? localize(pubCourse.title, locale) : null;
+    const pubCourseDesc = pubCourse?.description ? localize(pubCourse.description, locale) : null;
+    const pubPlan = publicOverview.feePlans?.[0];
+    const pubFee = pubPlan
+      ? `${pubPlan.currency} ${(pubPlan.amountMinor / 100).toLocaleString()} / ${pubPlan.frequency.toLowerCase()}`
+      : null;
+    const startLabel = publicOverview.startDate
+      ? new Date(publicOverview.startDate).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : null;
+    const teacherAvatar =
+      publicOverview.teacher.avatarUrl && publicOverview.teacher.avatarUrl.startsWith("/uploads/")
+        ? mediaUrl(publicOverview.teacher.avatarUrl, APP_CONFIG.apiUrl)
+        : publicOverview.teacher.avatarUrl;
+
+    return (
+      <PublicQuizShell>
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 pb-20 sm:px-6">
+          <div>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 font-semibold text-xs text-slate-600 transition hover:text-[#1769D2]"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
+
+          {/* CLASS & COURSE HERO */}
+          <section className="rounded-3xl border border-[#D8E6F8] bg-gradient-to-r from-[#EBF3FE] via-[#F4F8FF] to-white p-6 shadow-xs sm:p-8">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {pubCourseTitle ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-0.5 font-semibold text-xs text-white">
+                      <GraduationCap className="size-3.5" />
+                      {pubCourseTitle}
+                    </span>
+                  ) : null}
+                  {publicOverview.grade ? (
+                    <span className="rounded-full bg-white px-2.5 py-0.5 font-medium text-xs text-slate-700 ring-1 ring-slate-200">
+                      {publicOverview.grade}
+                    </span>
+                  ) : null}
+                  {publicOverview.subject ? (
+                    <span className="rounded-full bg-white px-2.5 py-0.5 font-medium text-xs text-slate-700 ring-1 ring-slate-200">
+                      {publicOverview.subject}
+                    </span>
+                  ) : null}
+                </div>
+
+                <h1 className="font-[family-name:var(--font-outfit)] font-extrabold text-2xl text-[#12243E] sm:text-3xl">
+                  {pubTitle}
+                </h1>
+
+                {pubDesc ? <p className="max-w-2xl text-sm leading-relaxed text-slate-600">{pubDesc}</p> : null}
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 font-semibold text-xs text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <div className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-blue-100 font-bold text-xs text-[#1769D2]">
+                      {teacherAvatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={teacherAvatar} alt={publicOverview.teacher.name} className="h-full w-full object-cover" />
+                      ) : (
+                        publicOverview.teacher.name.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    {publicOverview.teacher.slug ? (
+                      <Link href={`/t/${publicOverview.teacher.slug}`} className="text-[#1769D2] hover:underline">
+                        {publicOverview.teacher.name}
+                      </Link>
+                    ) : (
+                      <span>{publicOverview.teacher.name}</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <Users className="size-4 text-[#1769D2]" />
+                    <span>{publicOverview.studentsCount} Enrolled Students</span>
+                  </div>
+
+                  {startLabel ? (
+                    <div className="flex items-center gap-1.5">
+                      <CalendarDays className="size-4 text-[#1769D2]" />
+                      <span>Starts {startLabel}</span>
+                    </div>
+                  ) : null}
+
+                  {pubFee ? (
+                    <div className="flex items-center gap-1.5 text-emerald-700">
+                      <Banknote className="size-4" />
+                      <span>{pubFee}</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-col gap-2.5 rounded-2xl border border-blue-100 bg-white p-4 shadow-xs lg:w-72">
+                <p className="font-semibold text-xs text-slate-700">Join this class</p>
+                <div className="flex gap-2">
+                  <Input
+                    value={inviteCodeInput}
+                    onChange={(e) => setInviteCodeInput(e.target.value)}
+                    placeholder="Enter invite code"
+                    className="h-9 text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={!inviteCodeInput.trim()}
+                    onClick={() => router.push(`/join/${encodeURIComponent(inviteCodeInput.trim())}`)}
+                    className="h-9 bg-[#1769D2] text-xs font-semibold text-white"
+                  >
+                    Join
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {publicOverview.teacher.slug ? (
+                    <Button asChild size="sm" variant="outline" className="flex-1 rounded-xl text-xs">
+                      <Link href={`/t/${publicOverview.teacher.slug}`}>Contact Teacher</Link>
+                    </Button>
+                  ) : null}
+                  <Button asChild size="sm" variant="outline" className="flex-1 rounded-xl text-xs">
+                    <Link href="/login">Student Sign In</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* COURSE CURRICULUM UNDER THIS CLASS */}
+            <div className="space-y-4 lg:col-span-8">
+              <div className="rounded-2xl border border-[#DFE7F1] bg-white p-5 shadow-2xs sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                  <div>
+                    <h2 className="font-bold text-lg text-[#12243E]">
+                      Course Overview{pubCourseTitle ? `: ${pubCourseTitle}` : ""}
+                    </h2>
+                    {pubCourseDesc ? <p className="mt-1 text-sm text-slate-600">{pubCourseDesc}</p> : null}
+                  </div>
+                  {pubCourse && pubCourse.publishedQuizzesCount > 0 ? (
+                    <Button asChild size="sm" variant="outline" className="rounded-xl text-xs">
+                      <Link href={`/quiz/course/${pubCourse.id}`}>
+                        Browse Course Quizzes ({pubCourse.publishedQuizzesCount})
+                      </Link>
+                    </Button>
+                  ) : null}
+                </div>
+
+                {!pubCourse || pubCourse.modules.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                    Course modules will appear here once published by the teacher.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {pubCourse.modules.map((mod, idx) => (
+                      <div key={mod.id} className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="font-bold text-sm text-[#12243E]">
+                            Module {idx + 1}: {localize(mod.title, locale)}
+                          </h3>
+                          <span className="text-xs text-slate-500">
+                            {mod.lessons.length} lessons · {mod.quizzesCount} quizzes
+                          </span>
+                        </div>
+                        {mod.description ? (
+                          <p className="mt-1 text-xs text-slate-600">{localize(mod.description, locale)}</p>
+                        ) : null}
+                        {mod.lessons.length > 0 ? (
+                          <ul className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-2.5">
+                            {mod.lessons.map((lesson) => (
+                              <li key={lesson.id} className="flex items-center justify-between gap-2 text-xs text-slate-700">
+                                <span className="flex items-center gap-2">
+                                  <BookOpen className="size-3.5 text-[#1769D2]" />
+                                  <span>{localize(lesson.title, locale)}</span>
+                                </span>
+                                {lesson.estimatedMinutes ? (
+                                  <span className="text-slate-400">{lesson.estimatedMinutes} min</span>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* SIDEBAR: CLASS SCHEDULE */}
+            <div className="space-y-4 lg:col-span-4">
+              <div className="rounded-2xl border border-[#DFE7F1] bg-white p-5 shadow-2xs">
+                <h2 className="flex items-center gap-2 pb-3 font-bold text-base text-[#12243E]">
+                  <CalendarClock className="size-4 text-[#1769D2]" />
+                  Class Schedule
+                </h2>
+                {publicOverview.schedules.length === 0 ? (
+                  <p className="text-xs text-slate-500">Flexible / scheduled by teacher.</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {publicOverview.schedules.map((s) => (
+                      <li
+                        key={s.id}
+                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                      >
+                        <span className="font-bold text-[#1769D2]">{s.weekdayLabel}</span>
+                        <span className="font-medium text-slate-700">{s.timeRange}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
         </main>
       </PublicQuizShell>
     );

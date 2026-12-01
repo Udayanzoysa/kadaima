@@ -1263,6 +1263,160 @@ export async function fetchStudentDashboardSummary(): Promise<
   );
 }
 
+// ============================================================================
+// PUBLIC CLASS OVERVIEW & STREAMLINED INVITE ONBOARDING
+// ============================================================================
+
+export interface PublicClassOverview {
+  id: string;
+  title: LocalizedText | string;
+  description: LocalizedText | string | null;
+  grade?: string | null;
+  subject?: string | null;
+  academicYear?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  capacity?: number | null;
+  studentsCount: number;
+  teacher: {
+    id: string;
+    name: string;
+    title?: string | null;
+    avatarUrl?: string | null;
+    slug?: string | null;
+  };
+  schedules: Array<{
+    id: string;
+    weekday: number;
+    weekdayLabel: string;
+    localStartTime: string;
+    localEndTime: string;
+    timeRange: string;
+    timezone: string;
+    locationType: string;
+  }>;
+  feePlans: Array<{
+    id: string;
+    name?: LocalizedText | string | null;
+    amountMinor: number;
+    currency: string;
+    frequency: string;
+  }>;
+  course: {
+    id: string;
+    title: LocalizedText | string;
+    description?: LocalizedText | string | null;
+    publishedQuizzesCount: number;
+    modules: Array<{
+      id: string;
+      title: LocalizedText | string;
+      description?: LocalizedText | string | null;
+      quizzesCount: number;
+      lessons: Array<{
+        id: string;
+        title: LocalizedText | string;
+        estimatedMinutes?: number | null;
+      }>;
+    }>;
+  } | null;
+}
+
+export interface ClassInvitationPreview {
+  codeHint: string;
+  label?: string | null;
+  requiresApproval: boolean;
+  expiresAt: string;
+  classId: string;
+  classTitle: LocalizedText | string;
+  classDescription?: LocalizedText | string | null;
+  grade?: string | null;
+  subject?: string | null;
+  courseTitle?: LocalizedText | string | null;
+  teacherName: string;
+  teacherSlug?: string | null;
+}
+
+export interface AcceptClassInviteResponse {
+  classId: string;
+  classTitle: LocalizedText | string;
+  enrollmentStatus: string;
+  email: string;
+  requiresPasswordSetup: boolean;
+  hasExistingPassword: boolean;
+  emailDelivered: boolean;
+  message: string;
+}
+
+export interface CompleteInviteSetupResponse {
+  accessToken: string;
+  classId: string;
+  classTitle: LocalizedText | string;
+  enrollmentStatus: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    team?: string | null;
+  };
+}
+
+export async function fetchPublicClassOverview(classId: string): Promise<PublicClassOverview> {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/public/classes/${encodeURIComponent(classId)}`, {
+    cache: "no-store",
+  });
+  return parseApiResponse(res, "Class not found or not published");
+}
+
+export async function fetchClassInvitationPreview(code: string): Promise<ClassInvitationPreview> {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/public/classes/invitations/${encodeURIComponent(code)}`, {
+    cache: "no-store",
+  });
+  return parseApiResponse(res, "Invalid or expired class invitation link");
+}
+
+export async function acceptClassInvitation(
+  code: string,
+  payload: { name: string; mobileNumber: string; email: string },
+): Promise<AcceptClassInviteResponse> {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/public/classes/invitations/${encodeURIComponent(code)}/accept`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseApiResponse(res, "Could not accept invitation");
+}
+
+export async function resendClassInviteOtp(
+  code: string,
+  email: string,
+): Promise<{ emailDelivered: boolean; message: string }> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/public/classes/invitations/${encodeURIComponent(code)}/resend-otp`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    },
+  );
+  return parseApiResponse(res, "Could not resend verification code");
+}
+
+export async function completeClassInviteSetup(
+  code: string,
+  payload: { email: string; otp: string; newPassword?: string },
+): Promise<CompleteInviteSetupResponse> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/public/classes/invitations/${encodeURIComponent(code)}/complete-setup`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return parseApiResponse(res, "Verification failed");
+}
+
 
 
 

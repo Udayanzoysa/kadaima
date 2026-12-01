@@ -31,13 +31,55 @@ export type HomepageLocalized = {
   ta: string;
 };
 
+export type HomepageFeaturedCourse = {
+  id: string;
+  title: LocalizedText | string;
+  description?: LocalizedText | string | null;
+  studentsCount: number;
+  modulesCount: number;
+  publishedQuizCount: number;
+  enrollmentDate?: string | null;
+  targetClass?: {
+    id: string;
+    title: LocalizedText | string;
+    grade?: string | null;
+    subject?: string | null;
+    startDate?: string | null;
+    feeLabel?: string | null;
+    scheduleSummary?: string | null;
+    teacherName?: string | null;
+    teacherSlug?: string | null;
+  } | null;
+};
+
+export type HomepageSeoQuickLink = {
+  id: string;
+  title: LocalizedText | string;
+  publishedQuizCount: number;
+  kind: string;
+};
+
 export type PublicHomepagePayload = {
   hero: {
     badge: HomepageLocalized;
     title: HomepageLocalized;
     description: HomepageLocalized;
     showSecondaryCta: boolean;
+    imageUrl?: string | null;
   };
+  middleBanner?: {
+    enabled: boolean;
+    imageUrl?: string | null;
+    badge: HomepageLocalized;
+    title: HomepageLocalized;
+    description: HomepageLocalized;
+    ctaLabel: HomepageLocalized;
+    ctaHref: string;
+  };
+  maxFeaturedCourses?: number;
+  featuredCourses?: HomepageFeaturedCourse[];
+  showQuizQuickLinks?: boolean;
+  seoQuickLinks?: HomepageSeoQuickLink[];
   maxCategories: number;
   promoSection: {
     enabled: boolean;
@@ -68,7 +110,7 @@ export async function fetchPublicQuizzes(): Promise<CatalogQuiz[]> {
   }
 }
 
-/** Resolved home layout + curated quiz sections. */
+/** Resolved home layout, featured courses, banners, and SEO quick links. */
 export async function fetchPublicHomepage(): Promise<PublicHomepagePayload | null> {
   try {
     const res = await fetch(`${APP_CONFIG.apiUrl}/public/homepage`, {
