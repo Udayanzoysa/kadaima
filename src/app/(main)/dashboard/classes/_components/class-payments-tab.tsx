@@ -65,6 +65,7 @@ import {
 } from "@/lib/classes-api";
 import type {
   ClassBillingLedgerResponse,
+  ClassFeeFrequency,
   ClassOverdueAccessPolicy,
   ClassProrationPolicy,
   TuitionAdjustmentType,
@@ -96,6 +97,9 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
 
   // Fee Plan Modal
   const [planOpen, setPlanOpen] = useState(false);
+  const [planFrequency, setPlanFrequency] =
+    useState<ClassFeeFrequency>("MONTHLY");
+  const [planName, setPlanName] = useState("");
   const [planAmountLkr, setPlanAmountLkr] = useState("2500");
   const [planDueDay, setPlanDueDay] = useState("10");
   const [planGraceDays, setPlanGraceDays] = useState("5");
@@ -160,6 +164,8 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
       setLedger(data);
       setPendingSubmissions(manualSubs.items || []);
       if (data.activeFeePlan) {
+        setPlanFrequency(data.activeFeePlan.frequency ?? "MONTHLY");
+        setPlanName(data.activeFeePlan.name?.en || "");
         setPlanAmountLkr(String(data.activeFeePlan.amountMinor / 100));
         setPlanDueDay(String(data.activeFeePlan.dueDay));
         setPlanGraceDays(String(data.activeFeePlan.graceDays));
@@ -218,21 +224,32 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
   const handleSaveFeePlan = async () => {
     const major = Number(planAmountLkr);
     if (Number.isNaN(major) || major < 0) {
-      toast.error("Enter a valid LKR monthly fee amount");
+      toast.error(
+        planFrequency === "ONE_TIME"
+          ? "Enter a valid LKR one-time fee amount"
+          : "Enter a valid LKR monthly fee amount",
+      );
       return;
     }
+    const cleanName = planName.trim();
     setSavingPlan(true);
     try {
       await createClassFeePlan(classId, {
+        ...(cleanName ? { name: { en: cleanName, si: cleanName, ta: cleanName } } : {}),
         amountMinor: Math.round(major * 100),
         currency: "LKR",
-        frequency: "MONTHLY",
+        frequency: planFrequency,
         dueDay: Math.min(28, Math.max(1, Number(planDueDay) || 10)),
         graceDays: Math.max(0, Number(planGraceDays) || 5),
-        prorationPolicy: planProration,
+        prorationPolicy:
+          planFrequency === "ONE_TIME" ? "FULL_MONTH" : planProration,
         overdueAccessPolicy: planAccessPolicy,
       });
-      toast.success("Class fee plan saved as new version");
+      toast.success(
+        planFrequency === "ONE_TIME"
+          ? "One-time workshop/short course fee plan saved"
+          : "Monthly fee plan saved as new version",
+      );
       setPlanOpen(false);
       await loadLedger();
     } catch (err: any) {
@@ -489,16 +506,33 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
                       activePlan.amountMinor,
                       activePlan.currency,
                     )}{" "}
-                    / {activePlan.frequency}
+                    /{" "}
+                    {activePlan.frequency === "ONE_TIME"
+                      ? "One-Time"
+                      : "Monthly"}
                   </span>
+                  <Badge
+                    variant="outline"
+                    className={
+                      activePlan.frequency === "ONE_TIME"
+                        ? "border-violet-200 bg-violet-50 text-violet-700 text-xs"
+                        : "border-blue-200 bg-blue-50 text-blue-700 text-xs"
+                    }
+                  >
+                    {activePlan.frequency === "ONE_TIME"
+                      ? "Workshop / Short Course (One-Time)"
+                      : "Monthly Recurring"}
+                  </Badge>
                   <Badge variant="outline" className="text-xs">
                     Due Day: {activePlan.dueDay} (+{activePlan.graceDays}d grace)
                   </Badge>
-                  <Badge variant="secondary" className="text-xs">
-                    {activePlan.prorationPolicy === "PRORATE_BY_DAYS"
-                      ? t("classes.billing.prorationDays")
-                      : t("classes.billing.prorationFull")}
-                  </Badge>
+                  {activePlan.frequency === "MONTHLY" ? (
+                    <Badge variant="secondary" className="text-xs">
+                      {activePlan.prorationPolicy === "PRORATE_BY_DAYS"
+                        ? t("classes.billing.prorationDays")
+                        : t("classes.billing.prorationFull")}
+                    </Badge>
+                  ) : null}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {t("classes.billing.separateAccountingNote")}
@@ -893,15 +927,68 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>{t("classes.billing.monthlyAmountLkr")}</Label>
-              <Input
-                type="number"
-                min="0"
-                step="50"
-                value={planAmountLkr}
-                onChange={(e) => setPlanAmountLkr(e.target.value)}
-              />
+            {/* Billing Type: Monthly vs One-Time Workshop / Short Course */}
+            <div className="space-y-2">
+              <Label>Payment Type</Label>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setPlanFrequency("MONTHLY")}
+                  className={`rounded-xl border p-3 text-left transition-all ${
+                    planFrequency === "MONTHLY"
+                      ? "border-blue-600 bg-blue-50/70 ring-1 ring-blue-600"
+                      : "border-border hover:bg-muted/40"
+                  }`}
+                >
+                  <div className="font-semibold text-sm">Monthly Payment</div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Recurring monthly tuition for ongoing classes.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanFrequency("ONE_TIME")}
+                  className={`rounded-xl border p-3 text-left transition-all ${
+                    planFrequency === "ONE_TIME"
+                      ? "border-blue-600 bg-blue-50/70 ring-1 ring-blue-600"
+                      : "border-border hover:bg-muted/40"
+                  }`}
+                >
+                  <div className="font-semibold text-sm">One-Time Payment</div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Single payment for a workshop or short course.
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Plan Label (Optional)</Label>
+                <Input
+                  value={planName}
+                  onChange={(e) => setPlanName(e.target.value)}
+                  placeholder={
+                    planFrequency === "ONE_TIME"
+                      ? "e.g. Workshop Full Fee"
+                      : "e.g. Monthly Tuition"
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>
+                  {planFrequency === "ONE_TIME"
+                    ? "One-Time Fee (LKR)"
+                    : t("classes.billing.monthlyAmountLkr")}
+                </Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="50"
+                  value={planAmountLkr}
+                  onChange={(e) => setPlanAmountLkr(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -927,25 +1014,32 @@ export function ClassPaymentsTab({ classId }: ClassPaymentsTabProps) {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>{t("classes.billing.prorationPolicy")}</Label>
-              <Select
-                value={planProration}
-                onValueChange={(v) => setPlanProration(v as ClassProrationPolicy)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="FULL_MONTH">
-                    {t("classes.billing.prorationFull")}
-                  </SelectItem>
-                  <SelectItem value="PRORATE_BY_DAYS">
-                    {t("classes.billing.prorationDays")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {planFrequency === "MONTHLY" ? (
+              <div className="space-y-1.5">
+                <Label>{t("classes.billing.prorationPolicy")}</Label>
+                <Select
+                  value={planProration}
+                  onValueChange={(v) => setPlanProration(v as ClassProrationPolicy)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="FULL_MONTH">
+                      {t("classes.billing.prorationFull")}
+                    </SelectItem>
+                    <SelectItem value="PRORATE_BY_DAYS">
+                      {t("classes.billing.prorationDays")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-2 text-xs text-blue-900">
+                One-time fee plans bill each active student once for the full workshop/short-course fee (never prorated or
+                duplicated across future months).
+              </p>
+            )}
 
             <div className="space-y-1.5">
               <Label>{t("classes.billing.overdueAccessPolicy")}</Label>

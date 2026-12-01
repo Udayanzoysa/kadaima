@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarCheck,
@@ -26,8 +27,8 @@ import {
 
 import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
-import { PublicCenteredError } from "@/components/site/public-feedback";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,6 +40,13 @@ import { cn } from "@/lib/utils";
 import { localize, mediaUrl, type LocalizedText } from "@/types/quiz";
 
 export type TeacherTab = "overview" | "courses" | "classes" | "timetable" | "quizzes" | "about";
+
+const primaryButtonClass =
+  "h-11 bg-kd-primary px-4 text-sm font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40";
+const outlineButtonClass =
+  "h-11 border-kd-primary bg-transparent px-4 text-sm font-semibold text-kd-primary-hover hover:bg-kd-surface-alt hover:text-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40 dark:border-kd-primary dark:bg-transparent dark:hover:bg-kd-surface-alt";
+const formControlClass =
+  "border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/40 dark:bg-kd-surface";
 
 interface TeacherStats {
   studentsCount: number;
@@ -173,6 +181,7 @@ export function TeacherLandingPage({
 
   // Enrollment Modal state
   const [enrollModalOpen, setEnrollModalOpen] = useState(false);
+  const enrollTriggerRef = useRef<HTMLElement | null>(null);
   const [selectedClassForEnroll, setSelectedClassForEnroll] = useState<TeacherClassItem | null>(null);
   const [enrollForm, setEnrollForm] = useState({
     studentName: "",
@@ -333,6 +342,7 @@ export function TeacherLandingPage({
   }, [teacher, locale]);
 
   const handleOpenEnrollModal = (cls?: TeacherClassItem) => {
+    enrollTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSelectedClassForEnroll(cls || allClasses[0] || null);
     setEnrollSuccessMessage(null);
     setEnrollErrorMessage(null);
@@ -433,16 +443,17 @@ export function TeacherLandingPage({
     setActiveTab("overview");
     setTimeout(() => {
       const el = document.getElementById("contact-section");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
     }, 100);
   };
 
   if (loading) {
     return (
       <PublicQuizShell>
-        <div className="mx-auto max-w-6xl px-4 py-12">
-          <PublicContentSkeleton />
-        </div>
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <PublicContentSkeleton className="p-0" />
+        </main>
       </PublicQuizShell>
     );
   }
@@ -450,17 +461,17 @@ export function TeacherLandingPage({
   if (error || !teacher) {
     return (
       <PublicQuizShell>
-        <div className="mx-auto max-w-4xl px-4 py-16">
-          <PublicCenteredError message={error || "This educator profile is currently not available."} />
-          <div className="mt-6 text-center">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-700"
-            >
-              Return to Homepage
-            </Link>
-          </div>
-        </div>
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <section className="flex flex-col items-center gap-4 rounded-2xl border border-kd-border bg-kd-surface px-4 py-12 text-center">
+            <AlertTriangle className="size-8 text-kd-primary-hover" aria-hidden />
+            <p role="alert" className="text-sm text-kd-text-muted">
+              {error || "This educator profile is currently not available."}
+            </p>
+            <Button asChild variant="outline" className={outlineButtonClass}>
+              <Link href="/">Return to Homepage</Link>
+            </Button>
+          </section>
+        </main>
       </PublicQuizShell>
     );
   }
@@ -468,20 +479,18 @@ export function TeacherLandingPage({
   const profileImageUrl = resolveTeacherMediaUrl(teacher.sideBannerUrl);
 
   const teacherBrandSlot = (
-    <Link href={`/t/${teacher.slug}`} className="group flex items-center gap-2.5 transition-opacity hover:opacity-90">
-      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 ring-2 ring-blue-500/20">
+    <Link href={`/t/${teacher.slug}`} className="group flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-90">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-kd-surface-alt ring-2 ring-kd-primary/20">
         {profileImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={profileImageUrl} alt={teacher.displayName} className="h-full w-full object-cover object-top" />
+          <img src={profileImageUrl} alt="" className="h-full w-full object-cover object-top" />
         ) : (
-          <span className="font-bold text-xs text-blue-700">{teacher.displayName.charAt(0).toUpperCase()}</span>
+          <span className="font-bold text-xs text-kd-primary-hover">{teacher.displayName.charAt(0).toUpperCase()}</span>
         )}
       </div>
-      <div className="flex flex-col text-left leading-tight">
-        <span className="font-bold text-base text-slate-900 transition-colors group-hover:text-blue-600 sm:text-lg">
-          {teacher.displayName}
-        </span>
-      </div>
+      <span className="max-w-[45vw] truncate font-heading text-base font-bold leading-tight text-kd-text transition-colors group-hover:text-kd-primary-hover sm:max-w-48 sm:text-lg">
+        {teacher.displayName}
+      </span>
     </Link>
   );
 
@@ -492,68 +501,58 @@ export function TeacherLandingPage({
     quizzesCount: quizzes.length > 0 ? quizzes.length : (teacher.stats?.quizzesCount ?? 0),
   };
 
+  const tabs: Array<{ id: TeacherTab; label: string; icon?: typeof BookOpen; count?: number }> = [
+    { id: "overview", label: t("teacherStorefront.tabs.overview", "Overview") },
+    { id: "courses", label: "Courses", icon: GraduationCap, count: courses.length },
+    { id: "classes", label: t("teacherStorefront.tabs.classes", "Classes"), icon: BookOpen, count: allClasses.length },
+    { id: "timetable", label: t("teacherStorefront.tabs.timetable", "Timetable"), icon: CalendarDays },
+    { id: "quizzes", label: t("teacherStorefront.tabs.quizzes", "Quizzes"), icon: Layers, count: quizzes.length },
+    { id: "about", label: t("teacherStorefront.tabs.about", "About"), icon: HelpCircle },
+  ];
+
   return (
     <PublicQuizShell brandSlot={teacherBrandSlot}>
-      <main className="min-h-screen bg-[#f8fbff]/70 pb-20 pt-4 sm:pt-6">
-        <div className="mx-auto max-w-6xl px-3 sm:px-4 md:px-6">
+      <main className="flex-1 py-5 sm:py-7">
+        <div className="public-container">
           {/* ======================================================== */}
           {/* TEACHER HERO HEADER                                      */}
           {/* ======================================================== */}
-          <section className="relative overflow-hidden rounded-3xl border border-blue-100/90 bg-gradient-to-r from-blue-50/90 via-sky-50/80 to-blue-100/70 p-6 shadow-sm sm:p-8 md:p-10">
-            <div
-              className="pointer-events-none absolute right-4 top-2 select-none opacity-25 md:right-8 md:top-4"
-              aria-hidden="true"
-            >
-              <svg width="200" height="160" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M125 140 L135 175 L155 175 L165 140 Z"
-                  fill="#3b82f6"
-                  fillOpacity="0.15"
-                  stroke="#2563eb"
-                  strokeWidth="1.5"
-                />
-                <line x1="138" y1="140" x2="128" y2="105" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" />
-                <line x1="146" y1="140" x2="146" y2="98" stroke="#1d4ed8" strokeWidth="2.5" strokeLinecap="round" />
-                <line x1="154" y1="140" x2="164" y2="108" stroke="#0284c7" strokeWidth="2.5" strokeLinecap="round" />
-                <rect x="150" y="152" width="60" height="10" rx="2" fill="#bfdbfe" stroke="#1e40af" strokeWidth="1.2" />
-                <rect x="145" y="163" width="70" height="11" rx="2" fill="#93c5fd" stroke="#1e40af" strokeWidth="1.2" />
-              </svg>
-            </div>
-
-            <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-4 ring-white/90 sm:h-28 sm:w-28">
+          <section className="rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8" aria-labelledby="teacher-name">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+                <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-kd-border bg-kd-surface-alt sm:size-28">
                   {profileImageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={profileImageUrl}
                       alt={teacher.displayName}
+                      width={112}
+                      height={112}
                       className="h-full w-full object-cover object-top"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-blue-100 font-bold text-2xl text-blue-700">
+                    <div className="flex size-full items-center justify-center font-heading text-2xl font-bold text-kd-primary-hover" aria-hidden>
                       {teacher.displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-2">
-                    <h1 className="font-extrabold text-2xl tracking-tight text-slate-900 sm:text-3xl">
+                    <h1 id="teacher-name" className="break-words font-heading text-2xl font-bold leading-tight tracking-tight text-kd-text sm:text-3xl lg:text-[36px]">
                       {teacher.displayName}
                     </h1>
-                    <span title="Verified Kadaima Educator" className="inline-flex text-blue-600">
-                      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.2 14.2l-3.5-3.5 1.4-1.4 2.1 2.1 5.6-5.6 1.4 1.4-7 7z" />
-                      </svg>
+                    <span title="Verified Kadaima Educator" className="inline-flex shrink-0 text-kd-primary-hover">
+                      <CheckCircle2 className="size-6" aria-hidden />
+                      <span className="sr-only">Verified Kadaima Educator</span>
                     </span>
                   </div>
 
-                  {teacher.title ? <p className="mt-1 font-semibold text-sm text-slate-600">{teacher.title}</p> : null}
+                  {teacher.title ? <p className="mt-1 font-semibold text-sm text-kd-text-muted">{teacher.title}</p> : null}
 
                   {teacher.subject ? (
                     <div className="mt-2.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/80 px-3 py-0.5 font-semibold text-xs text-blue-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-kd-border bg-kd-surface-alt px-2.5 py-1 text-xs font-semibold text-kd-primary-hover">
                         <GraduationCap className="h-3.5 w-3.5" />
                         <span>{teacher.subject}</span>
                       </span>
@@ -561,13 +560,13 @@ export function TeacherLandingPage({
                   ) : null}
 
                   {teacher.description ? (
-                    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">{teacher.description}</p>
+                    <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-kd-text-muted sm:text-base">{teacher.description}</p>
                   ) : null}
 
-                  <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold text-xs text-slate-700">
+                  <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-kd-text-muted">
                     {stats.studentsCount > 0 ? (
                       <div className="flex items-center gap-1.5">
-                        <Users className="h-4 w-4 text-blue-600" />
+                        <Users className="h-4 w-4 text-kd-primary-hover" />
                         <span>
                           {stats.studentsCount.toLocaleString()} {t("teacherStorefront.students", "Students")}
                         </span>
@@ -575,21 +574,21 @@ export function TeacherLandingPage({
                     ) : null}
 
                     <div className="flex items-center gap-1.5">
-                      <GraduationCap className="h-4 w-4 text-blue-600" />
+                      <GraduationCap className="h-4 w-4 text-kd-primary-hover" />
                       <span>
                         {stats.coursesCount} {stats.coursesCount === 1 ? "Course" : "Courses"}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <BookOpen className="h-4 w-4 text-blue-600" />
+                      <BookOpen className="h-4 w-4 text-kd-primary-hover" />
                       <span>
                         {stats.classesCount} {stats.classesCount === 1 ? "Class" : t("teacherStorefront.classes", "Classes")}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <Layers className="h-4 w-4 text-blue-600" />
+                      <Layers className="h-4 w-4 text-kd-primary-hover" />
                       <span>
                         {stats.quizzesCount} {stats.quizzesCount === 1 ? "Quiz" : t("teacherStorefront.quizzes", "Quizzes")}
                       </span>
@@ -598,10 +597,10 @@ export function TeacherLandingPage({
                 </div>
               </div>
 
-              <div className="flex shrink-0 flex-row gap-3 pt-2 sm:flex-col lg:flex-row lg:pt-0">
+              <div className="flex flex-wrap gap-3 xl:shrink-0">
                 <Button
                   onClick={() => handleOpenEnrollModal()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 font-semibold text-sm text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow"
+                  className={cn(primaryButtonClass, "gap-2 px-5")}
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>{t("teacherStorefront.requestEnrollment", "Request Enrollment")}</span>
@@ -610,9 +609,9 @@ export function TeacherLandingPage({
                 <Button
                   variant="outline"
                   onClick={scrollToContact}
-                  className="inline-flex items-center gap-2 rounded-xl border-blue-200 bg-white px-5 py-2.5 font-semibold text-sm text-slate-700 shadow-sm transition-all hover:bg-slate-50"
+                  className={cn(outlineButtonClass, "gap-2 px-5")}
                 >
-                  <Mail className="h-4 w-4 text-blue-600" />
+                  <Mail className="h-4 w-4 text-kd-primary-hover" />
                   <span>{t("teacherStorefront.contactTeacher", "Contact Teacher")}</span>
                 </Button>
               </div>
@@ -622,87 +621,28 @@ export function TeacherLandingPage({
           {/* ======================================================== */}
           {/* TAB NAVIGATION                                           */}
           {/* ======================================================== */}
-          <nav className="mt-8 flex items-center border-b border-slate-200/90 font-medium text-sm">
-            <div className="scrollbar-none flex gap-2 overflow-x-auto pb-px sm:gap-6">
-              <button
-                onClick={() => setActiveTab("overview")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "overview"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <span>{t("teacherStorefront.tabs.overview", "Overview")}</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("courses")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "courses"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <GraduationCap className="h-4 w-4" />
-                <span>Courses</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{courses.length}</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("classes")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "classes"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>{t("teacherStorefront.tabs.classes", "Classes")}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{allClasses.length}</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("timetable")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "timetable"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <CalendarDays className="h-4 w-4" />
-                <span>{t("teacherStorefront.tabs.timetable", "Timetable")}</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("quizzes")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "quizzes"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <Layers className="h-4 w-4" />
-                <span>{t("teacherStorefront.tabs.quizzes", "Quizzes")}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{quizzes.length}</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("about")}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 font-semibold transition-colors sm:px-4",
-                  activeTab === "about"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-slate-600 hover:text-slate-900",
-                )}
-              >
-                <HelpCircle className="h-4 w-4" />
-                <span>{t("teacherStorefront.tabs.about", "About")}</span>
-              </button>
+          <nav className="mt-5 flex items-center rounded-xl border border-kd-border bg-kd-surface p-1 text-sm sm:mt-6" aria-label="Teacher profile">
+            <div className="scrollbar-none flex min-w-0 gap-1 overflow-x-auto">
+              {tabs.map(({ id, label, icon: Icon, count }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  aria-pressed={activeTab === id}
+                  className={cn(
+                    "flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40 focus-visible:ring-inset sm:px-4",
+                    activeTab === id
+                      ? "bg-kd-surface-alt text-kd-primary-hover"
+                      : "text-kd-text-muted hover:bg-kd-surface-alt hover:text-kd-text",
+                  )}
+                >
+                  {Icon ? <Icon className="size-4" aria-hidden /> : null}
+                  <span>{label}</span>
+                  {count !== undefined ? (
+                    <span className="rounded-full border border-kd-border px-2 py-0.5 text-xs">{count}</span>
+                  ) : null}
+                </button>
+              ))}
             </div>
           </nav>
 
@@ -710,19 +650,20 @@ export function TeacherLandingPage({
           {/* TAB 1: OVERVIEW                                          */}
           {/* ======================================================== */}
           {activeTab === "overview" && (
-            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="flex flex-col gap-6 lg:col-span-7">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-12">
+              <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
                 {/* COURSES CARD */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
                   <div className="flex items-center justify-between pb-4">
                     <div className="flex items-center gap-2">
-                      <GraduationCap className="h-5 w-5 text-blue-600" />
-                      <h2 className="font-bold text-base text-slate-900 sm:text-lg">Courses</h2>
+                      <GraduationCap className="h-5 w-5 text-kd-primary-hover" />
+                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">Courses</h2>
                     </div>
                     {courses.length > 0 ? (
                       <button
+                        type="button"
                         onClick={() => setActiveTab("courses")}
-                        className="inline-flex items-center gap-1 font-semibold text-xs text-blue-600 hover:text-blue-700 hover:underline sm:text-sm"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
                         <span>View All Courses</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -731,7 +672,7 @@ export function TeacherLandingPage({
                   </div>
 
                   {courses.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                    <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
                       No published courses yet.
                     </p>
                   ) : (
@@ -739,60 +680,44 @@ export function TeacherLandingPage({
                       {courses.slice(0, 3).map((course) => (
                         <div
                           key={course.id}
-                          className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition-all hover:border-blue-200 hover:bg-blue-50/20 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-kd-border p-3.5 transition-all hover:border-kd-primary/40 hover:bg-kd-surface-alt sm:flex-row sm:items-center"
                         >
                           <div className="flex items-start gap-3.5">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary-hover shadow-sm">
                               <GraduationCap className="h-6 w-6" />
                             </div>
                             <div className="flex flex-col">
-                              <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                              <h3 className="font-heading text-sm font-bold leading-tight text-kd-text">
                                 {localize(course.title, locale)}
                               </h3>
                               {course.description ? (
-                                <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+                                <p className="mt-1 line-clamp-1 text-xs text-kd-text-muted">
                                   {localize(course.description, locale)}
                                 </p>
                               ) : null}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-kd-text-muted">
                                 <span>{course.modulesCount} Modules</span>
                                 <span>•</span>
-                                <span>{course.classesCount} Classes</span>
-                                <span>•</span>
-                                <span>{course.quizzesCount} Quizzes</span>
+                                <span>
+                                  {course.classesCount} {course.classesCount === 1 ? "Class" : "Classes"}
+                                </span>
                               </div>
                             </div>
                           </div>
 
                           <div className="shrink-0 self-end sm:self-center">
-                            {course.quizzesCount > 0 ? (
-                              <Link href={`/quiz/course/${course.id}`}>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="rounded-lg border-blue-200 font-semibold text-xs text-blue-700 hover:bg-blue-50"
-                                >
-                                  Explore Quizzes
-                                </Button>
-                              </Link>
-                            ) : course.linkedClassId ? (
-                              <Link href={`/classes/${course.linkedClassId}`}>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="rounded-lg border-blue-200 font-semibold text-xs text-blue-700 hover:bg-blue-50"
-                                >
-                                  View Class
-                                </Button>
-                              </Link>
+                            {course.linkedClassId ? (
+                              <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
+                                <Link href={`/classes/${course.linkedClassId}`}>View Details</Link>
+                              </Button>
                             ) : (
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => setActiveTab("courses")}
-                                className="rounded-lg border-blue-200 font-semibold text-xs text-blue-700 hover:bg-blue-50"
+                                className={cn(outlineButtonClass, "h-9 px-3 text-xs")}
                               >
-                                Details
+                                View Details
                               </Button>
                             )}
                           </div>
@@ -803,18 +728,19 @@ export function TeacherLandingPage({
                 </div>
 
                 {/* CLASSES CARD */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
                   <div className="flex items-center justify-between pb-4">
                     <div className="flex items-center gap-2">
-                      <CalendarDays className="h-5 w-5 text-blue-600" />
-                      <h2 className="font-bold text-base text-slate-900 sm:text-lg">
+                      <CalendarDays className="h-5 w-5 text-kd-primary-hover" />
+                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
                         {t("teacherStorefront.upcomingClasses", "Classes")}
                       </h2>
                     </div>
                     {allClasses.length > 0 ? (
                       <button
+                        type="button"
                         onClick={() => setActiveTab("classes")}
-                        className="inline-flex items-center gap-1 font-semibold text-xs text-blue-600 hover:text-blue-700 hover:underline sm:text-sm"
+                        className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
                         <span>{t("teacherStorefront.viewAllClasses", "View All Classes")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -823,7 +749,7 @@ export function TeacherLandingPage({
                   </div>
 
                   {allClasses.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                    <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
                       {t("teacherStorefront.emptyClasses", "No classes currently scheduled for enrollment.")}
                     </p>
                   ) : (
@@ -831,57 +757,51 @@ export function TeacherLandingPage({
                       {allClasses.slice(0, 3).map((cls) => (
                         <div
                           key={cls.id}
-                          className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition-all hover:border-blue-200 hover:bg-blue-50/20 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-kd-border p-3.5 transition-all hover:border-kd-primary/40 hover:bg-kd-surface-alt sm:flex-row sm:items-center"
                         >
                           <div className="flex items-center gap-3.5">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary-hover shadow-sm">
                               <BookOpen className="h-5 w-5" />
                             </div>
                             <div className="flex flex-col">
-                              <h3 className="font-bold text-sm text-slate-900 leading-tight">{cls.title}</h3>
+                              <h3 className="font-heading text-sm font-bold leading-tight text-kd-text">{cls.title}</h3>
                               <div className="mt-1 flex flex-wrap items-center gap-2">
                                 {cls.grade || cls.subject ? (
-                                  <span className="font-medium text-xs text-slate-500">
+                                  <span className="font-medium text-xs text-kd-text-muted">
                                     {[cls.grade, cls.subject].filter(Boolean).join(" • ")}
                                   </span>
                                 ) : null}
                                 {cls.courseTitle ? (
-                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-[11px] text-slate-600">
+                                  <span className="rounded-full bg-kd-surface-alt px-2 py-0.5 font-medium text-[11px] text-kd-text-muted">
                                     {localize(cls.courseTitle, locale)}
                                   </span>
                                 ) : null}
                                 {cls.isLive !== false ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-semibold text-[11px] text-rose-600">
-                                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-kd-live/20 bg-kd-live/10 px-2 py-0.5 font-semibold text-[11px] text-kd-live">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-kd-live" />
                                     <span>{t("teacherStorefront.liveClass", "Live Class")}</span>
                                   </span>
                                 ) : null}
                               </div>
                               {cls.scheduleTime ? (
-                                <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                                  <Clock3 className="h-3.5 w-3.5 text-slate-400" />
+                                <div className="mt-1 flex items-center gap-1.5 text-xs text-kd-text-muted">
+                                  <Clock3 className="h-3.5 w-3.5 text-kd-text-muted" />
                                   <span>{cls.scheduleTime}</span>
                                 </div>
                               ) : null}
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                          <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:shrink-0 sm:self-center">
                             {cls.isClassroomBatch ? (
-                              <Link href={`/classes/${cls.id}`}>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="rounded-lg border-slate-200 text-xs font-semibold text-slate-700"
-                                >
-                                  View
-                                </Button>
-                              </Link>
+                              <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
+                                <Link href={`/classes/${cls.id}`}>View</Link>
+                              </Button>
                             ) : null}
                             <Button
                               size="sm"
                               onClick={() => handleOpenEnrollModal(cls)}
-                              className="rounded-lg bg-blue-600 px-4 py-1.5 font-semibold text-xs text-white shadow-sm hover:bg-blue-700"
+                              className={cn(primaryButtonClass, "h-9 px-3 text-xs")}
                             >
                               {t("teacherStorefront.requestEnrollment", "Request Enrollment")}
                             </Button>
@@ -893,18 +813,19 @@ export function TeacherLandingPage({
                 </div>
 
                 {/* QUIZZES CARD */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
                   <div className="flex items-center justify-between pb-4">
                     <div className="flex items-center gap-2">
-                      <Layers className="h-5 w-5 text-blue-600" />
-                      <h2 className="font-bold text-base text-slate-900 sm:text-lg">
+                      <Layers className="h-5 w-5 text-kd-primary-hover" />
+                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
                         {t("teacherStorefront.publishedQuizzes", "Published Quizzes")}
                       </h2>
                     </div>
                     {quizzes.length > 0 ? (
                       <button
+                        type="button"
                         onClick={() => setActiveTab("quizzes")}
-                        className="inline-flex items-center gap-1 font-semibold text-xs text-blue-600 hover:text-blue-700 hover:underline sm:text-sm"
+                        className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline sm:text-sm"
                       >
                         <span>{t("teacherStorefront.viewAllQuizzes", "View All Quizzes")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -913,7 +834,7 @@ export function TeacherLandingPage({
                   </div>
 
                   {quizzes.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                    <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
                       No published quizzes yet.
                     </p>
                   ) : (
@@ -921,18 +842,18 @@ export function TeacherLandingPage({
                       {quizzes.slice(0, 3).map((quiz) => (
                         <div
                           key={quiz.id}
-                          className="flex flex-col justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition-all hover:border-blue-200 hover:bg-blue-50/20 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 rounded-xl border border-kd-border p-3.5 transition-all hover:border-kd-primary/40 hover:bg-kd-surface-alt sm:flex-row sm:items-center"
                         >
                           <div className="flex items-center gap-3.5">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-purple-50 text-purple-600 shadow-sm">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-kd-border bg-kd-surface-alt text-kd-primary-hover shadow-sm">
                               <FileCheck className="h-5 w-5" />
                             </div>
 
                             <div className="flex flex-col">
-                              <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                              <h3 className="font-heading text-sm font-bold leading-tight text-kd-text">
                                 {localize(quiz.title, locale)}
                               </h3>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-kd-text-muted">
                                 {quiz.courseTitle ? (
                                   <span className="font-medium">{localize(quiz.courseTitle, locale)}</span>
                                 ) : null}
@@ -940,7 +861,7 @@ export function TeacherLandingPage({
                                   <>
                                     {quiz.courseTitle ? <span>•</span> : null}
                                     <span className="inline-flex items-center gap-1">
-                                      <HelpCircle className="h-3.5 w-3.5 text-slate-400" />
+                                      <HelpCircle className="h-3.5 w-3.5 text-kd-text-muted" />
                                       <span>
                                         {quiz.questionsCount} {t("teacherStorefront.questions", "Questions")}
                                       </span>
@@ -952,15 +873,11 @@ export function TeacherLandingPage({
                           </div>
 
                           <div className="shrink-0 self-end sm:self-center">
-                            <Link href={`/quiz/${quiz.id}`}>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="rounded-lg border-blue-200 font-semibold text-xs text-blue-700 hover:bg-blue-50 hover:text-blue-800"
-                              >
+                            <Button asChild variant="outline" className={cn(outlineButtonClass, "h-9 px-3 text-xs")}>
+                              <Link href={`/quiz/${quiz.id}`}>
                                 {t("teacherStorefront.startQuiz", "Start Quiz")}
-                              </Button>
-                            </Link>
+                              </Link>
+                            </Button>
                           </div>
                         </div>
                       ))}
@@ -970,20 +887,21 @@ export function TeacherLandingPage({
               </div>
 
               {/* RIGHT COLUMN */}
-              <div className="flex flex-col gap-6 lg:col-span-5">
+              <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
                 {/* TIMETABLE CARD */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
                   <div className="flex items-center justify-between pb-4">
                     <div className="flex items-center gap-2">
-                      <CalendarCheck className="h-5 w-5 text-blue-600" />
-                      <h2 className="font-bold text-base text-slate-900 sm:text-lg">
+                      <CalendarCheck className="h-5 w-5 text-kd-primary-hover" />
+                      <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
                         {t("teacherStorefront.classTimetable", "Class Timetable")}
                       </h2>
                     </div>
                     {timetableItems.length > 0 ? (
                       <button
+                        type="button"
                         onClick={() => setActiveTab("timetable")}
-                        className="inline-flex items-center gap-1 font-semibold text-xs text-blue-600 hover:text-blue-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-right text-xs font-semibold text-kd-primary-hover hover:underline"
                       >
                         <span>{t("teacherStorefront.viewFullTimetable", "View Full Timetable")}</span>
                         <ArrowRight className="h-3 w-3" />
@@ -992,21 +910,21 @@ export function TeacherLandingPage({
                   </div>
 
                   {timetableItems.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                    <p className="rounded-xl border border-dashed border-kd-border px-4 py-6 text-center text-sm text-kd-text-muted">
                       No class schedule posted yet.
                     </p>
                   ) : (
-                    <div className="flex flex-col divide-y divide-slate-100">
+                    <div className="flex flex-col divide-y divide-kd-border">
                       {timetableItems.slice(0, 5).map((item) => (
                         <div key={item.id} className="flex items-center justify-between gap-2 py-2.5 text-xs sm:text-sm">
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className="inline-block min-w-[42px] shrink-0 rounded-md bg-blue-50 px-2 py-1 text-center font-bold text-xs text-blue-700">
+                            <span className="inline-block min-w-[42px] shrink-0 rounded-md bg-kd-surface-alt px-2 py-1 text-center font-bold text-xs text-kd-primary-hover">
                               {item.weekday}
                             </span>
-                            <span className="truncate font-semibold text-slate-800">{item.classTitle}</span>
+                            <span className="truncate font-semibold text-kd-text">{item.classTitle}</span>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1 font-medium text-xs text-slate-500">
-                            <Clock3 className="h-3.5 w-3.5 text-slate-400" />
+                          <div className="flex shrink-0 items-center gap-1 font-medium text-xs text-kd-text-muted">
+                            <Clock3 className="h-3.5 w-3.5 text-kd-text-muted" />
                             <span>{item.timeRange}</span>
                           </div>
                         </div>
@@ -1016,14 +934,14 @@ export function TeacherLandingPage({
                 </div>
 
                 {/* CONTACT THE TEACHER */}
-                <div id="contact-section" className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                <div id="contact-section" className="scroll-mt-20 rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
                   <div className="flex items-center gap-2 pb-2">
-                    <Mail className="h-5 w-5 text-blue-600" />
-                    <h2 className="font-bold text-base text-slate-900 sm:text-lg">
+                    <Mail className="h-5 w-5 text-kd-primary-hover" />
+                    <h2 className="font-heading text-base font-bold text-kd-text sm:text-lg">
                       {t("teacherStorefront.contactTitle", "Contact the Teacher")}
                     </h2>
                   </div>
-                  <p className="mb-4 text-xs leading-relaxed text-slate-500">
+                  <p className="mb-4 text-xs leading-relaxed text-kd-text-muted">
                     {teacher.contactText ||
                       t(
                         "teacherStorefront.contactSubtitle",
@@ -1032,16 +950,16 @@ export function TeacherLandingPage({
                   </p>
 
                   {(teacher.contactPhone || teacher.contactWhatsappUrl || teacher.contactAddress) ? (
-                    <div className="mb-4 flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs text-slate-700">
+                    <div className="mb-4 flex flex-col gap-2 rounded-xl border border-kd-border bg-kd-surface-alt p-3 text-xs text-kd-text">
                       {teacher.contactPhone ? (
-                        <a href={`tel:${teacher.contactPhone}`} className="flex items-center gap-2 font-medium hover:text-blue-600">
-                          <Phone className="h-3.5 w-3.5 text-blue-600" />
+                        <a href={`tel:${teacher.contactPhone}`} className="flex items-center gap-2 font-medium hover:text-kd-primary-hover">
+                          <Phone className="h-3.5 w-3.5 text-kd-primary-hover" />
                           <span>{teacher.contactPhone}</span>
                         </a>
                       ) : null}
                       {teacher.contactAddress ? (
                         <div className="flex items-start gap-2">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-kd-primary-hover" />
                           <span>{teacher.contactAddress}</span>
                         </div>
                       ) : null}
@@ -1050,7 +968,7 @@ export function TeacherLandingPage({
                           href={teacher.contactWhatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-kd-success/10 px-2.5 py-1 font-semibold text-kd-success hover:bg-kd-success/20"
                         >
                           <MessageSquare className="h-3.5 w-3.5" />
                           <span>WhatsApp</span>
@@ -1062,48 +980,51 @@ export function TeacherLandingPage({
                   <form onSubmit={handleContactSubmit} className="flex flex-col gap-3">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="relative">
-                        <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                        <User className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-kd-text-muted" aria-hidden />
                         <Input
                           required
                           value={contactForm.name}
                           onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                           placeholder={t("teacherStorefront.yourName", "Your name")}
-                          className="rounded-xl border-slate-200 pl-9 text-xs sm:text-sm"
+                          aria-label={t("teacherStorefront.yourName", "Your name")}
+                          className={cn(formControlClass, "h-10 pl-9")}
                         />
                       </div>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                        <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-kd-text-muted" aria-hidden />
                         <Input
                           required
                           value={contactForm.contact}
                           onChange={(e) => setContactForm({ ...contactForm, contact: e.target.value })}
                           placeholder={t("teacherStorefront.yourEmail", "Your email or mobile")}
-                          className="rounded-xl border-slate-200 pl-9 text-xs sm:text-sm"
+                          aria-label={t("teacherStorefront.yourEmail", "Your email or mobile")}
+                          className={cn(formControlClass, "h-10 pl-9")}
                         />
                       </div>
                     </div>
 
                     <div className="relative">
-                      <MessageSquare className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                      <MessageSquare className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-kd-text-muted" aria-hidden />
                       <Textarea
                         required
                         rows={3}
                         value={contactForm.message}
                         onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                         placeholder={t("teacherStorefront.yourMessage", "Type your message...")}
-                        className="resize-none rounded-xl border-slate-200 pl-9 text-xs sm:text-sm"
+                        aria-label={t("teacherStorefront.yourMessage", "Type your message...")}
+                        className={cn(formControlClass, "resize-none pl-9")}
                       />
                     </div>
 
                     {contactStatus === "success" && (
-                      <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2.5 font-medium text-xs text-emerald-700">
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <div role="status" className="flex items-center gap-2 rounded-lg bg-kd-success/10 p-2.5 text-sm font-medium text-kd-success">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-kd-success" />
                         <span>{contactMessage}</span>
                       </div>
                     )}
 
                     {contactStatus === "error" && (
-                      <div className="flex items-center gap-2 rounded-lg bg-rose-50 p-2.5 font-medium text-xs text-rose-700">
+                      <div role="alert" className="flex items-center gap-2 rounded-lg bg-kd-live/10 p-2.5 text-sm font-medium text-kd-live">
                         <span>{contactMessage}</span>
                       </div>
                     )}
@@ -1111,7 +1032,7 @@ export function TeacherLandingPage({
                     <Button
                       type="submit"
                       disabled={contactSubmitting}
-                      className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 font-semibold text-sm text-white shadow-sm transition-all hover:bg-blue-700"
+                      className={cn(primaryButtonClass, "mt-1 w-full gap-2")}
                     >
                       {contactSubmitting ? (
                         <>
@@ -1137,54 +1058,54 @@ export function TeacherLandingPage({
           {activeTab === "courses" && (
             <div className="mt-6 flex flex-col gap-6">
               <div>
-                <h2 className="font-bold text-xl text-slate-900">Courses</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">Courses</h2>
+                <p className="mt-1 text-sm text-kd-text-muted">
                   Published courses and modules created by {teacher.displayName}.
                 </p>
               </div>
 
               {courses.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
                   No published courses yet.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
                   {courses.map((course) => (
                     <div
                       key={course.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-blue-300 hover:shadow-md"
+                      className="flex flex-col justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition-colors hover:border-kd-primary/50"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-xs text-blue-700">
+                          <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 font-semibold text-xs text-kd-primary-hover">
                             {course.modulesCount} {course.modulesCount === 1 ? "Module" : "Modules"}
                           </span>
-                          <span className="font-medium text-xs text-slate-500">
-                            {course.quizzesCount} Quizzes • {course.classesCount} Classes
+                          <span className="font-medium text-xs text-kd-text-muted">
+                            {course.classesCount} {course.classesCount === 1 ? "Class" : "Classes"}
                           </span>
                         </div>
 
-                        <h3 className="mt-3 font-bold text-base text-slate-900 leading-snug">
+                        <h3 className="mt-3 font-heading text-lg font-bold leading-snug text-kd-text">
                           {localize(course.title, locale)}
                         </h3>
                         {course.description ? (
-                          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-kd-text-muted">
                             {localize(course.description, locale)}
                           </p>
                         ) : null}
 
                         {course.modules && course.modules.length > 0 ? (
-                          <div className="mt-4 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
+                          <div className="mt-4 flex flex-wrap gap-1.5 border-t border-kd-border pt-3">
                             {course.modules.slice(0, 4).map((m) => (
                               <span
                                 key={m.id}
-                                className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-[11px] text-slate-700"
+                                className="rounded-md bg-kd-surface-alt px-2 py-0.5 font-medium text-[11px] text-kd-text"
                               >
                                 {localize(m.title, locale)}
                               </span>
                             ))}
                             {course.modules.length > 4 ? (
-                              <span className="px-1 text-[11px] text-slate-500">
+                              <span className="px-1 text-[11px] text-kd-text-muted">
                                 +{course.modules.length - 4} more
                               </span>
                             ) : null}
@@ -1192,28 +1113,20 @@ export function TeacherLandingPage({
                         ) : null}
                       </div>
 
-                      <div className="mt-5 flex gap-2 pt-2">
-                        {course.quizzesCount > 0 ? (
-                          <Link href={`/quiz/course/${course.id}`} className="flex-1">
-                            <Button className="w-full rounded-xl bg-blue-600 py-2 font-semibold text-xs text-white hover:bg-blue-700">
-                              Browse Quizzes
-                            </Button>
-                          </Link>
-                        ) : null}
+                      <div className="mt-4 flex flex-wrap gap-2 pt-2">
                         {course.linkedClassId ? (
-                          <Link href={`/classes/${course.linkedClassId}`} className="flex-1">
-                            <Button
-                              variant={course.quizzesCount > 0 ? "outline" : "default"}
-                              className={cn(
-                                "w-full rounded-xl py-2 font-semibold text-xs",
-                                course.quizzesCount > 0
-                                  ? "border-blue-200 text-blue-700 hover:bg-blue-50"
-                                  : "bg-blue-600 text-white hover:bg-blue-700",
-                              )}
-                            >
-                              View Class
-                            </Button>
-                          </Link>
+                          <Button asChild className={cn(primaryButtonClass, "flex-1 px-3")}>
+                            <Link href={`/classes/${course.linkedClassId}`}>View Details</Link>
+                          </Button>
+                        ) : null}
+                        {course.quizzesCount > 0 ? (
+                          <Button
+                            asChild
+                            variant={course.linkedClassId ? "outline" : "default"}
+                            className={cn(course.linkedClassId ? outlineButtonClass : primaryButtonClass, "flex-1 px-3")}
+                          >
+                            <Link href={`/quiz/course/${course.id}`}>Browse Quizzes</Link>
+                          </Button>
                         ) : null}
                       </div>
                     </div>
@@ -1228,19 +1141,19 @@ export function TeacherLandingPage({
           {/* ======================================================== */}
           {activeTab === "classes" && (
             <div className="mt-6 flex flex-col gap-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-bold text-xl text-slate-900">
+                  <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
                     {t("teacherStorefront.tabs.classes", "Classes")}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-1 text-sm text-kd-text-muted">
                     Active batches and classes led by {teacher.displayName}.
                   </p>
                 </div>
                 {allClasses.length > 0 ? (
                   <Button
                     onClick={() => handleOpenEnrollModal()}
-                    className="rounded-xl bg-blue-600 font-semibold text-xs text-white"
+                    className={primaryButtonClass}
                   >
                     <UserPlus className="mr-1.5 h-3.5 w-3.5" />
                     Request Enrollment
@@ -1249,59 +1162,57 @@ export function TeacherLandingPage({
               </div>
 
               {allClasses.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
                   {t("teacherStorefront.emptyClasses", "No classes currently scheduled for enrollment.")}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
                   {allClasses.map((cls) => (
                     <div
                       key={cls.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-blue-300 hover:shadow-md"
+                      className="flex flex-col justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition-colors hover:border-kd-primary/50"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-xs text-blue-700">
+                          <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 font-semibold text-xs text-kd-primary-hover">
                             {[cls.grade, cls.subject].filter(Boolean).join(" • ") ||
                               (cls.courseTitle ? localize(cls.courseTitle, locale) : "Class")}
                           </span>
                           {cls.isLive !== false ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-semibold text-[11px] text-rose-600">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />
+                            <span className="inline-flex items-center gap-1 rounded-full border border-kd-live/20 bg-kd-live/10 px-2 py-0.5 font-semibold text-[11px] text-kd-live">
+                              <span className="h-1.5 w-1.5 rounded-full bg-kd-live" />
                               <span>Live</span>
                             </span>
                           ) : null}
                         </div>
 
-                        <h3 className="mt-3 font-bold text-base text-slate-900 leading-snug">{cls.title}</h3>
+                        <h3 className="mt-3 font-heading text-lg font-bold leading-snug text-kd-text">{cls.title}</h3>
                         {cls.description ? (
-                          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">{cls.description}</p>
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-kd-text-muted">{cls.description}</p>
                         ) : null}
 
-                        <div className="mt-4 flex flex-col gap-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                        <div className="mt-4 flex flex-col gap-1.5 border-t border-kd-border pt-3 text-xs text-kd-text-muted">
                           {cls.scheduleTime ? (
                             <div className="flex items-center gap-1.5">
-                              <Clock3 className="h-3.5 w-3.5 text-slate-400" />
+                              <Clock3 className="h-3.5 w-3.5 text-kd-text-muted" />
                               <span>{cls.scheduleTime}</span>
                             </div>
                           ) : null}
                           {cls.feeLabel ? (
-                            <div className="mt-1 font-bold text-slate-900">{cls.feeLabel}</div>
+                            <div className="mt-1 text-sm font-bold text-kd-success">{cls.feeLabel}</div>
                           ) : null}
                         </div>
                       </div>
 
-                      <div className="mt-5 flex gap-2 pt-2">
+                      <div className="mt-4 flex flex-wrap gap-2 pt-2">
                         {cls.isClassroomBatch ? (
-                          <Link href={`/classes/${cls.id}`} className="flex-1">
-                            <Button variant="outline" className="w-full rounded-xl py-2 font-semibold text-xs">
-                              Class Details
-                            </Button>
-                          </Link>
+                          <Button asChild variant="outline" className={cn(outlineButtonClass, "flex-1 px-3")}>
+                            <Link href={`/classes/${cls.id}`}>Class Details</Link>
+                          </Button>
                         ) : null}
                         <Button
                           onClick={() => handleOpenEnrollModal(cls)}
-                          className="flex-1 rounded-xl bg-blue-600 py-2 font-semibold text-xs text-white shadow-sm hover:bg-blue-700"
+                          className={cn(primaryButtonClass, "flex-1 px-3")}
                         >
                           {t("teacherStorefront.requestEnrollment", "Request Enrollment")}
                         </Button>
@@ -1319,19 +1230,19 @@ export function TeacherLandingPage({
           {activeTab === "timetable" && (
             <div className="mt-6 flex flex-col gap-6">
               <div>
-                <h2 className="font-bold text-xl text-slate-900">
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
                   {t("teacherStorefront.tabs.timetable", "Timetable")}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">Class schedule and upcoming sessions.</p>
+                <p className="mt-1 text-sm text-kd-text-muted">Class schedule and upcoming sessions.</p>
               </div>
 
               {timetableItems.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
                   No class schedule posted yet.
                 </div>
               ) : (
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6">
-                  <div className="flex flex-col divide-y divide-slate-100">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-5">
+                  <div className="flex flex-col divide-y divide-kd-border">
                     {timetableItems.map((item) => {
                       const matchedClass = item.classId ? allClasses.find((c) => c.id === item.classId) : undefined;
                       return (
@@ -1340,24 +1251,24 @@ export function TeacherLandingPage({
                           className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="inline-block min-w-[50px] rounded-lg bg-blue-50 py-1.5 text-center font-extrabold text-sm text-blue-700">
+                            <span className="inline-block min-w-[50px] rounded-lg bg-kd-surface-alt py-1.5 text-center font-extrabold text-sm text-kd-primary-hover">
                               {item.weekday}
                             </span>
                             <div>
-                              <h3 className="font-bold text-sm text-slate-900 sm:text-base">{item.classTitle}</h3>
-                              {item.subtitle ? <span className="text-xs text-slate-500">{item.subtitle}</span> : null}
+                              <h3 className="font-bold text-sm text-kd-text sm:text-base">{item.classTitle}</h3>
+                              {item.subtitle ? <span className="text-xs text-kd-text-muted">{item.subtitle}</span> : null}
                             </div>
                           </div>
 
                           <div className="flex items-center gap-4 self-end sm:self-center">
-                            <div className="flex items-center gap-1.5 font-semibold text-xs text-slate-600">
-                              <Clock3 className="h-4 w-4 text-blue-600" />
+                            <div className="flex items-center gap-1.5 font-semibold text-xs text-kd-text-muted">
+                              <Clock3 className="h-4 w-4 text-kd-primary-hover" />
                               <span>{item.timeRange}</span>
                             </div>
                             <Button
                               size="sm"
                               onClick={() => handleOpenEnrollModal(matchedClass)}
-                              className="rounded-lg bg-blue-600 font-semibold text-xs text-white"
+                              className={cn(primaryButtonClass, "h-9 px-3 text-xs")}
                             >
                               Enroll
                             </Button>
@@ -1377,36 +1288,36 @@ export function TeacherLandingPage({
           {activeTab === "quizzes" && (
             <div className="mt-6 flex flex-col gap-6">
               <div>
-                <h2 className="font-bold text-xl text-slate-900">
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">
                   {t("teacherStorefront.tabs.quizzes", "Quizzes")}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-1 text-sm text-kd-text-muted">
                   Practice tests and assessments created by {teacher.displayName}.
                 </p>
               </div>
 
               {quizzes.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-kd-border bg-kd-surface p-12 text-center text-sm text-kd-text-muted">
                   No published quizzes yet.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
                   {quizzes.map((quiz) => (
                     <div
                       key={quiz.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all hover:border-blue-300 hover:shadow-md"
+                      className="flex flex-col justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition-colors hover:border-kd-primary/50"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           {quiz.courseTitle ? (
-                            <span className="rounded-full bg-purple-50 px-2.5 py-0.5 font-semibold text-xs text-purple-700">
+                            <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 font-semibold text-xs text-kd-primary-hover">
                               {localize(quiz.courseTitle, locale)}
                             </span>
                           ) : (
                             <span />
                           )}
                           {quiz.durationMinutes > 0 ? (
-                            <div className="flex items-center gap-1 text-xs text-slate-400">
+                            <div className="flex items-center gap-1 text-xs text-kd-text-muted">
                               <Clock3 className="h-3.5 w-3.5" />
                               <span>
                                 {quiz.durationMinutes} {t("teacherStorefront.minutes", "min")}
@@ -1415,25 +1326,25 @@ export function TeacherLandingPage({
                           ) : null}
                         </div>
 
-                        <h3 className="mt-3 font-bold text-base text-slate-900 leading-snug">
+                        <h3 className="mt-3 font-heading text-lg font-bold leading-snug text-kd-text">
                           {localize(quiz.title, locale)}
                         </h3>
                         {quiz.description ? (
-                          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-kd-text-muted">
                             {localize(quiz.description, locale)}
                           </p>
                         ) : null}
                       </div>
 
-                      <div className="mt-5 border-t border-slate-100 pt-3">
-                        <div className="mb-3 flex items-center justify-between font-medium text-xs text-slate-500">
+                      <div className="mt-5 border-t border-kd-border pt-3">
+                        <div className="mb-3 flex items-center justify-between font-medium text-xs text-kd-text-muted">
                           <span>
                             {quiz.questionsCount} {t("teacherStorefront.questions", "Questions")}
                           </span>
                           <span
                             className={cn(
                               "font-semibold",
-                              quiz.requiresUnlock ? "text-amber-600" : "text-emerald-600",
+                              quiz.requiresUnlock ? "text-kd-primary-hover" : "text-kd-success",
                             )}
                           >
                             {quiz.requiresUnlock
@@ -1443,11 +1354,11 @@ export function TeacherLandingPage({
                               : "Free Practice"}
                           </span>
                         </div>
-                        <Link href={`/quiz/${quiz.id}`} className="block w-full">
-                          <Button className="w-full rounded-xl bg-blue-600 py-2 font-semibold text-xs text-white hover:bg-blue-700">
+                        <Button asChild className={cn(primaryButtonClass, "w-full")}>
+                          <Link href={`/quiz/${quiz.id}`}>
                             {t("teacherStorefront.startQuiz", "Start Quiz")}
-                          </Button>
-                        </Link>
+                          </Link>
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -1461,35 +1372,35 @@ export function TeacherLandingPage({
           {/* ======================================================== */}
           {activeTab === "about" && (
             <div className="mt-6 flex flex-col gap-6">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8">
-                <h2 className="font-bold text-xl text-slate-900">About {teacher.displayName}</h2>
-                <div className="mt-4 space-y-4 text-sm leading-relaxed text-slate-700">
+              <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-sm sm:p-8">
+                <h2 className="font-heading text-xl font-bold text-kd-text sm:text-2xl">About {teacher.displayName}</h2>
+                <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-kd-text">
                   {teacher.aboutText ? (
                     <p className="whitespace-pre-wrap">{teacher.aboutText}</p>
                   ) : teacher.description ? (
                     <p className="whitespace-pre-wrap">{teacher.description}</p>
                   ) : (
-                    <p className="text-slate-500">No detailed bio added yet.</p>
+                    <p className="text-kd-text-muted">No detailed bio added yet.</p>
                   )}
 
                   {teacher.contactText ? (
-                    <div className="border-t border-slate-100 pt-4">
-                      <h3 className="font-bold text-base text-slate-900">Contact Note</h3>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{teacher.contactText}</p>
+                    <div className="border-t border-kd-border pt-4">
+                      <h3 className="font-bold text-base text-kd-text">Contact Note</h3>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-kd-text-muted">{teacher.contactText}</p>
                     </div>
                   ) : null}
 
                   {(teacher.contactPhone || teacher.contactWhatsappUrl || teacher.contactAddress) ? (
-                    <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
+                    <div className="flex flex-wrap items-center gap-4 border-t border-kd-border pt-4">
                       {teacher.contactPhone ? (
-                        <div className="flex items-center gap-2 font-semibold text-xs text-slate-700">
-                          <Phone className="h-4 w-4 text-blue-600" />
+                        <div className="flex items-center gap-2 font-semibold text-xs text-kd-text">
+                          <Phone className="h-4 w-4 text-kd-primary-hover" />
                           <span>{teacher.contactPhone}</span>
                         </div>
                       ) : null}
                       {teacher.contactAddress ? (
-                        <div className="flex items-center gap-2 font-semibold text-xs text-slate-700">
-                          <MapPin className="h-4 w-4 text-blue-600" />
+                        <div className="flex items-center gap-2 font-semibold text-xs text-kd-text">
+                          <MapPin className="h-4 w-4 text-kd-primary-hover" />
                           <span>{teacher.contactAddress}</span>
                         </div>
                       ) : null}
@@ -1498,7 +1409,7 @@ export function TeacherLandingPage({
                           href={teacher.contactWhatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex items-center gap-2 rounded-lg bg-kd-success/10 px-3 py-1.5 font-semibold text-xs text-kd-success hover:bg-kd-success/20"
                         >
                           <MessageSquare className="h-4 w-4" />
                           <span>WhatsApp</span>
@@ -1515,148 +1426,161 @@ export function TeacherLandingPage({
         {/* ======================================================== */}
         {/* ENROLLMENT REQUEST MODAL                                 */}
         {/* ======================================================== */}
-        {enrollModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-            <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl duration-150 animate-in fade-in zoom-in-95">
-              <button
-                onClick={() => setEnrollModalOpen(false)}
-                className="absolute right-4 top-4 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
+        <Dialog open={enrollModalOpen} onOpenChange={setEnrollModalOpen}>
+          <DialogContent
+            showCloseButton={false}
+            className="block max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-kd-border bg-kd-surface p-5 text-kd-text shadow-xl ring-0 motion-reduce:animate-none sm:max-w-md sm:p-6"
+            onPointerDownOutside={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              enrollTriggerRef.current?.focus();
+            }}
+          >
+            <button
+              type="button"
+              aria-label={t("teacherStorefront.enrollmentModal.close", "Close")}
+              onClick={() => setEnrollModalOpen(false)}
+              className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-lg text-kd-text-muted hover:bg-kd-surface-alt hover:text-kd-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
+            >
+              <X className="h-5 w-5" />
+            </button>
 
-              <div className="flex items-center gap-2.5 pb-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <GraduationCap className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900">
-                    {t("teacherStorefront.enrollmentModal.title", "Request Class Enrollment")}
-                  </h3>
-                  <p className="text-xs text-slate-500">{teacher.displayName}</p>
-                </div>
+            <div className="flex items-center gap-2.5 pr-11">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary-hover">
+                <GraduationCap className="h-5 w-5" />
               </div>
-
-              {enrollSuccessMessage ? (
-                <div className="py-6 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                    <CheckCircle2 className="h-6 w-6" />
-                  </div>
-                  <h4 className="mt-3 font-bold text-base text-slate-900">
-                    {t("teacherStorefront.enrollmentModal.successTitle", "Enrollment Request Sent!")}
-                  </h4>
-                  <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-slate-600">
-                    {enrollSuccessMessage}
-                  </p>
-                  <Button
-                    onClick={() => setEnrollModalOpen(false)}
-                    className="mt-6 w-full rounded-xl bg-blue-600 py-2 font-semibold text-xs text-white"
-                  >
-                    {t("teacherStorefront.enrollmentModal.close", "Close")}
-                  </Button>
-                </div>
-              ) : (
-                <form onSubmit={handleEnrollSubmit} className="mt-4 flex flex-col gap-3.5">
-                  {allClasses.length > 0 ? (
-                    <div>
-                      <label className="mb-1 block font-semibold text-xs text-slate-700">
-                        {t("teacherStorefront.enrollmentModal.selectedClass", "Selected Class")}
-                      </label>
-                      <select
-                        value={selectedClassForEnroll?.id || ""}
-                        onChange={(e) => {
-                          const found = allClasses.find((c) => c.id === e.target.value);
-                          setSelectedClassForEnroll(found || null);
-                        }}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium text-xs text-slate-800 focus:border-blue-500 focus:outline-none sm:text-sm"
-                      >
-                        {allClasses.map((cls) => (
-                          <option key={cls.id} value={cls.id}>
-                            {cls.title} {cls.feeLabel ? `(${cls.feeLabel})` : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : null}
-
-                  <div>
-                    <label className="mb-1 block font-semibold text-xs text-slate-700">
-                      {t("teacherStorefront.enrollmentModal.studentName", "Student Full Name")} *
-                    </label>
-                    <Input
-                      required
-                      value={enrollForm.studentName}
-                      onChange={(e) => setEnrollForm({ ...enrollForm, studentName: e.target.value })}
-                      placeholder="e.g. Kasun Perera"
-                      className="rounded-xl border-slate-200 text-xs sm:text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-semibold text-xs text-slate-700">
-                      {t("teacherStorefront.enrollmentModal.mobileNumber", "Mobile Number (07XXXXXXXX)")} *
-                    </label>
-                    <Input
-                      required
-                      type="tel"
-                      value={enrollForm.mobileNumber}
-                      onChange={(e) => setEnrollForm({ ...enrollForm, mobileNumber: e.target.value })}
-                      placeholder="0771234567"
-                      className="rounded-xl border-slate-200 text-xs sm:text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-semibold text-xs text-slate-700">
-                      {t("teacherStorefront.enrollmentModal.email", "Email Address (Optional)")}
-                    </label>
-                    <Input
-                      type="email"
-                      value={enrollForm.email}
-                      onChange={(e) => setEnrollForm({ ...enrollForm, email: e.target.value })}
-                      placeholder="kasun@example.com"
-                      className="rounded-xl border-slate-200 text-xs sm:text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-semibold text-xs text-slate-700">
-                      {t("teacherStorefront.enrollmentModal.note", "Message or Note (Optional)")}
-                    </label>
-                    <Textarea
-                      rows={2}
-                      value={enrollForm.note}
-                      onChange={(e) => setEnrollForm({ ...enrollForm, note: e.target.value })}
-                      placeholder="Any specific questions about batch schedule or materials..."
-                      className="resize-none rounded-xl border-slate-200 text-xs sm:text-sm"
-                    />
-                  </div>
-
-                  {enrollErrorMessage && (
-                    <div className="rounded-lg bg-rose-50 p-2 font-medium text-xs text-rose-700">
-                      {enrollErrorMessage}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    disabled={enrollSubmitting}
-                    className="mt-2 w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-blue-700"
-                  >
-                    {enrollSubmitting ? (
-                      <>
-                        <Spinner className="mr-2 h-4 w-4" />
-                        <span>{t("teacherStorefront.enrollmentModal.submitting", "Submitting...")}</span>
-                      </>
-                    ) : (
-                      <span>{t("teacherStorefront.enrollmentModal.submit", "Submit Request")}</span>
-                    )}
-                  </Button>
-                </form>
-              )}
+              <div>
+                <DialogTitle className="font-heading text-base font-bold text-kd-text">
+                  {t("teacherStorefront.enrollmentModal.title", "Request Class Enrollment")}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-kd-text-muted">{teacher.displayName}</DialogDescription>
+              </div>
             </div>
-          </div>
-        )}
+
+            {enrollSuccessMessage ? (
+              <div className="py-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-kd-success/20 text-kd-success">
+                  <CheckCircle2 className="h-6 w-6" />
+                </div>
+                <h4 className="mt-3 font-bold text-base text-kd-text">
+                  {t("teacherStorefront.enrollmentModal.successTitle", "Enrollment Request Sent!")}
+                </h4>
+                <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-kd-text-muted">
+                  {enrollSuccessMessage}
+                </p>
+                <Button
+                  onClick={() => setEnrollModalOpen(false)}
+                  className={cn(primaryButtonClass, "mt-6 w-full")}
+                >
+                  {t("teacherStorefront.enrollmentModal.close", "Close")}
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleEnrollSubmit} className="mt-4 flex flex-col gap-3.5">
+                {allClasses.length > 0 ? (
+                  <div>
+                    <label htmlFor="teacher-enrollment-class" className="mb-1 block text-sm font-semibold text-kd-text">
+                      {t("teacherStorefront.enrollmentModal.selectedClass", "Selected Class")}
+                    </label>
+                    <select
+                      id="teacher-enrollment-class"
+                      value={selectedClassForEnroll?.id || ""}
+                      onChange={(e) => {
+                        const found = allClasses.find((c) => c.id === e.target.value);
+                        setSelectedClassForEnroll(found || null);
+                      }}
+                      className={cn(formControlClass, "h-10 w-full rounded-lg border px-3 text-base focus-visible:outline-hidden focus-visible:ring-2 md:text-sm")}
+                    >
+                      {allClasses.map((cls) => (
+                        <option key={cls.id} value={cls.id}>
+                          {cls.title} {cls.feeLabel ? `(${cls.feeLabel})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+
+                <div>
+                  <label htmlFor="teacher-enrollment-name" className="mb-1 block text-sm font-semibold text-kd-text">
+                    {t("teacherStorefront.enrollmentModal.studentName", "Student Full Name")} *
+                  </label>
+                  <Input
+                    id="teacher-enrollment-name"
+                    required
+                    value={enrollForm.studentName}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, studentName: e.target.value })}
+                    placeholder="e.g. Kasun Perera"
+                    className={cn(formControlClass, "h-10")}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="teacher-enrollment-mobile" className="mb-1 block text-sm font-semibold text-kd-text">
+                    {t("teacherStorefront.enrollmentModal.mobileNumber", "Mobile Number (07XXXXXXXX)")} *
+                  </label>
+                  <Input
+                    id="teacher-enrollment-mobile"
+                    required
+                    type="tel"
+                    value={enrollForm.mobileNumber}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, mobileNumber: e.target.value })}
+                    placeholder="0771234567"
+                    className={cn(formControlClass, "h-10")}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="teacher-enrollment-email" className="mb-1 block text-sm font-semibold text-kd-text">
+                    {t("teacherStorefront.enrollmentModal.email", "Email Address (Optional)")}
+                  </label>
+                  <Input
+                    id="teacher-enrollment-email"
+                    type="email"
+                    value={enrollForm.email}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, email: e.target.value })}
+                    placeholder="kasun@example.com"
+                    className={cn(formControlClass, "h-10")}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="teacher-enrollment-note" className="mb-1 block text-sm font-semibold text-kd-text">
+                    {t("teacherStorefront.enrollmentModal.note", "Message or Note (Optional)")}
+                  </label>
+                  <Textarea
+                    id="teacher-enrollment-note"
+                    rows={2}
+                    value={enrollForm.note}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, note: e.target.value })}
+                    placeholder="Any specific questions about batch schedule or materials..."
+                    className={cn(formControlClass, "resize-none")}
+                  />
+                </div>
+
+                {enrollErrorMessage && (
+                  <div role="alert" className="rounded-lg bg-kd-live/10 p-2 text-sm font-medium text-kd-live">
+                    {enrollErrorMessage}
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={enrollSubmitting}
+                  className={cn(primaryButtonClass, "mt-2 w-full")}
+                >
+                  {enrollSubmitting ? (
+                    <>
+                      <Spinner className="mr-2 h-4 w-4" />
+                      <span>{t("teacherStorefront.enrollmentModal.submitting", "Submitting...")}</span>
+                    </>
+                  ) : (
+                    <span>{t("teacherStorefront.enrollmentModal.submit", "Submit Request")}</span>
+                  )}
+                </Button>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       </main>
     </PublicQuizShell>
   );

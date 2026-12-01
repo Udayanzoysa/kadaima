@@ -5,7 +5,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { ArrowRight, BadgeCheck, CalendarClock, CreditCard, FileText, GraduationCap, Ticket, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarClock,
+  CreditCard,
+  FileText,
+  GraduationCap,
+  Ticket,
+  Wallet,
+} from "lucide-react";
 
 import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
@@ -48,13 +57,17 @@ const WARN_STATUSES = new Set(["Pending"]);
 
 function StatusBadge({ status }: { status: string }) {
   if (SUCCESS_STATUSES.has(status)) {
-    return <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{status}</Badge>;
+    return <Badge className="border-kd-success/30 bg-kd-success/10 text-kd-success">{status}</Badge>;
   }
   if (WARN_STATUSES.has(status)) {
-    return <Badge className="border-amber-200 bg-amber-50 text-amber-700">{status}</Badge>;
+    return (
+      <Badge className="border-amber-700/25 bg-amber-50 text-amber-800 dark:border-amber-300/30 dark:bg-amber-400/10 dark:text-amber-300">
+        {status}
+      </Badge>
+    );
   }
   return (
-    <Badge variant="outline" className="border-slate-300 text-slate-600">
+    <Badge variant="outline" className="border-kd-border text-kd-text-muted">
       {status}
     </Badge>
   );
@@ -73,7 +86,7 @@ function PaymentsPageInner() {
       router.push("/login");
       return;
     }
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`${APP_CONFIG.apiUrl}/public/payments/my`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -98,7 +111,9 @@ function PaymentsPageInner() {
   if (loading || !data) {
     return (
       <PublicQuizShell>
-        <PublicContentSkeleton variant="form" />
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <PublicContentSkeleton variant="form" className="mx-0 px-0 py-0" />
+        </main>
       </PublicQuizShell>
     );
   }
@@ -108,79 +123,85 @@ function PaymentsPageInner() {
 
   return (
     <PublicQuizShell>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 md:px-6 md:py-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#eef6ff] text-[#1563b8]">
+      <main className="public-container flex-1 py-5 sm:py-7">
+        <header className="mb-5 flex items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
             <Wallet className="size-5" />
           </div>
           <div>
-            <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-slate-900 md:text-3xl">
+            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-kd-text sm:text-[34px]">
               {t("public.paymentsPage.title")}
             </h1>
-            <p className="mt-0.5 text-sm text-slate-500">{t("public.paymentsPage.subtitle")}</p>
+            <p className="mt-0.5 text-sm text-kd-text-muted">{t("public.paymentsPage.subtitle")}</p>
           </div>
-        </div>
+        </header>
 
-        <div className="rounded-2xl border border-[#bcd8ff] bg-[#eef6ff] px-5 py-4 text-sm text-slate-700">
-          {data.subscription.active && data.subscription.expiresAt ? (
-            <p className="flex items-center gap-2 font-semibold text-[#1a5fcc]">
-              <BadgeCheck className="size-4.5 shrink-0" />
-              {t("public.paymentsPage.subscriptionActive").replace(
-                "{date}",
-                new Date(data.subscription.expiresAt).toLocaleDateString(),
-              )}
-            </p>
-          ) : (
-            <p className="text-slate-500">{t("public.paymentsPage.subscriptionInactive")}</p>
-          )}
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <GraduationCap className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">{t("classes.payments.studentTitle")}</h2>
-              <p className="mt-0.5 text-xs text-slate-500">{t("classes.payments.studentSubtitle")}</p>
-            </div>
+        <div className="max-w-3xl space-y-4">
+          <div className="rounded-2xl border border-kd-border bg-kd-surface-alt px-5 py-4 text-sm text-kd-text">
+            {data.subscription.active && data.subscription.expiresAt ? (
+              <p className="flex items-center gap-2 font-semibold text-kd-success">
+                <BadgeCheck className="size-4.5 shrink-0" />
+                {t("public.paymentsPage.subscriptionActive").replace(
+                  "{date}",
+                  new Date(data.subscription.expiresAt).toLocaleDateString(),
+                )}
+              </p>
+            ) : (
+              <p className="text-kd-text-muted">{t("public.paymentsPage.subscriptionInactive")}</p>
+            )}
           </div>
-          <Button asChild size="sm" variant="outline" className="shrink-0">
-            <Link href="/classes?tab=tuition">
-              {t("classes.dashboard.student.tabTuition")}
-              <ArrowRight className="ml-1.5 size-3.5" />
-            </Link>
-          </Button>
-        </div>
 
-        <section className="mt-5">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500">
-            {t("public.paymentsPage.lastPayment")}
-          </h2>
-          {data.lastPayment ? (
-            <PaymentCard row={data.lastPayment} locale={locale} money={money} highlight />
-          ) : (
-            <PublicEmptyState
-              className="py-10"
-              message={t("public.paymentsPage.noPayments")}
-              ctaLabel={t("public.paymentsPage.browseQuizzes")}
-              icon={Wallet}
-            />
-          )}
-        </section>
+          <div className="flex flex-col gap-3 rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kd-success/10 text-kd-success">
+                <GraduationCap className="size-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-kd-text">{t("classes.payments.studentTitle")}</h2>
+                <p className="mt-0.5 text-xs text-kd-text-muted">{t("classes.payments.studentSubtitle")}</p>
+              </div>
+            </div>
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 shrink-0 border-kd-border bg-kd-surface px-4 text-kd-text hover:border-kd-primary/40 hover:bg-kd-surface-alt hover:text-kd-primary dark:border-kd-border dark:bg-kd-surface dark:hover:bg-kd-surface-alt"
+            >
+              <Link href="/classes?tab=tuition">
+                {t("classes.dashboard.student.tabTuition")}
+                <ArrowRight className="ml-1.5 size-3.5" />
+              </Link>
+            </Button>
+          </div>
 
-        {data.history.length > 0 && (
-          <section className="mt-6">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500">
-              {t("public.paymentsPage.historyTitle")}
+          <section>
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-kd-text-muted">
+              {t("public.paymentsPage.lastPayment")}
             </h2>
-            <div className="flex flex-col gap-3">
-              {data.history.map((row) => (
-                <PaymentCard key={row.id} row={row} locale={locale} money={money} />
-              ))}
-            </div>
+            {data.lastPayment ? (
+              <PaymentCard row={data.lastPayment} locale={locale} money={money} highlight />
+            ) : (
+              <PublicEmptyState
+                className="border-kd-border bg-kd-surface py-10 [&>p]:text-kd-text-muted [&>svg]:text-kd-primary [&_[data-slot=button]]:h-11 [&_[data-slot=button]]:bg-kd-primary [&_[data-slot=button]]:text-kd-primary-fg [&_[data-slot=button]]:hover:bg-kd-primary-hover"
+                message={t("public.paymentsPage.noPayments")}
+                ctaLabel={t("public.paymentsPage.browseQuizzes")}
+                icon={Wallet}
+              />
+            )}
           </section>
-        )}
+
+          {data.history.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-kd-text-muted">
+                {t("public.paymentsPage.historyTitle")}
+              </h2>
+              <div className="flex flex-col gap-3">
+                {data.history.map((row) => (
+                  <PaymentCard key={row.id} row={row} locale={locale} money={money} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </PublicQuizShell>
   );
@@ -200,25 +221,25 @@ function PaymentCard({
   const Icon = METHOD_ICON[row.method];
   return (
     <article
-      className={`flex items-start gap-3 rounded-2xl border bg-white p-4 shadow-sm sm:items-center sm:justify-between ${
-        highlight ? "border-[#1563b8]/30" : "border-slate-200"
+      className={`flex flex-col gap-3 rounded-2xl border bg-kd-surface p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between ${
+        highlight ? "border-kd-primary/40" : "border-kd-border"
       }`}
     >
       <div className="flex items-start gap-3 sm:items-center">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#eef6ff] text-[#1563b8]">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
           <Icon className="size-4.5" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-slate-900">{row.title ? localize(row.title, locale) : row.method}</p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-sm font-semibold text-kd-text">{row.title ? localize(row.title, locale) : row.method}</p>
+          <p className="mt-0.5 text-xs text-kd-text-muted">
             {new Date(row.createdAt).toLocaleString()}
             {row.reference ? ` · ${row.reference}` : ""}
           </p>
         </div>
       </div>
-      <div className="flex flex-row-reverse items-center gap-3 sm:flex-row">
+      <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={row.status} />
-        <p className="text-sm font-bold text-slate-900">{money(row.amountLkr)}</p>
+        <p className="text-sm font-bold text-kd-text">{money(row.amountLkr)}</p>
       </div>
     </article>
   );

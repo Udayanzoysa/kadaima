@@ -8,19 +8,19 @@ export default function RegisterTeacherV1() {
   return (
     <AuthShell
       title="Teacher registration"
-      description="Create a teacher account to manage quizzes and the question bank."
+      description="Create a teacher account to manage your courses and classes."
       backHref="/login"
       backLabel="Back to Login"
     >
       <div className="space-y-4">
         <AccountRegisterForm accountType="teacher" />
-        <div className="relative text-center text-xs text-slate-400 after:absolute after:inset-0 after:top-1/2 after:border-t after:border-slate-200">
-          <span className="relative z-10 bg-white px-2">or</span>
+        <div className="relative text-center text-xs text-kd-text-muted after:absolute after:inset-0 after:top-1/2 after:border-t after:border-kd-border">
+          <span className="relative z-10 bg-kd-surface px-2">or</span>
         </div>
         <GoogleButton accountType="teacher" />
-        <p className="text-center text-xs text-slate-500">
+        <p className="text-center text-xs text-kd-text-muted">
           Learning instead?{" "}
-          <Link prefetch={false} href="/student/register" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+          <Link prefetch={false} href="/student/register" className="font-medium text-kd-primary hover:underline">
             Register as a student
           </Link>
         </p>

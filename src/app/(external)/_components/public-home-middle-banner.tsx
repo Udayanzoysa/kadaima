@@ -42,14 +42,14 @@ export function PublicHomeMiddleBanner({
   const title = pickLocalized(banner.title, locale);
   const description = pickLocalized(banner.description, locale);
   const ctaLabel = pickLocalized(banner.ctaLabel, locale);
-  const href = banner.ctaHref?.trim() || "/classes";
+  const href = banner.ctaHref?.trim() || "/courses";
 
   if (!image && !title && !description) return null;
 
   return (
     <section
       aria-label={title || "Featured announcement"}
-      className="mb-6 overflow-hidden rounded-3xl border border-[#D8E6F8] bg-gradient-to-r from-[#12243E] via-[#153562] to-[#1769D2] text-white shadow-sm sm:mb-8"
+      className="overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface-alt text-kd-text"
     >
       {image && !title && !description ? (
         <Link href={href} className="block w-full">
@@ -58,43 +58,43 @@ export function PublicHomeMiddleBanner({
             src={image}
             alt={badge || "Kadaima Announcement"}
             loading="lazy"
-            className="h-auto max-h-[260px] w-full object-cover"
+            className="h-auto max-h-[240px] w-full object-cover"
           />
         </Link>
       ) : (
-        <div className="grid items-center gap-6 p-6 sm:p-8 md:grid-cols-12">
-          <div className={image ? "space-y-3 md:col-span-7" : "space-y-3 md:col-span-12"}>
+        <div className="grid items-center gap-6 p-5 sm:p-7 md:grid-cols-12">
+          <div className={image ? "space-y-2.5 md:col-span-7" : "space-y-2.5 md:col-span-12"}>
             {badge ? (
-              <span className="inline-flex rounded-full bg-white/15 px-3 py-1 font-semibold text-[11px] tracking-wide text-sky-100 ring-1 ring-white/20">
+              <span className="inline-flex rounded-md border border-kd-border bg-kd-surface px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-kd-primary uppercase">
                 {badge}
               </span>
             ) : null}
             {title ? (
-              <h2 className="font-[family-name:var(--font-outfit)] font-bold text-xl tracking-tight sm:text-2xl">
+              <h2 className="font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-kd-text sm:text-2xl">
                 {title}
               </h2>
             ) : null}
             {description ? (
-              <p className="max-w-2xl text-sm leading-relaxed text-blue-100/90">{description}</p>
+              <p className="max-w-2xl text-sm leading-relaxed text-kd-text-muted">{description}</p>
             ) : null}
             {ctaLabel ? (
               <Link
                 href={href}
-                className="mt-1 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-5 font-semibold text-sm text-[#12243E] shadow-xs transition hover:bg-blue-50"
+                className="mt-1 inline-flex h-11 items-center gap-2 rounded-[8px] bg-kd-primary px-5 text-sm font-semibold text-kd-primary-fg transition hover:bg-kd-primary-hover"
               >
                 <span>{ctaLabel}</span>
-                <ArrowRight className="size-4 text-[#1769D2]" />
+                <ArrowRight className="size-4" aria-hidden />
               </Link>
             ) : null}
           </div>
           {image ? (
-            <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/10 md:col-span-5">
+            <div className="flex justify-center md:col-span-5 md:justify-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={image}
-                alt={title || "Kadaima Highlight"}
+                alt={title || "Featured banner"}
                 loading="lazy"
-                className="h-44 w-full object-cover sm:h-52"
+                className="max-h-44 w-auto rounded-[12px] object-contain"
               />
             </div>
           ) : null}

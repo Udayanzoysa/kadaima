@@ -7,7 +7,13 @@
 @import "../styles/presets/soft-pop.css";
 @import "../styles/presets/tangerine.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(:where(.public-legacy-theme, .public-legacy-theme *)));
+
+@layer components {
+  .public-container {
+    @apply mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-10;
+  }
+}
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -48,13 +54,26 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-heading: var(--font-sans);
+  --color-kd-bg: var(--kd-bg);
+  --color-kd-surface: var(--kd-surface);
+  --color-kd-surface-alt: var(--kd-surface-alt);
+  --color-kd-text: var(--kd-text);
+  --color-kd-text-muted: var(--kd-text-muted);
+  --color-kd-border: var(--kd-border);
+  --color-kd-primary: var(--kd-primary);
+  --color-kd-primary-hover: var(--kd-primary-hover);
+  --color-kd-primary-fg: var(--kd-primary-fg);
+  --color-kd-accent: var(--kd-accent);
+  --color-kd-success: var(--kd-success);
+  --color-kd-live: var(--kd-live);
+  --font-heading: var(--font-jakarta), "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
   --font-sans: var(--font-sans);
 }
 
 /* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
 These serve as the fallback; there is no separate default.css file. */
-:root {
+:root,
+.public-legacy-theme {
   --radius: 0.625rem;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -87,31 +106,59 @@ These serve as the fallback; there is no separate default.css file. */
   --sidebar-ring: oklch(0.708 0 0);
 
   /* fonts */
-  --font-sans: var(--font-geist);
+  --font-sans: var(--font-inter), var(--font-geist), "Noto Sans Sinhala", "Iskoola Pota", "Noto Sans Tamil", "Latha";
   --font-mono: var(--font-geist-mono);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+
+  /* Kadaima Course Marketplace semantic tokens — Light Mode (Section 6) */
+  --kd-bg: #eef2f3;
+  --kd-surface: #f7f8f9;
+  --kd-surface-alt: #e4ebee;
+  --kd-text: #172b36;
+  --kd-text-muted: #52636d;
+  --kd-border: #d3dde1;
+  --kd-primary: #126f94;
+  --kd-primary-hover: #106786;
+  --kd-primary-fg: #ffffff;
+  --kd-accent: #36a9c9;
+  --kd-success: #08734f;
+  --kd-live: #b42318;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #12191e;
+  --foreground: #edf3f5;
+  --card: #1c272e;
+  --card-foreground: #edf3f5;
+  --popover: #1c272e;
+  --popover-foreground: #edf3f5;
+  --primary: #63c5e7;
+  --primary-foreground: #102029;
+  --secondary: #223139;
+  --secondary-foreground: #edf3f5;
+  --muted: #223139;
+  --muted-foreground: #afbec6;
+  --accent: #223139;
+  --accent-foreground: #edf3f5;
+  --destructive: #ff9292;
+  --border: #3a4b54;
+  --input: #3a4b54;
+  --ring: #63c5e7;
+
+  /* Kadaima Course Marketplace semantic tokens — Dark Mode (Section 6) */
+  --kd-bg: #12191e;
+  --kd-surface: #1c272e;
+  --kd-surface-alt: #223139;
+  --kd-text: #edf3f5;
+  --kd-text-muted: #afbec6;
+  --kd-border: #3a4b54;
+  --kd-primary: #63c5e7;
+  --kd-primary-hover: #8ad6ef;
+  --kd-primary-fg: #102029;
+  --kd-accent: #36a9c9;
+  --kd-success: #69d3a3;
+  --kd-live: #ff9292;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -125,6 +172,31 @@ These serve as the fallback; there is no separate default.css file. */
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+.public-legacy-theme {
+  color-scheme: light;
+}
+
+.public-site-theme {
+  --background: var(--kd-bg);
+  --foreground: var(--kd-text);
+  --card: var(--kd-surface);
+  --card-foreground: var(--kd-text);
+  --popover: var(--kd-surface);
+  --popover-foreground: var(--kd-text);
+  --primary: var(--kd-primary);
+  --primary-foreground: var(--kd-primary-fg);
+  --secondary: var(--kd-surface-alt);
+  --secondary-foreground: var(--kd-text);
+  --muted: var(--kd-surface-alt);
+  --muted-foreground: var(--kd-text-muted);
+  --accent: var(--kd-surface-alt);
+  --accent-foreground: var(--kd-text);
+  --destructive: var(--kd-live);
+  --border: var(--kd-border);
+  --input: var(--kd-border);
+  --ring: var(--kd-primary);
 }
 
 @layer base {
@@ -284,6 +356,15 @@ html {
 }
 
 /* Auth forms: keep field borders visible when the browser autofills */
+.auth-form-surface {
+  --auth-primary: var(--kd-primary);
+  --auth-primary-hover: var(--kd-primary-hover);
+  --auth-primary-fg: var(--kd-primary-fg);
+  --auth-text: var(--kd-text);
+  --auth-field-bg: var(--kd-bg);
+  --auth-border: var(--kd-border);
+}
+
 .auth-form-surface input:-webkit-autofill,
 .auth-form-surface input:-webkit-autofill:hover,
 .auth-form-surface input:-webkit-autofill:focus,
@@ -291,11 +372,11 @@ html {
 .auth-form-surface textarea:-webkit-autofill,
 .auth-form-surface textarea:-webkit-autofill:hover,
 .auth-form-surface textarea:-webkit-autofill:focus {
-  -webkit-text-fill-color: #0f172a !important;
-  caret-color: #0f172a;
+  -webkit-text-fill-color: var(--auth-text) !important;
+  caret-color: var(--auth-text);
   /* Cover Chrome's autofill tint so it does not erase the outer border */
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--auth-field-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--auth-field-bg) inset !important;
   transition: background-color 99999s ease-out 0s;
 }
 
@@ -307,11 +388,11 @@ html {
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(203 213 225);
+  box-shadow: inset 0 0 0 1px var(--auth-border);
 }
 
 .auth-form-surface [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible)::after {
-  box-shadow: inset 0 0 0 1px rgb(14 165 233);
+  box-shadow: inset 0 0 0 1px var(--auth-primary);
 }
 
 .auth-form-surface [data-slot="input-group"]:has([aria-invalid="true"])::after {

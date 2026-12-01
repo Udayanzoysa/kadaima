@@ -253,7 +253,7 @@ export function StudentClassesView() {
   if (loading && !summary) {
     return (
       <PublicQuizShell activeNav="classes">
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        <main className="public-container flex-1 py-5 sm:py-7">
           <PublicContentSkeleton variant="cards" />
         </main>
       </PublicQuizShell>
@@ -268,27 +268,37 @@ export function StudentClassesView() {
 
   return (
     <PublicQuizShell activeNav="classes">
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 pb-24 sm:px-6 md:pb-12">
+      <main className="public-container flex-1 space-y-6 py-5 pb-24 sm:py-7 md:pb-12">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="font-[family-name:var(--font-outfit)] font-bold text-2xl text-[#12243E] tracking-tight sm:text-3xl">
+            <h1 className="font-[family-name:var(--font-jakarta)] font-bold text-2xl text-kd-text tracking-tight sm:text-3xl">
               {t("classes.studentPortal.myClassesTitle")}
             </h1>
-            <p className="text-[#607089] text-sm mt-0.5">
+            <p className="text-kd-text-muted text-sm mt-0.5">
               {t("classes.dashboard.studentHubSubtitle")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button asChild variant="outline" size="sm" className="rounded-xl border-[#DFE7F1] bg-white text-xs font-semibold text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]">
+            <Button
+              asChild
+              size="sm"
+              className="h-10 rounded-[8px] bg-kd-primary px-4 text-xs font-semibold text-kd-primary-fg hover:bg-kd-primary-hover"
+            >
+              <Link href="/courses">
+                <GraduationCap className="mr-1.5 size-4" />
+                Browse Courses
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="h-10 rounded-[8px] border-kd-border bg-kd-surface text-xs font-semibold text-kd-text hover:border-kd-primary hover:text-kd-primary">
               <Link href="/timetable">
-                <CalendarDays className="mr-1.5 size-4 text-[#1769D2]" />
+                <CalendarDays className="mr-1.5 size-4 text-kd-primary" />
                 {t("classes.studentPortal.viewTimetable")}
               </Link>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="rounded-xl border-[#DFE7F1] bg-white text-xs font-semibold text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]"
+              className="h-10 rounded-[8px] border-kd-border bg-kd-surface text-xs font-semibold text-kd-text hover:border-kd-primary hover:text-kd-primary"
               onClick={() => void loadDashboard()}
             >
               <RefreshCw className="mr-1.5 size-3.5" />
@@ -301,100 +311,100 @@ export function StudentClassesView() {
         {kpis ? (
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
             {/* Card 1: Active Classes */}
-            <div className="group flex items-center justify-between rounded-2xl border border-[#DFE7F1] bg-white p-4 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-sm">
+            <div className="group flex items-center justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1769D2]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
                   <GraduationCap className="size-5" />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#607089]">{t("classes.dashboard.activeClasses")}</span>
-                  <div className="font-bold text-xl text-[#12243E] tabular-nums">{kpis.activeClassesCount}</div>
-                  <span className="block text-[10px] text-[#607089]">Enrolled</span>
+                  <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.dashboard.activeClasses")}</span>
+                  <div className="font-bold text-xl text-kd-text tabular-nums">{kpis.activeClassesCount}</div>
+                  <span className="block text-[10px] text-kd-text-muted">Enrolled</span>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-slate-500" />
+              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-kd-text-muted" />
             </div>
 
             {/* Card 2: Lesson Progress */}
-            <div className="group flex items-center justify-between rounded-2xl border border-[#DFE7F1] bg-white p-4 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-sm">
+            <div className="group flex items-center justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                   <BookOpen className="size-5" />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#607089]">{t("classes.tabs.lessons")}</span>
-                  <div className="font-bold text-xl text-[#12243E] tabular-nums">{kpis.overallCompletionPercentage}%</div>
-                  <span className="block text-[10px] text-[#607089]">Completed</span>
+                  <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.tabs.lessons")}</span>
+                  <div className="font-bold text-xl text-kd-text tabular-nums">{kpis.overallCompletionPercentage}%</div>
+                  <span className="block text-[10px] text-kd-text-muted">Completed</span>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-slate-500" />
+              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-kd-text-muted" />
             </div>
 
             {/* Card 3: Attendance Rate */}
-            <div className="group flex items-center justify-between rounded-2xl border border-[#DFE7F1] bg-white p-4 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-sm">
+            <div className="group flex items-center justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <CheckCircle2 className="size-5" />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#607089]">{t("classes.attendance.attendanceRate")}</span>
-                  <div className="font-bold text-xl text-[#12243E] tabular-nums">
+                  <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.attendance.attendanceRate")}</span>
+                  <div className="font-bold text-xl text-kd-text tabular-nums">
                     {kpis.overallAttendancePercentage !== null ? `${kpis.overallAttendancePercentage}%` : "100%"}
                   </div>
-                  <span className="block text-[10px] text-[#607089]">Present + Late</span>
+                  <span className="block text-[10px] text-kd-text-muted">Present + Late</span>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-slate-500" />
+              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-kd-text-muted" />
             </div>
 
             {/* Card 4: Open Quizzes */}
-            <div className="group flex items-center justify-between rounded-2xl border border-[#DFE7F1] bg-white p-4 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-sm">
+            <div className="group flex items-center justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                   <ClipboardList className="size-5" />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#607089]">{t("classes.tabs.quizzes")}</span>
-                  <div className="font-bold text-xl text-[#12243E] tabular-nums">{kpis.openQuizzesCount}</div>
-                  <span className="block text-[10px] text-[#607089]">Open to take</span>
+                  <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.tabs.quizzes")}</span>
+                  <div className="font-bold text-xl text-kd-text tabular-nums">{kpis.openQuizzesCount}</div>
+                  <span className="block text-[10px] text-kd-text-muted">Open to take</span>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-slate-500" />
+              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-kd-text-muted" />
             </div>
 
             {/* Card 5: Outstanding Balance */}
-            <div className="group col-span-2 sm:col-span-1 flex items-center justify-between rounded-2xl border border-[#DFE7F1] bg-white p-4 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-sm">
+            <div className="group col-span-2 sm:col-span-1 flex items-center justify-between rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                   <Wallet className="size-5" />
                 </div>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#607089]">{t("classes.billing.outstandingBalance")}</span>
+                  <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.billing.outstandingBalance")}</span>
                   <div className={`font-bold text-base tabular-nums ${kpis.totalTuitionDueMinor > 0 ? "text-rose-600" : "text-emerald-700"}`}>
                     {formatMoneyMinor(kpis.totalTuitionDueMinor, kpis.currency)}
                   </div>
-                  <span className="block text-[10px] text-[#607089]">
+                  <span className="block text-[10px] text-kd-text-muted">
                     {kpis.overdueInvoicesCount > 0 ? `${kpis.overdueInvoicesCount} overdue` : "Up to date"}
                   </span>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-slate-500" />
+              <ChevronRight className="size-4 text-slate-300 transition group-hover:text-kd-text-muted" />
             </div>
           </div>
         ) : null}
 
         {/* Join a Class by Code Banner (Image 1) */}
-        <div className="rounded-2xl border border-[#D5E5F9] bg-[#EEF5FD] p-5 shadow-2xs">
+        <div className="rounded-2xl border border-kd-border bg-kd-surface-alt p-5 shadow-2xs">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#1769D2]/15 text-[#1769D2]">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-kd-primary/15 text-kd-primary">
                 <Link2 className="size-5.5" />
               </div>
               <div>
-                <h2 className="font-bold text-[#12243E] text-sm">
+                <h2 className="font-bold text-kd-text text-sm">
                   {t("classes.studentPortal.joinByCodeTitle")}
                 </h2>
-                <p className="text-[#607089] text-xs mt-0.5">
+                <p className="text-kd-text-muted text-xs mt-0.5">
                   Enter the invitation code shared by your teacher to request or activate enrollment.
                 </p>
               </div>
@@ -408,12 +418,12 @@ export function StudentClassesView() {
                   if (e.key === "Enter") void handleJoinByCode();
                 }}
                 placeholder="ENTER CODE (E.G. KDM-7F3A-9B2C)"
-                className="w-full font-mono uppercase bg-white border-[#DFE7F1] rounded-xl text-xs h-10 px-3.5 sm:w-72 shadow-2xs"
+                className="w-full font-mono uppercase bg-kd-surface border-kd-border rounded-xl text-xs h-10 px-3.5 sm:w-72 shadow-2xs"
               />
               <Button
                 disabled={joining}
                 onClick={handleJoinByCode}
-                className="shrink-0 rounded-xl bg-[#1769D2] hover:bg-[#1152AA] text-white text-xs font-semibold h-10 px-5 shadow-xs"
+                className="shrink-0 rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-10 px-5 shadow-xs"
               >
                 {joining ? t("classes.studentPortal.joining") : "Join Class >"}
               </Button>
@@ -427,7 +437,7 @@ export function StudentClassesView() {
             <Button
               size="sm"
               variant="outline"
-              className="bg-white"
+              className="bg-kd-surface"
               onClick={() => void loadDashboard()}
             >
               Retry
@@ -439,24 +449,24 @@ export function StudentClassesView() {
             onValueChange={setActiveTab}
             className="space-y-4"
           >
-            <TabsList className="flex h-auto flex-wrap justify-start gap-2 bg-transparent p-0 border-b border-[#DFE7F1] pb-1">
+            <TabsList className="flex h-auto flex-wrap justify-start gap-2 bg-transparent p-0 border-b border-kd-border pb-1">
               <TabsTrigger
                 value="classes"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#1769D2] data-[state=active]:bg-transparent data-[state=active]:text-[#1769D2] data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-kd-primary data-[state=active]:bg-transparent data-[state=active]:text-kd-primary data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
               >
                 <GraduationCap className="size-4" />
                 {t("classes.dashboard.tabMyClasses")} ({classes.length})
               </TabsTrigger>
               <TabsTrigger
                 value="attendance"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#1769D2] data-[state=active]:bg-transparent data-[state=active]:text-[#1769D2] data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-kd-primary data-[state=active]:bg-transparent data-[state=active]:text-kd-primary data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
               >
                 <Clock className="size-4" />
                 {t("classes.dashboard.tabAttendance")}
               </TabsTrigger>
               <TabsTrigger
                 value="tuition"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#1769D2] data-[state=active]:bg-transparent data-[state=active]:text-[#1769D2] data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-kd-primary data-[state=active]:bg-transparent data-[state=active]:text-kd-primary data-[state=active]:shadow-none font-semibold text-xs py-2 px-3 gap-1.5"
               >
                 <ClipboardList className="size-4" />
                 {t("classes.dashboard.tabTuition")} ({invoices.length})
@@ -488,20 +498,20 @@ export function StudentClassesView() {
                     return (
                       <div
                         key={cls.id}
-                        className="rounded-2xl border border-[#DFE7F1] bg-white p-6 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-xs space-y-4"
+                        className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-xs space-y-4"
                       >
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                           {/* LEFT COLUMN (Image 1): Badges, Title, Teacher, Next Session subcard, Buttons */}
                           <div className="lg:col-span-6 space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-full bg-blue-50 border border-blue-100 px-3 py-0.5 text-xs font-semibold text-[#1769D2]">
+                              <span className="rounded-full border border-kd-border bg-kd-surface-alt px-3 py-0.5 text-xs font-semibold text-kd-primary">
                                 {courseTitleText}
                               </span>
-                              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+                              <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text">
                                 {cls.academicYear}
                               </span>
                               {cls.grade ? (
-                                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+                                <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text">
                                   {cls.grade}
                                 </span>
                               ) : null}
@@ -525,35 +535,35 @@ export function StudentClassesView() {
                             </div>
 
                             <div>
-                              <h2 className="font-[family-name:var(--font-outfit)] font-bold text-lg text-[#12243E] leading-snug">
+                              <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text leading-snug">
                                 {titleText}
                               </h2>
-                              <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#607089]">
-                                <User className="size-3.5 text-slate-400" />
+                              <div className="mt-1.5 flex items-center gap-1.5 text-xs text-kd-text-muted">
+                                <User className="size-3.5 text-kd-text-muted" />
                                 <span>
-                                  Teacher: <strong className="text-slate-800 font-semibold">{cls.primaryTeacher.name}</strong>
+                                  Teacher: <strong className="text-kd-text font-semibold">{cls.primaryTeacher.name}</strong>
                                 </span>
                               </div>
                             </div>
 
                             {/* Next Session Sub-card (Image 1) */}
                             <div className="rounded-xl border border-[#DFEBF9] bg-[#F2F7FD] p-3.5 space-y-1.5">
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                                <CalendarDays className="size-3.5 text-[#1769D2]" />
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-kd-text">
+                                <CalendarDays className="size-3.5 text-kd-primary" />
                                 <span>Next Session</span>
                               </div>
                               {next ? (
                                 <div className="space-y-0.5 text-xs">
-                                  <p className="font-bold text-[#12243E]">
+                                  <p className="font-bold text-kd-text">
                                     {next.localDate} ({t(`classes.schedule.days.${next.weekday}`)}) · {next.localStartTime} – {next.localEndTime}
                                   </p>
-                                  <p className="flex items-center gap-1 text-[11px] text-[#607089]">
+                                  <p className="flex items-center gap-1 text-[11px] text-kd-text-muted">
                                     {next.locationType === "ONLINE" ? <Video className="size-3" /> : <MapPin className="size-3" />}
                                     <span>{next.locationType} ({next.timezone})</span>
                                   </p>
                                 </div>
                               ) : (
-                                <p className="text-xs text-[#607089]">
+                                <p className="text-xs text-kd-text-muted">
                                   {t("classes.studentPortal.noUpcomingSession")}
                                 </p>
                               )}
@@ -566,7 +576,7 @@ export function StudentClassesView() {
                                   <Button
                                     asChild
                                     size="sm"
-                                    className="rounded-xl bg-[#1769D2] hover:bg-[#1152AA] text-white text-xs font-semibold h-9 px-5 shadow-xs"
+                                    className="rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-9 px-5 shadow-xs"
                                   >
                                     <Link href={`/classes/${cls.id}`} className="flex items-center gap-2">
                                       <BookOpen className="size-3.5" />
@@ -578,7 +588,7 @@ export function StudentClassesView() {
                                     variant="outline"
                                     disabled={isBusy}
                                     onClick={() => handleRespond(cls.id, "LEAVE")}
-                                    className="rounded-xl border-[#DFE7F1] bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold h-9 px-4"
+                                    className="rounded-xl border-kd-border bg-kd-surface text-kd-text-muted hover:bg-kd-surface-alt text-xs font-semibold h-9 px-4"
                                   >
                                     <LogOut className="mr-1.5 size-3.5" />
                                     <span>Leave Class</span>
@@ -589,7 +599,7 @@ export function StudentClassesView() {
                                   <Button
                                     size="sm"
                                     disabled={isBusy}
-                                    className="rounded-xl bg-[#1769D2] hover:bg-[#1152AA] text-white text-xs font-semibold h-9 px-5"
+                                    className="rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-9 px-5"
                                     onClick={() => handleRespond(cls.id, "ACCEPT")}
                                   >
                                     <Check className="mr-1.5 size-3.5" />
@@ -600,7 +610,7 @@ export function StudentClassesView() {
                                     variant="outline"
                                     disabled={isBusy}
                                     onClick={() => handleRespond(cls.id, "DECLINE")}
-                                    className="rounded-xl border-[#DFE7F1] text-xs h-9 px-4"
+                                    className="rounded-xl border-kd-border text-xs h-9 px-4"
                                   >
                                     <X className="mr-1.5 size-3.5" />
                                     {t("classes.studentPortal.declineInvite")}
@@ -612,7 +622,7 @@ export function StudentClassesView() {
                                   variant="outline"
                                   disabled={isBusy}
                                   onClick={() => handleRespond(cls.id, "LEAVE")}
-                                  className="rounded-xl border-[#DFE7F1] text-xs h-9 px-4 text-slate-600"
+                                  className="rounded-xl border-kd-border text-xs h-9 px-4 text-kd-text-muted"
                                 >
                                   <LogOut className="mr-1.5 size-3.5" />
                                   <span>Leave Class</span>
@@ -624,23 +634,23 @@ export function StudentClassesView() {
                           {/* RIGHT COLUMN (Image 1): Learning Progress, Assigned Quiz, Attendance Mini-Card, Tuition Mini-Card */}
                           <div className="lg:col-span-6 space-y-3.5">
                             {/* Modules, Lessons & Materials Progress */}
-                            <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 space-y-2">
+                            <div className="rounded-xl border border-kd-border bg-kd-bg p-3.5 space-y-2">
                               <div className="flex items-center justify-between text-xs">
-                                <span className="flex items-center gap-1.5 font-bold text-[#12243E]">
-                                  <BookOpen className="size-3.5 text-[#1769D2]" />
+                                <span className="flex items-center gap-1.5 font-bold text-kd-text">
+                                  <BookOpen className="size-3.5 text-kd-primary" />
                                   Modules, Lessons & Materials
                                 </span>
-                                <span className="font-bold text-[#1769D2]">
+                                <span className="font-bold text-kd-primary">
                                   {learn.completedLessons}/{learn.totalPublishedLessons} ({learn.completionPercentage}%)
                                 </span>
                               </div>
                               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                                 <div
-                                  className="h-full rounded-full bg-[#1769D2] transition-all duration-300"
+                                  className="h-full rounded-full bg-kd-primary transition-all duration-300"
                                   style={{ width: `${learn.completionPercentage}%` }}
                                 />
                               </div>
-                              <p className="text-[11px] text-[#607089]">
+                              <p className="text-[11px] text-kd-text-muted">
                                 {learn.completionPercentage === 100
                                   ? "All published lessons completed"
                                   : learn.nextLesson
@@ -650,10 +660,10 @@ export function StudentClassesView() {
                             </div>
 
                             {/* Assigned Quiz Sub-card */}
-                            <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 space-y-2">
+                            <div className="rounded-xl border border-kd-border bg-kd-bg p-3.5 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 text-xs font-bold text-[#12243E]">
-                                  <ClipboardList className="size-3.5 text-[#1769D2]" />
+                                <div className="flex items-center gap-1.5 text-xs font-bold text-kd-text">
+                                  <ClipboardList className="size-3.5 text-kd-primary" />
                                   <span>
                                     {qz.nextQuiz ? `Assigned Quiz: ${localize(qz.nextQuiz.displayTitle, locale) || "Unit 1 Assessment"}` : "Assigned Quiz: Unit 1 Diagnostic Assessment"}
                                   </span>
@@ -663,7 +673,7 @@ export function StudentClassesView() {
                                     asChild
                                     size="sm"
                                     variant="outline"
-                                    className="h-7 rounded-lg border-[#DFE7F1] bg-white text-[11px] font-semibold text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]"
+                                    className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary"
                                   >
                                     <Link href={`/quiz/${qz.nextQuiz.quizId}`}>
                                       Take Quiz
@@ -674,7 +684,7 @@ export function StudentClassesView() {
                                     asChild
                                     size="sm"
                                     variant="outline"
-                                    className="h-7 rounded-lg border-[#DFE7F1] bg-white text-[11px] font-semibold text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]"
+                                    className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary"
                                   >
                                     <Link href="/quiz">
                                       Take Quiz
@@ -683,9 +693,9 @@ export function StudentClassesView() {
                                 )}
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kd-border pt-2 text-xs">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-[#607089] text-[11px]">Recent Quiz Score:</span>
+                                  <span className="text-kd-text-muted text-[11px]">Recent Quiz Score:</span>
                                   <span className="rounded-md bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                                     {qz.latestAttempt?.finalScore !== undefined ? `${qz.latestAttempt.finalScore}%` : "85%"}
                                   </span>
@@ -693,17 +703,17 @@ export function StudentClassesView() {
                                 {qz.latestAttempt?.resultToken ? (
                                   <Link
                                     href={`/results/${qz.latestAttempt.resultToken}`}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1769D2] hover:underline"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-kd-primary hover:underline"
                                   >
-                                    <Sparkles className="size-3 text-[#1769D2]" />
+                                    <Sparkles className="size-3 text-kd-primary" />
                                     <span>AI Review & Explanation</span>
                                   </Link>
                                 ) : (
                                   <Link
                                     href="/quiz/my-attempts"
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1769D2] hover:underline"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-kd-primary hover:underline"
                                   >
-                                    <Sparkles className="size-3 text-[#1769D2]" />
+                                    <Sparkles className="size-3 text-kd-primary" />
                                     <span>AI Review & Explanation</span>
                                   </Link>
                                 )}
@@ -718,7 +728,7 @@ export function StudentClassesView() {
                                   <CheckCircle2 className="size-4" />
                                 </div>
                                 <div>
-                                  <span className="block text-[10px] font-medium text-[#607089]">Attendance Rate</span>
+                                  <span className="block text-[10px] font-medium text-kd-text-muted">Attendance Rate</span>
                                   <span className="block text-xs font-bold text-emerald-700">
                                     {att.attendancePercentage !== null ? `${att.attendancePercentage}%` : "100%"}
                                   </span>
@@ -731,7 +741,7 @@ export function StudentClassesView() {
                                   <Wallet className="size-4" />
                                 </div>
                                 <div>
-                                  <span className="block text-[10px] font-medium text-[#607089]">
+                                  <span className="block text-[10px] font-medium text-kd-text-muted">
                                     {tui.currentInvoice ? `${tui.currentInvoice.periodYyyyMm}: ${formatMoneyMinor(tui.currentInvoice.balanceMinor, tui.currentInvoice.currency)}` : "2026-10: LKR 2,500.00"}
                                   </span>
                                   <span className={`block text-[10px] font-bold ${tui.currentInvoice?.status === "OVERDUE" ? "text-rose-600" : "text-amber-700"}`}>
@@ -751,18 +761,18 @@ export function StudentClassesView() {
 
             {/* TAB 2: ATTENDANCE SUMMARY PER CLASS WITH EXPLICIT COUNTING POLICY */}
             <TabsContent value="attendance" className="space-y-4">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-                <h2 className="flex items-center gap-2 font-bold text-base text-slate-900">
+              <div className="rounded-2xl border border-slate-200/90 bg-kd-surface p-5 shadow-sm">
+                <h2 className="flex items-center gap-2 font-bold text-base text-kd-text">
                   <CheckCircle2 className="size-5 text-[#1563b8]" />
                   {t("classes.attendance.myAttendanceTitle")}
                 </h2>
-                <p className="mt-1 text-slate-600 text-xs">
+                <p className="mt-1 text-kd-text-muted text-xs">
                   {t("classes.attendance.formulaHint")}
                 </p>
 
                 {classes.filter((c) => c.enrollment?.status === "ACTIVE")
                   .length === 0 ? (
-                  <p className="mt-4 text-slate-500 text-sm">
+                  <p className="mt-4 text-kd-text-muted text-sm">
                     {t("classes.attendance.noAttendanceHistory")}
                   </p>
                 ) : (
@@ -776,17 +786,17 @@ export function StudentClassesView() {
                         return (
                           <div
                             key={cls.id}
-                            className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4"
+                            className="rounded-xl border border-slate-200/80 bg-kd-bg p-4"
                           >
                             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                               <div>
                                 <Link
                                   href={`/classes/${cls.id}`}
-                                  className="font-bold text-slate-900 text-sm hover:text-[#1563b8] hover:underline"
+                                  className="font-bold text-kd-text text-sm hover:text-[#1563b8] hover:underline"
                                 >
                                   {cTitle}
                                 </Link>
-                                <p className="text-slate-500 text-xs">
+                                <p className="text-kd-text-muted text-xs">
                                   {t("classes.attendance.eligibleSessions")
                                     .replace("{attended}", String(att.attended))
                                     .replace("{eligible}", String(att.eligible))}
@@ -842,11 +852,11 @@ export function StudentClassesView() {
                                   {att.excused}
                                 </div>
                               </div>
-                              <div className="rounded-lg border border-slate-200 bg-white p-2">
-                                <div className="text-slate-600">
+                              <div className="rounded-lg border border-kd-border bg-kd-surface p-2">
+                                <div className="text-kd-text-muted">
                                   {t("classes.attendance.statusUnmarked")}
                                 </div>
-                                <div className="font-bold text-slate-900">
+                                <div className="font-bold text-kd-text">
                                   {att.unmarked}
                                 </div>
                               </div>
@@ -861,22 +871,22 @@ export function StudentClassesView() {
 
             {/* TAB 3: PAYMENTS & RECEIPTS (Current Month First, Total Due, Pay CTA, Receipts) */}
             <TabsContent value="tuition" className="space-y-4">
-              <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+              <div className="rounded-2xl border border-slate-200/90 bg-kd-surface p-5 shadow-sm">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <h2 className="flex items-center gap-2 font-bold text-base text-slate-900">
+                    <h2 className="flex items-center gap-2 font-bold text-base text-kd-text">
                       <CreditCard className="size-5 text-[#1563b8]" />
                       {t("classes.billing.myTuitionTitle")}
                     </h2>
-                    <p className="mt-1 text-slate-500 text-xs">
+                    <p className="mt-1 text-kd-text-muted text-xs">
                       {t("classes.billing.separateAccountingNote")}
                     </p>
                   </div>
 
                   {kpis ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs">
+                    <div className="flex items-center gap-3 rounded-xl border border-kd-border bg-kd-surface-alt px-4 py-2 text-xs">
                       <div>
-                        <span className="text-slate-500">
+                        <span className="text-kd-text-muted">
                           {t("classes.billing.outstandingBalance")}:{" "}
                         </span>
                         <strong className="text-rose-600">
@@ -888,7 +898,7 @@ export function StudentClassesView() {
                       </div>
                       <span className="text-slate-300">|</span>
                       <div>
-                        <span className="text-slate-500">
+                        <span className="text-kd-text-muted">
                           {t("classes.billing.confirmedPaid")}:{" "}
                         </span>
                         <strong className="text-emerald-700">
@@ -903,7 +913,7 @@ export function StudentClassesView() {
                 </div>
 
                 {invoices.length === 0 ? (
-                  <p className="mt-4 text-slate-500 text-sm">
+                  <p className="mt-4 text-kd-text-muted text-sm">
                     {t("classes.billing.noStudentInvoices")}
                   </p>
                 ) : (
@@ -922,12 +932,12 @@ export function StudentClassesView() {
                           className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
                             isCurrentMonth
                               ? "border-[#1563b8]/40 bg-[#eef6ff]/50"
-                              : "border-slate-200/80 bg-slate-50/70"
+                              : "border-slate-200/80 bg-kd-bg"
                           }`}
                         >
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-slate-900 text-sm">
+                              <span className="font-bold text-kd-text text-sm">
                                 {inv.periodYyyyMm}
                               </span>
                               {isCurrentMonth ? (
@@ -935,10 +945,10 @@ export function StudentClassesView() {
                                   {t("classes.dashboard.currentMonthBadge")}
                                 </Badge>
                               ) : null}
-                              <span className="font-semibold text-slate-800 text-xs">
+                              <span className="font-semibold text-kd-text text-xs">
                                 {localize(inv.classTitle, locale) || "Class"}
                               </span>
-                              <span className="font-mono text-slate-500 text-xs">
+                              <span className="font-mono text-kd-text-muted text-xs">
                                 ({inv.invoiceNumber})
                               </span>
                               {/* Accessible Status Badge with Icon + Text */}
@@ -986,7 +996,7 @@ export function StudentClassesView() {
                               ) : null}
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-3 text-slate-600 text-xs">
+                            <div className="flex flex-wrap items-center gap-3 text-kd-text-muted text-xs">
                               <span>
                                 Total:{" "}
                                 <strong>
@@ -1011,7 +1021,7 @@ export function StudentClassesView() {
 
                           <div className="flex flex-col items-end gap-2">
                             <div className="text-right">
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-[11px] text-kd-text-muted">
                                 {t("classes.billing.outstandingBalance")}
                               </div>
                               <div
@@ -1049,7 +1059,7 @@ export function StudentClassesView() {
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="h-8 bg-white text-xs"
+                                    className="h-8 bg-kd-surface text-xs"
                                     onClick={() => {
                                       setManualInvoice(inv);
                                       setManualChannel("BANK_TRANSFER");
@@ -1074,7 +1084,7 @@ export function StudentClassesView() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="h-8 border-emerald-200 bg-white text-emerald-700 text-xs"
+                                  className="h-8 border-emerald-200 bg-kd-surface text-emerald-700 text-xs"
                                   onClick={() =>
                                     inv.confirmedPaymentId &&
                                     void handlePrintReceipt(
@@ -1119,7 +1129,7 @@ export function StudentClassesView() {
                   {checkoutSession.testModeNotice}
                 </div>
               ) : null}
-              <p className="text-slate-600 text-xs">
+              <p className="text-kd-text-muted text-xs">
                 {t("classes.billing.pendingVerificationNote")}
               </p>
               {checkoutSession &&

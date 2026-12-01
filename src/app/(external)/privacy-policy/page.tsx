@@ -62,11 +62,11 @@ export default function PrivacyPolicyPage() {
       <h2>7. Contact</h2>
       <p>
         For privacy questions, email{" "}
-        <a href="mailto:support@kadaima.com" className="font-medium text-[#1563b8] hover:underline">
+        <a href="mailto:support@kadaima.com" className="font-medium text-kd-primary hover:underline">
           support@kadaima.com
         </a>{" "}
         or visit our{" "}
-        <Link href="/contact" className="font-medium text-[#1563b8] hover:underline">
+        <Link href="/contact" className="font-medium text-kd-primary hover:underline">
           Contact us
         </Link>{" "}
         page.

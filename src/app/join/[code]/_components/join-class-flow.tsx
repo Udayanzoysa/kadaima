@@ -181,11 +181,11 @@ export function JoinClassFlow({ code }: { code: string }) {
 
   if (previewError || !preview) {
     return (
-      <Card className="border-rose-200 bg-white shadow-sm">
+      <Card className="border-kd-live/30 bg-kd-surface shadow-sm">
         <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-          <ShieldAlert className="size-10 text-rose-500" />
-          <h1 className="font-bold text-xl text-slate-900">Invitation Unavailable</h1>
-          <p className="text-sm text-slate-600">{previewError || "This class invitation link is not valid."}</p>
+          <ShieldAlert className="size-10 text-kd-live" />
+          <h1 className="font-heading text-xl font-bold text-kd-text">Invitation Unavailable</h1>
+          <p className="text-sm text-kd-text-muted">{previewError || "This class invitation link is not valid."}</p>
           <Button asChild variant="outline" className="mt-2 rounded-xl">
             <Link href="/">Return Home</Link>
           </Button>
@@ -200,43 +200,41 @@ export function JoinClassFlow({ code }: { code: string }) {
   return (
     <div className="space-y-6">
       {/* CLASS INVITATION SUMMARY */}
-      <Card className="overflow-hidden border-[#D8E6F8] bg-gradient-to-br from-[#EBF3FE] via-[#F5F9FF] to-white shadow-sm">
+      <Card className="overflow-hidden border-kd-border bg-kd-surface shadow-sm">
         <CardHeader className="space-y-2 pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-semibold text-xs text-[#1769D2] ring-1 ring-[#1769D2]/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-kd-surface px-3 py-1 font-semibold text-xs text-kd-primary ring-1 ring-kd-border">
               <GraduationCap className="size-3.5" />
               Class Invitation
             </span>
             {courseTitle ? (
-              <span className="rounded-full bg-blue-100/80 px-2.5 py-0.5 font-semibold text-xs text-blue-800">
+              <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs font-semibold text-kd-primary">
                 {courseTitle}
               </span>
             ) : null}
             {[preview.grade, preview.subject].filter(Boolean).length > 0 ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700">
+              <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text">
                 {[preview.grade, preview.subject].filter(Boolean).join(" • ")}
               </span>
             ) : null}
           </div>
 
-          <CardTitle className="font-[family-name:var(--font-outfit)] font-extrabold text-2xl text-[#12243E]">
-            {classTitle}
-          </CardTitle>
-          <CardDescription className="text-slate-600">
+          <h1 className="font-heading text-2xl font-bold text-kd-text">{classTitle}</h1>
+          <CardDescription className="text-kd-text-muted">
             Invited by{" "}
             {preview.teacherSlug ? (
-              <Link href={`/t/${preview.teacherSlug}`} className="font-semibold text-[#1769D2] hover:underline">
+              <Link href={`/t/${preview.teacherSlug}`} className="font-semibold text-kd-primary hover:underline">
                 {preview.teacherName}
               </Link>
             ) : (
-              <strong className="text-slate-800">{preview.teacherName}</strong>
+              <strong className="text-kd-text">{preview.teacherName}</strong>
             )}
           </CardDescription>
         </CardHeader>
       </Card>
 
       {step === "details" ? (
-        <Card className="border-slate-200/90 bg-white shadow-sm">
+        <Card className="border-kd-border bg-kd-surface shadow-sm">
           <CardHeader>
             <CardTitle className="text-lg">Accept Invite &amp; Join Class</CardTitle>
             <CardDescription>
@@ -249,7 +247,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="invite-name">Full Name</FieldLabel>
                 <div className="relative">
-                  <User className="absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <User className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
                     id="invite-name"
                     required
@@ -264,7 +262,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="invite-phone">Mobile Number</FieldLabel>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <Phone className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
                     id="invite-phone"
                     type="tel"
@@ -281,7 +279,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <Field className="gap-1.5">
                 <FieldLabel htmlFor="invite-email">Email Address</FieldLabel>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <Mail className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
                     id="invite-email"
                     type="email"
@@ -298,7 +296,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <Button
                 type="submit"
                 disabled={submittingDetails}
-                className="w-full rounded-xl bg-[#1769D2] py-5 font-semibold text-white hover:bg-[#1152AA]"
+                className="w-full rounded-xl bg-kd-primary py-5 font-semibold text-kd-primary-fg hover:bg-kd-primary-hover"
               >
                 {submittingDetails ? (
                   <>
@@ -316,7 +314,7 @@ export function JoinClassFlow({ code }: { code: string }) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-slate-200/90 bg-white shadow-sm">
+        <Card className="border-kd-border bg-kd-surface shadow-sm">
           <CardHeader>
             <div className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-xs text-emerald-700">
               <CheckCircle2 className="size-3.5" />
@@ -324,7 +322,7 @@ export function JoinClassFlow({ code }: { code: string }) {
             </div>
             <CardTitle className="text-lg">Verify Email &amp; Set Password</CardTitle>
             <CardDescription>
-              Enter the 6-digit verification code sent to <strong className="text-slate-800">{email}</strong>
+              Enter the 6-digit verification code sent to <strong className="text-kd-text">{email}</strong>
               {hasExistingPassword
                 ? " to confirm your email and open your class."
                 : " and choose a password to unlock your class materials and quizzes."}
@@ -339,14 +337,14 @@ export function JoinClassFlow({ code }: { code: string }) {
                     type="button"
                     disabled={resending || resendCooldown > 0}
                     onClick={() => void handleResend()}
-                    className="inline-flex items-center gap-1 font-semibold text-xs text-[#1769D2] hover:underline disabled:opacity-50"
+                    className="inline-flex items-center gap-1 font-semibold text-xs text-kd-primary hover:underline disabled:opacity-50"
                   >
                     <RefreshCw className="size-3" />
                     {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
                   </button>
                 </div>
                 <div className="relative">
-                  <KeyRound className="absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <KeyRound className="absolute left-3 top-2.5 size-4 text-kd-text-muted" />
                   <Input
                     id="invite-otp"
                     required
@@ -376,7 +374,7 @@ export function JoinClassFlow({ code }: { code: string }) {
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-2.5 text-kd-text-muted hover:text-kd-text-muted"
                     aria-label="Toggle password visibility"
                   >
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -401,7 +399,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <Button
                 type="submit"
                 disabled={submittingVerify}
-                className="w-full rounded-xl bg-[#1769D2] py-5 font-semibold text-white hover:bg-[#1152AA]"
+                className="w-full rounded-xl bg-kd-primary py-5 font-semibold text-kd-primary-fg hover:bg-kd-primary-hover"
               >
                 {submittingVerify ? (
                   <>
@@ -419,7 +417,7 @@ export function JoinClassFlow({ code }: { code: string }) {
               <button
                 type="button"
                 onClick={() => setStep("details")}
-                className="w-full text-center text-xs text-slate-500 hover:text-slate-700 hover:underline"
+                className="w-full text-center text-xs text-kd-text-muted hover:text-kd-text hover:underline"
               >
                 Use a different email or mobile number
               </button>

@@ -19,6 +19,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
 import { deleteClientCookie, getClientCookie } from "@/lib/cookie.client";
 import { getGuestQuizCount } from "@/lib/guest-session";
+import { courseKindFromTitle } from "@/lib/public-catalog";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { safeJson } from "@/lib/safe-json";
 import { cn } from "@/lib/utils";
@@ -78,33 +79,89 @@ export function PublicQuizResult() {
     })();
   }, [token]);
 
+  const isDriving = courseKindFromTitle(attempt?.quiz.course.title) === "driving";
+  const themeClass = isDriving ? "public-legacy-theme" : "public-site-theme";
+  const pageClass = cn(themeClass, isDriving ? "bg-[#f4f7fb] text-slate-900" : "bg-kd-bg text-kd-text");
+  const mutedClass = isDriving ? "text-slate-500" : "text-kd-text-muted";
+  const headingClass = isDriving
+    ? "font-[family-name:var(--font-outfit)] text-slate-900"
+    : "font-[family-name:var(--font-jakarta)] text-kd-text";
+  const actionClass =
+    !isDriving &&
+    "h-11 rounded-lg bg-kd-primary font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40";
+  const outlineClass =
+    !isDriving &&
+    "h-11 rounded-lg border-kd-primary bg-transparent text-kd-primary hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:ring-kd-primary/40 dark:border-kd-primary dark:bg-transparent dark:hover:bg-kd-surface-alt";
+  const successClass = isDriving ? "text-emerald-600" : "text-kd-success";
+  const failureClass = isDriving ? "text-red-500" : "text-kd-live";
+  const badgeClass = isDriving ? "border-slate-300 text-slate-600" : "border-kd-border text-kd-text-muted";
+
   const header = (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4 md:h-16 md:px-6">
+    <header
+      className={cn(
+        "sticky top-0 z-30 border-b backdrop-blur-md",
+        isDriving ? "border-slate-200/80 bg-white/90" : "border-kd-border bg-kd-surface/95",
+      )}
+    >
+      <div
+        className={cn(
+          "flex h-14 items-center justify-between gap-3 md:h-16",
+          isDriving ? "mx-auto w-full max-w-3xl px-4 md:px-6" : "public-container",
+        )}
+      >
         <Link href="/" className="flex shrink-0 items-center">
           <BrandLogo className="h-8 w-auto md:h-9" priority />
         </Link>
         <div className="flex items-center gap-2">
-          <LanguageSwitcher value={locale} onChange={setLocale} />
+          <LanguageSwitcher
+            value={locale}
+            onChange={setLocale}
+            menuClassName={themeClass}
+            className={
+              !isDriving
+                ? "border-kd-border bg-kd-surface text-kd-text hover:border-kd-primary hover:text-kd-primary [&_svg]:text-kd-text-muted"
+                : undefined
+            }
+          />
 
           {authUser === undefined ? (
             <div className="flex items-center gap-1.5" aria-busy="true" aria-label="Loading account">
-              <span className="hidden h-9 w-[4.5rem] animate-pulse rounded-full bg-slate-200/90 sm:inline-block" />
-              <span className="inline-block h-9 w-[7.5rem] animate-pulse rounded-full bg-slate-200/90 sm:w-[9.5rem]" />
+              <span
+                className={cn(
+                  "hidden h-9 w-18 animate-pulse rounded-full sm:inline-block",
+                  isDriving ? "bg-slate-200/90" : "bg-kd-surface-alt",
+                )}
+              />
+              <span
+                className={cn(
+                  "inline-block h-9 w-[7.5rem] animate-pulse rounded-full sm:w-[9.5rem]",
+                  isDriving ? "bg-slate-200/90" : "bg-kd-surface-alt",
+                )}
+              />
             </div>
           ) : authUser ? (
-            <ProfileMenu user={authUser} />
+            <ProfileMenu user={authUser} themeClass={themeClass} />
           ) : (
             <div className="flex items-center gap-1.5">
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-[#1563b8]/40 hover:text-[#1563b8] sm:px-3.5"
+                className={cn(
+                  "inline-flex h-9 items-center border px-3 text-xs font-semibold transition sm:px-3.5",
+                  isDriving
+                    ? "rounded-full border-slate-200 bg-white text-slate-600 shadow-sm hover:border-[#1563b8]/40 hover:text-[#1563b8]"
+                    : "rounded-lg border-kd-primary text-kd-primary hover:bg-kd-surface-alt",
+                )}
               >
                 {t("public.nav.login")}
               </Link>
               <Link
                 href="/student/register"
-                className="inline-flex h-9 items-center rounded-full bg-[#1563b8] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#114f94] sm:px-3.5"
+                className={cn(
+                  "inline-flex h-9 items-center px-3 text-xs font-semibold transition sm:px-3.5",
+                  isDriving
+                    ? "rounded-full bg-[#1563b8] text-white shadow-sm hover:bg-[#114f94]"
+                    : "rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover",
+                )}
               >
                 {t("public.nav.register")}
               </Link>
@@ -117,18 +174,23 @@ export function PublicQuizResult() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb]">
+      <div className={cn("min-h-screen", pageClass)}>
         {header}
-        <PublicContentSkeleton variant="detail" className="py-10" />
+        <div className="public-container">
+          <PublicContentSkeleton variant="detail" className="max-w-none px-0 py-7" />
+        </div>
       </div>
     );
   }
 
   if (error || !attempt) {
     return (
-      <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
+      <div className={cn("min-h-screen", pageClass)}>
         {header}
-        <PublicCenteredError message={error ?? "Result not found."} />
+        <PublicCenteredError
+          className="[&_p]:text-kd-text-muted [&_svg]:text-kd-primary"
+          message={error ?? "Result not found."}
+        />
       </div>
     );
   }
@@ -141,17 +203,27 @@ export function PublicQuizResult() {
   }).length;
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
+    <div className={cn("min-h-screen", pageClass)}>
       {header}
 
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 pb-16 md:px-6">
+      <main
+        className={cn(
+          "flex flex-col gap-6 pb-16",
+          isDriving ? "mx-auto max-w-3xl px-4 pt-6 md:px-6" : "public-container pt-5 sm:pt-7",
+        )}
+      >
         {showRegisterCta && (
-          <div className="rounded-2xl border border-[#bcd8ff] bg-[#eef6ff] px-5 py-4 text-sm">
-            <p className="font-bold text-slate-900">Wow! You&apos;ve completed {quizCount} quizzes!</p>
-            <p className="mt-1 text-slate-600">
+          <div
+            className={cn(
+              "rounded-2xl border px-5 py-4 text-sm",
+              isDriving ? "border-[#bcd8ff] bg-[#eef6ff]" : "border-kd-border bg-kd-surface-alt",
+            )}
+          >
+            <p className="font-bold">Wow! You&apos;ve completed {quizCount} quizzes!</p>
+            <p className={cn("mt-1", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
               Create a free permanent account to save your badges and compete on the school leaderboard.
             </p>
-            <Button asChild variant="brand" className="mt-3 font-semibold" size="sm">
+            <Button asChild variant="brand" className={cn("mt-3 font-semibold", actionClass)} size="sm">
               <Link href="/student/register">Register now</Link>
             </Button>
           </div>
@@ -160,27 +232,27 @@ export function PublicQuizResult() {
         <section
           className={cn(
             "rounded-2xl border-2 px-6 py-10 text-center",
-            isPassed ? "border-emerald-500/40 bg-emerald-50" : "border-red-400/40 bg-red-50",
+            isDriving
+              ? isPassed
+                ? "border-emerald-500/40 bg-emerald-50"
+                : "border-red-400/40 bg-red-50"
+              : cn("bg-kd-surface", isPassed ? "border-kd-success/35" : "border-kd-live/35"),
           )}
         >
           {isPassed ? (
-            <Award className="mx-auto size-14 text-emerald-600" />
+            <Award className={cn("mx-auto size-14", successClass)} />
           ) : (
-            <XCircle className="mx-auto size-14 text-red-500" />
+            <XCircle className={cn("mx-auto size-14", failureClass)} />
           )}
-          <h1 className="mt-3 font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-slate-900">
-            {localize(attempt.quiz.title, locale)}
-          </h1>
-          <p className="text-sm text-slate-500">{localize(attempt.quiz.course.title, locale)}</p>
-          <p className="mt-4 text-sm text-slate-500">Your score</p>
-          <p className={cn("text-5xl font-extrabold", isPassed ? "text-emerald-600" : "text-red-500")}>
-            {attempt.finalScore}%
-          </p>
+          <h1 className={cn("mt-3 text-2xl font-extrabold", headingClass)}>{localize(attempt.quiz.title, locale)}</h1>
+          <p className={cn("text-sm", mutedClass)}>{localize(attempt.quiz.course.title, locale)}</p>
+          <p className={cn("mt-4 text-sm", mutedClass)}>Your score</p>
+          <p className={cn("text-5xl font-extrabold", isPassed ? successClass : failureClass)}>{attempt.finalScore}%</p>
           <Progress value={attempt.finalScore} className="mx-auto mt-3 h-2 w-48" />
-          <p className="mt-3 font-medium text-slate-800">
+          <p className={cn("mt-3 font-medium", isDriving && "text-slate-800")}>
             {isPassed ? "Congratulations, you passed!" : "Keep practising — you can try another quiz!"}
           </p>
-          <Badge variant="outline" className="mt-3 border-slate-300 text-slate-600">
+          <Badge variant="outline" className={cn("mt-3", badgeClass)}>
             Pass mark {attempt.quiz.passingScorePercentage}%
           </Badge>
         </section>
@@ -195,9 +267,7 @@ export function PublicQuizResult() {
         />
 
         <section className="space-y-3">
-          <h2 className="font-[family-name:var(--font-outfit)] text-lg font-extrabold text-slate-900">
-            Review answers
-          </h2>
+          <h2 className={cn("text-lg font-extrabold", headingClass)}>Review answers</h2>
           {attempt.quiz.questions.map((question, index) => {
             const response = attempt.responses.find((r) => r.questionId === question.id);
             const selected = question.choices.find((c) => c.id === response?.selectedChoiceId);
@@ -208,31 +278,37 @@ export function PublicQuizResult() {
               <article
                 key={question.id}
                 className={cn(
-                  "rounded-2xl border bg-white p-4 shadow-sm",
-                  isCorrect ? "border-emerald-500/30" : "border-red-400/30",
+                  "rounded-2xl border p-4",
+                  isDriving
+                    ? cn("bg-white shadow-sm", isCorrect ? "border-emerald-500/30" : "border-red-400/30")
+                    : cn("bg-kd-surface", isCorrect ? "border-kd-success/30" : "border-kd-live/30"),
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2">
-                    <Badge variant="outline" className="border-slate-300 text-slate-600">
+                    <Badge variant="outline" className={badgeClass}>
                       Q{index + 1}
                     </Badge>
-                    <p className="text-sm font-medium text-slate-800">{localize(question.questionText, locale)}</p>
+                    <p className={cn("text-sm font-medium", isDriving && "text-slate-800")}>
+                      {localize(question.questionText, locale)}
+                    </p>
                   </div>
                   {isCorrect ? (
-                    <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className={cn("size-5 shrink-0", isDriving ? "text-emerald-500" : successClass)} />
                   ) : (
-                    <XCircle className="size-5 shrink-0 text-red-500" />
+                    <XCircle className={cn("size-5 shrink-0", failureClass)} />
                   )}
                 </div>
                 <p className="mt-2 text-sm">
-                  <span className="text-slate-500">Your answer: </span>
+                  <span className={mutedClass}>Your answer: </span>
                   {selected ? localize(selected.choiceText, locale) : "No answer"}
                 </p>
                 {!isCorrect && correct && (
                   <p className="text-sm">
-                    <span className="text-slate-500">Correct: </span>
-                    <span className="font-medium text-emerald-700">{localize(correct.choiceText, locale)}</span>
+                    <span className={mutedClass}>Correct: </span>
+                    <span className={cn("font-medium", isDriving ? "text-emerald-700" : successClass)}>
+                      {localize(correct.choiceText, locale)}
+                    </span>
                   </p>
                 )}
               </article>
@@ -241,13 +317,16 @@ export function PublicQuizResult() {
         </section>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild variant="brand" className="flex-1 font-semibold">
+          <Button asChild variant="brand" className={cn("flex-1 font-semibold", actionClass)}>
             <Link href="/">Try another quiz</Link>
           </Button>
           <Button
             asChild
             variant="outline"
-            className="flex-1 border-[#1563b8] font-semibold text-[#1563b8] hover:bg-[#eef6ff]"
+            className={cn(
+              "flex-1 font-semibold",
+              isDriving ? "border-[#1563b8] text-[#1563b8] hover:bg-[#eef6ff]" : outlineClass,
+            )}
           >
             <Link href={`/leaderboard?module=${attempt.quiz.moduleId || ""}`}>
               View Your Position on the Leaderboard

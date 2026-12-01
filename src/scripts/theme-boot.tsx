@@ -38,15 +38,28 @@ export function ThemeBootScript() {
         var path = location.pathname || "";
         var isAdminChrome =
           path.indexOf("/admin") === 0 ||
-          path.indexOf("/teacher") === 0 ||
+          path === "/teacher" || (path.indexOf("/teacher/") === 0 && path !== "/teacher/register") ||
           path.indexOf("/dashboard") === 0 ||
           path.indexOf("/mail") === 0 ||
           path.indexOf("/chat") === 0;
 
-        // Public marketing pages keep static light defaults from SSR — skip cookie work.
+        // Public & student marketplace pages: resolve saved 'kadaima_theme' or OS system preference pre-paint
         if (!isAdminChrome) {
-          root.classList.remove("dark");
-          root.style.colorScheme = "light";
+          var savedPublicMode = null;
+          try {
+            savedPublicMode = window.localStorage.getItem("kadaima_theme");
+          } catch (e) {}
+          var pubMode =
+            savedPublicMode === "light" || savedPublicMode === "dark" || savedPublicMode === "system"
+              ? savedPublicMode
+              : "system";
+          var resolvedPublic =
+            pubMode === "system" && window.matchMedia
+              ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+              : pubMode;
+          root.classList.toggle("dark", resolvedPublic === "dark");
+          root.setAttribute("data-public-theme", pubMode);
+          root.style.colorScheme = resolvedPublic === "dark" ? "dark" : "light";
           return;
         }
 

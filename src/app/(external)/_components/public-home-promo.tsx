@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-
 import { ArrowRight } from "lucide-react";
 
 import { useI18n } from "@/hooks/use-i18n";
 import type { HomepageLocalized } from "@/lib/public-quizzes";
-import { cn } from "@/lib/utils";
 
 function pickLocalized(value: HomepageLocalized | null | undefined, locale: string): string {
   if (!value) return "";
@@ -33,34 +31,32 @@ export function PublicHomePromo({
   const title = pickLocalized(promo.title, locale);
   const description = pickLocalized(promo.description, locale);
   const ctaLabel = pickLocalized(promo.ctaLabel, locale);
-  const href = promo.ctaHref?.trim() || "/partner";
+  const href = promo.ctaHref?.trim() || "/courses";
 
   if (!title && !description) return null;
 
   return (
-    <section
-      className={cn(
-        "mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#eef6ff] via-white to-[#f8fafc] p-5 shadow-sm sm:rounded-3xl sm:p-7",
-      )}
-    >
+    <section className="overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface p-5 sm:p-7">
       {badge ? (
-        <span className="inline-flex rounded-full bg-[#1563b8]/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#1563b8] ring-1 ring-[#1563b8]/15">
+        <span className="inline-flex rounded-md border border-kd-border bg-kd-surface-alt px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-kd-primary uppercase">
           {badge}
         </span>
       ) : null}
       {title ? (
-        <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        <h2 className="mt-2.5 font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-kd-text sm:text-2xl">
           {title}
         </h2>
       ) : null}
-      {description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">{description}</p> : null}
+      {description ? (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-kd-text-muted">{description}</p>
+      ) : null}
       {ctaLabel ? (
         <Link
           href={href}
-          className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-[#1563b8] px-5 text-sm font-semibold text-white transition hover:bg-[#114f94]"
+          className="mt-4 inline-flex h-11 items-center gap-2 rounded-[8px] bg-kd-primary px-5 text-sm font-semibold text-kd-primary-fg transition hover:bg-kd-primary-hover"
         >
-          {ctaLabel}
-          <ArrowRight className="size-4" />
+          <span>{ctaLabel}</span>
+          <ArrowRight className="size-4" aria-hidden />
         </Link>
       ) : null}
     </section>

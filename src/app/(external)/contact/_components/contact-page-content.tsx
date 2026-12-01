@@ -68,7 +68,7 @@ const SUPPORT_CARDS = [
 ] as const;
 
 const fieldClass =
-  "h-11 rounded-xl border-slate-200 bg-white shadow-none focus-visible:border-[#1563b8] focus-visible:ring-[#1563b8]/20";
+  "h-11 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/25 dark:bg-kd-surface";
 
 export function ContactPageContent() {
   const searchParams = useSearchParams();
@@ -101,136 +101,132 @@ export function ContactPageContent() {
 
   return (
     <PublicQuizShell>
-      <div className="relative flex-1 overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(ellipse_at_top_left,_rgba(43,127,255,0.16),_transparent_55%),radial-gradient(ellipse_at_top,_rgba(186,220,255,0.35),_transparent_50%)]"
-        />
+      <main className="public-container flex-1 py-5 sm:py-7">
+        <header className="mb-5 max-w-2xl sm:mb-7">
+          <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-kd-text sm:text-[34px]">
+            Get in Touch
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-kd-text-muted md:text-base">
+            Whether you&apos;re a student seeking academic clarity or a teacher aiming to empower your classroom, our
+            team is here to support your journey towards excellence.
+          </p>
+        </header>
 
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-10 md:px-6 md:py-14">
-          <header className="mx-auto mb-10 max-w-2xl text-center md:mb-12">
-            <h1 className="font-[family-name:var(--font-outfit)] text-3xl font-bold tracking-tight text-[#123a6b] md:text-4xl">
-              Get in Touch
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-500 md:text-base">
-              Whether you&apos;re a student seeking academic clarity or a teacher aiming to empower your classroom, our
-              team is here to support your journey towards excellence.
-            </p>
-          </header>
+        <div className="grid max-w-5xl items-stretch gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-5">
+          <form
+            onSubmit={onSubmit}
+            className="flex h-full flex-col rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-6"
+          >
+            <div className="mx-auto flex h-full w-full max-w-lg flex-1 flex-col items-center">
+              <BrandLogo className="h-9 w-auto md:h-10" priority />
+              <h2 className="mt-4 text-center text-lg font-semibold text-kd-text">Send us a Message</h2>
 
-          <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8">
-            <form
-              onSubmit={onSubmit}
-              className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] sm:p-8"
-            >
-              <div className="mx-auto flex h-full w-full max-w-lg flex-1 flex-col items-center">
-                <BrandLogo className="h-9 w-auto md:h-10" priority />
-                <h2 className="mt-4 text-center text-lg font-semibold text-[#123a6b]">Send us a Message</h2>
-
-                <div className="mt-6 grid w-full gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="contact-name" className="text-slate-700">
-                      Full Name
-                    </Label>
-                    <Input
-                      id="contact-name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="E.g. Kamal Perera"
-                      className={fieldClass}
-                      autoComplete="name"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="contact-email" className="text-slate-700">
-                      Email Address
-                    </Label>
-                    <Input
-                      id="contact-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="kamal@example.com"
-                      className={fieldClass}
-                      autoComplete="email"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4 w-full space-y-1.5">
-                  <Label htmlFor="contact-subject" className="text-slate-700">
-                    Subject
+              <div className="mt-6 grid w-full gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="contact-name" className="text-kd-text">
+                    Full Name
                   </Label>
-                  <Select value={subject || undefined} onValueChange={setSubject}>
-                    <SelectTrigger id="contact-subject" className={cn(fieldClass, "w-full")}>
-                      <SelectValue placeholder="Select a topic" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SUBJECTS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="mt-4 flex min-h-0 w-full flex-1 flex-col space-y-1.5">
-                  <Label htmlFor="contact-message" className="text-slate-700">
-                    Your Message
-                  </Label>
-                  <Textarea
-                    id="contact-message"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="How can we help you today?"
-                    className="min-h-28 w-full flex-1 rounded-xl border-slate-200 bg-white shadow-none focus-visible:border-[#1563b8] focus-visible:ring-[#1563b8]/20"
+                  <Input
+                    id="contact-name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="E.g. Kamal Perera"
+                    className={fieldClass}
+                    autoComplete="name"
                   />
                 </div>
-
-                <Button
-                  type="submit"
-                  variant="brand"
-                  disabled={sending}
-                  className="mt-6 h-11 w-full shrink-0 px-5 font-semibold sm:w-auto"
-                >
-                  {sending ? "Opening…" : "Send Message"}
-                  <Send className="size-4" />
-                </Button>
+                <div className="space-y-1.5">
+                  <Label htmlFor="contact-email" className="text-kd-text">
+                    Email Address
+                  </Label>
+                  <Input
+                    id="contact-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="kamal@example.com"
+                    className={fieldClass}
+                    autoComplete="email"
+                  />
+                </div>
               </div>
-            </form>
 
-            <div className="flex h-full flex-col gap-4">
-              {SUPPORT_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <div
-                    key={card.title}
-                    className="flex flex-1 items-center rounded-2xl border border-[#d7e8ff] bg-[#eef6ff] p-5"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1563b8] shadow-sm">
-                        <Icon className="size-5" strokeWidth={1.75} />
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <h3 className="font-semibold text-slate-900">{card.title}</h3>
-                        <p className="text-sm text-slate-500">{card.description}</p>
-                        <a
-                          href={`mailto:${card.email}`}
-                          className="inline-block text-sm font-medium text-[#1563b8] hover:underline"
-                        >
-                          {card.email}
-                        </a>
-                        <p className="text-xs text-slate-400">{card.meta}</p>
-                      </div>
+              <div className="mt-4 w-full space-y-1.5">
+                <Label htmlFor="contact-subject" className="text-kd-text">
+                  Subject
+                </Label>
+                <Select value={subject || undefined} onValueChange={setSubject}>
+                  <SelectTrigger id="contact-subject" className={cn(fieldClass, "w-full data-[size=default]:h-11")}>
+                    <SelectValue placeholder="Select a topic" />
+                  </SelectTrigger>
+                  <SelectContent className="border-kd-border bg-kd-surface text-kd-text">
+                    {SUBJECTS.map((item) => (
+                      <SelectItem
+                        key={item.value}
+                        value={item.value}
+                        className="focus:bg-kd-surface-alt focus:text-kd-text"
+                      >
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="mt-4 flex min-h-0 w-full flex-1 flex-col space-y-1.5">
+                <Label htmlFor="contact-message" className="text-kd-text">
+                  Your Message
+                </Label>
+                <Textarea
+                  id="contact-message"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="How can we help you today?"
+                  className="min-h-28 w-full flex-1 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/25 dark:bg-kd-surface"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                disabled={sending}
+                className="mt-6 h-11 w-full shrink-0 px-5 font-semibold sm:w-auto rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/30"
+              >
+                {sending ? "Opening…" : "Send Message"}
+                <Send className="size-4" />
+              </Button>
+            </div>
+          </form>
+
+          <div className="flex h-full flex-col gap-4">
+            {SUPPORT_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="flex flex-1 items-center rounded-2xl border border-kd-border bg-kd-surface p-4 sm:p-5"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
+                      <Icon className="size-5" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <h2 className="font-semibold text-kd-text">{card.title}</h2>
+                      <p className="text-sm text-kd-text-muted">{card.description}</p>
+                      <a
+                        href={`mailto:${card.email}`}
+                        className="inline-block break-all text-sm font-medium text-kd-primary hover:underline"
+                      >
+                        {card.email}
+                      </a>
+                      <p className="text-xs text-kd-text-muted">{card.meta}</p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-      </div>
+      </main>
     </PublicQuizShell>
   );
 }

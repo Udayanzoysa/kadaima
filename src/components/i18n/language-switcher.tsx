@@ -23,6 +23,7 @@ type Props = {
    */
   variant?: "dropdown" | "compact" | "pills" | "buttons";
   className?: string;
+  menuClassName?: string;
   showIcon?: boolean;
 };
 
@@ -32,6 +33,7 @@ export function LanguageSwitcher({
   languages,
   variant = "dropdown",
   className,
+  menuClassName,
   showIcon = true,
 }: Props) {
   const options = languages?.length ? LOCALES.filter((l) => languages.includes(l.code)) : LOCALES;
@@ -75,7 +77,7 @@ export function LanguageSwitcher({
           <ChevronDown className="size-3.5 shrink-0 opacity-60" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[10rem]">
+      <DropdownMenuContent align="end" className={cn("min-w-[10rem]", menuClassName)}>
         {options.map((l) => {
           const selected = l.code === active.code;
           return (

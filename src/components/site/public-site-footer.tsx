@@ -29,6 +29,7 @@ type PublicSiteFooterProps = {
   poweredByBefore?: string;
   poweredByAfter?: string;
   withMobileNavPad?: boolean;
+  isMarketplaceTheme?: boolean;
   className?: string;
 };
 
@@ -38,17 +39,37 @@ function formatWhatsappHref(e164: string) {
   return `https://wa.me/${digits}?text=${encodeURIComponent("Hi Kadaima!")}`;
 }
 
-function DesktopLinkCol({ heading, links }: { heading: string; links: PublicFooterLink[] }) {
+function DesktopLinkCol({
+  heading,
+  links,
+  isMarketplaceTheme,
+}: {
+  heading: string;
+  links: PublicFooterLink[];
+  isMarketplaceTheme?: boolean;
+}) {
   if (links.length === 0) return null;
   return (
     <div className="hidden flex-col gap-2 md:flex">
-      <h2 className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{heading}</h2>
+      <h2
+        className={cn(
+          "text-[11px] font-bold tracking-wider uppercase",
+          isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500",
+        )}
+      >
+        {heading}
+      </h2>
       <nav aria-label={heading} className="flex flex-col gap-1.5">
         {links.map((link) => (
           <Link
             key={`${link.href}-${link.label}`}
             href={link.href}
-            className="rounded-sm py-0.5 text-xs font-medium text-slate-600 transition hover:text-[#1769D2]"
+            className={cn(
+              "rounded-sm py-0.5 text-xs font-medium transition",
+              isMarketplaceTheme
+                ? "text-kd-text-muted hover:text-kd-primary"
+                : "text-slate-600 hover:text-[#1769D2]",
+            )}
           >
             {link.label}
           </Link>
@@ -59,7 +80,7 @@ function DesktopLinkCol({ heading, links }: { heading: string; links: PublicFoot
 }
 
 /**
- * Modern Kadaima public footer — matches Image 3 design specifications.
+ * Modern Kadaima public footer — supports semantic marketplace light/dark tokens and quiz defaults.
  */
 export function PublicSiteFooter({
   copyright,
@@ -77,6 +98,7 @@ export function PublicSiteFooter({
   poweredByBefore,
   poweredByAfter,
   withMobileNavPad = true,
+  isMarketplaceTheme = false,
   className,
 }: PublicSiteFooterProps) {
   const whatsappHref = formatWhatsappHref(whatsappE164);
@@ -85,30 +107,45 @@ export function PublicSiteFooter({
   return (
     <footer
       className={cn(
-        "relative z-10 shrink-0 border-t border-[#DFE7F1] bg-[#F6F9FD]",
+        "relative z-10 shrink-0 border-t",
+        isMarketplaceTheme
+          ? "border-kd-border bg-kd-surface text-kd-text"
+          : "border-[#DFE7F1] bg-[#F6F9FD]",
         withMobileNavPad ? "pb-[max(4.25rem,calc(3.25rem+env(safe-area-inset-bottom)))] md:pb-0" : null,
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <div
+        className={cn(
+          "py-8 sm:py-10",
+          isMarketplaceTheme ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
+        )}
+      >
         {/* Mobile: compact stack */}
         <div className="flex flex-col items-center gap-4 text-center md:hidden">
           <Link href="/" className="inline-flex transition hover:opacity-90" aria-label="Kadaima home">
             <BrandLogo className="h-7 w-auto" />
           </Link>
-          <p className="max-w-xs text-xs text-slate-500">{aboutSummary}</p>
+          <p className={cn("max-w-xs text-xs", isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500")}>
+            {aboutSummary}
+          </p>
 
           <nav aria-label="Footer" className="flex max-w-sm flex-wrap items-center justify-center gap-x-2 gap-y-1">
             {allLinks.map((link, i) => (
               <span key={`${link.href}-${link.label}`} className="inline-flex items-center gap-2">
                 {i > 0 ? (
-                  <span className="text-slate-300" aria-hidden>
+                  <span className={isMarketplaceTheme ? "text-kd-border" : "text-slate-300"} aria-hidden>
                     ·
                   </span>
                 ) : null}
                 <Link
                   href={link.href}
-                  className="rounded px-1 py-0.5 text-xs font-medium text-slate-600 transition hover:text-[#1769D2]"
+                  className={cn(
+                    "rounded px-1 py-0.5 text-xs font-medium transition",
+                    isMarketplaceTheme
+                      ? "text-kd-text-muted hover:text-kd-primary"
+                      : "text-slate-600 hover:text-[#1769D2]",
+                  )}
                 >
                   {link.label}
                 </Link>
@@ -137,29 +174,48 @@ export function PublicSiteFooter({
               <a
                 href={`mailto:${infoEmail}`}
                 title={infoEmail}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#DFE7F1] bg-white px-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-[#1769D2]/40 hover:text-[#1769D2]"
+                className={cn(
+                  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold shadow-xs transition",
+                  isMarketplaceTheme
+                    ? "border-kd-border bg-kd-bg text-kd-text hover:border-kd-primary hover:text-kd-primary"
+                    : "border-[#DFE7F1] bg-white text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]",
+                )}
               >
-                <Mail className="size-3.5 text-[#1769D2]" aria-hidden />
+                <Mail className={cn("size-3.5", isMarketplaceTheme ? "text-kd-primary" : "text-[#1769D2]")} aria-hidden />
                 {emailLabel}
               </a>
             </div>
           </div>
         </div>
 
-        {/* Desktop / tablet: 4 columns matching Image 3 */}
+        {/* Desktop / tablet: 4 columns */}
         <div className="hidden gap-8 md:grid md:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-3 lg:col-span-1">
             <Link href="/" className="inline-flex w-fit transition hover:opacity-90" aria-label="Kadaima home">
               <BrandLogo className="h-8 w-auto" />
             </Link>
-            <p className="max-w-xs text-xs leading-relaxed text-slate-500">{aboutSummary}</p>
+            <p
+              className={cn(
+                "max-w-xs text-xs leading-relaxed",
+                isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500",
+              )}
+            >
+              {aboutSummary}
+            </p>
           </div>
 
-          <DesktopLinkCol heading={usefulLinksHeading} links={links} />
-          <DesktopLinkCol heading={exploreLinksHeading} links={exploreLinks} />
+          <DesktopLinkCol heading={usefulLinksHeading} links={links} isMarketplaceTheme={isMarketplaceTheme} />
+          <DesktopLinkCol heading={exploreLinksHeading} links={exploreLinks} isMarketplaceTheme={isMarketplaceTheme} />
 
           <div className="flex max-w-[15.5rem] flex-col gap-2.5">
-            <h2 className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{getAppHeading}</h2>
+            <h2
+              className={cn(
+                "text-[11px] font-bold tracking-wider uppercase",
+                isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500",
+              )}
+            >
+              {getAppHeading}
+            </h2>
             <FooterAppStores comingSoonLabel={appStoresComingSoon} className="items-stretch" />
             <div className="grid grid-cols-2 gap-2">
               {whatsappHref ? (
@@ -176,9 +232,14 @@ export function PublicSiteFooter({
               <a
                 href={`mailto:${infoEmail}`}
                 title={infoEmail}
-                className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border border-[#DFE7F1] bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-xs transition hover:border-[#1769D2]/40 hover:text-[#1769D2]"
+                className={cn(
+                  "inline-flex h-8.5 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold shadow-xs transition",
+                  isMarketplaceTheme
+                    ? "border-kd-border bg-kd-bg text-kd-text hover:border-kd-primary hover:text-kd-primary"
+                    : "border-[#DFE7F1] bg-white text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2]",
+                )}
               >
-                <Mail className="size-3.5 text-[#1769D2]" aria-hidden />
+                <Mail className={cn("size-3.5", isMarketplaceTheme ? "text-kd-primary" : "text-[#1769D2]")} aria-hidden />
                 {emailLabel}
               </a>
             </div>
@@ -186,13 +247,23 @@ export function PublicSiteFooter({
         </div>
       </div>
 
-      <div className="border-t border-[#DFE7F1] bg-[#F0F4FA]">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 px-4 py-3 sm:flex-row sm:px-6">
-          <p className="text-xs text-slate-500">{copyright}</p>
+      <div
+        className={cn(
+          "border-t",
+          isMarketplaceTheme ? "border-kd-border bg-kd-surface-alt" : "border-[#DFE7F1] bg-[#F0F4FA]",
+        )}
+      >
+        <div
+          className={cn(
+            "flex flex-col items-center justify-between gap-1 py-3 sm:flex-row",
+            isMarketplaceTheme ? "public-container" : "mx-auto w-full max-w-6xl px-4 sm:px-6",
+          )}
+        >
+          <p className={cn("text-xs", isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-500")}>{copyright}</p>
           <FooterPoweredBy
             labelBefore={poweredByBefore}
             labelAfter={poweredByAfter}
-            className="text-xs text-slate-600"
+            className={cn("text-xs", isMarketplaceTheme ? "text-kd-text-muted" : "text-slate-600")}
           />
         </div>
       </div>

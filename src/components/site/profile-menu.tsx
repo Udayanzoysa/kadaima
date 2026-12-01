@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { CreditCard, CalendarDays, ChevronDown, GraduationCap, LayoutDashboard, LogOut, User as UserIcon } from "lucide-react";
+
+import {
+  CalendarDays,
+  ChevronDown,
+  CreditCard,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  User as UserIcon,
+} from "lucide-react";
 
 import {
   DropdownMenu,
@@ -15,6 +24,7 @@ import {
 import { useI18n } from "@/hooks/use-i18n";
 import { notifyAuthChanged } from "@/lib/auth-redirect";
 import { deleteClientCookie } from "@/lib/cookie.client";
+import { cn } from "@/lib/utils";
 
 export interface SiteAuthUser {
   name: string;
@@ -23,11 +33,17 @@ export interface SiteAuthUser {
   avatarUrl?: string | null;
 }
 
-export function ProfileMenu({ user }: { user: SiteAuthUser }) {
+export function ProfileMenu({ user, themeClass }: { user: SiteAuthUser; themeClass?: string }) {
   const { t } = useI18n();
   const isStudent = (user.team ?? "Student") === "Student";
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
   const initial = firstName.charAt(0).toUpperCase();
+  const marketplaceTheme = themeClass === "public-site-theme";
+  const itemClass = cn(
+    "min-h-10 cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-sm",
+    marketplaceTheme ? "text-foreground" : "text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]",
+  );
+  const iconClass = cn("size-4", marketplaceTheme ? "text-muted-foreground" : "text-slate-500");
 
   const handleLogout = () => {
     deleteClientCookie("session_token");
@@ -41,7 +57,12 @@ export function ProfileMenu({ user }: { user: SiteAuthUser }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-2 rounded-full px-2 py-1 text-slate-800 transition hover:bg-slate-100/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/40"
+          className={cn(
+            "inline-flex h-9 items-center gap-2 rounded-lg px-2 py-1 transition focus-visible:outline-hidden focus-visible:ring-2",
+            marketplaceTheme
+              ? "text-foreground hover:bg-accent focus-visible:ring-ring"
+              : "text-slate-800 hover:bg-slate-100/90 focus-visible:ring-[#1769D2]/40",
+          )}
           aria-label={`${user.name} account menu`}
         >
           {user.avatarUrl ? (
@@ -51,55 +72,62 @@ export function ProfileMenu({ user }: { user: SiteAuthUser }) {
               className="size-8 shrink-0 rounded-full object-cover ring-1 ring-slate-200"
             />
           ) : (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-tr from-[#1769D2] to-[#3B82F6] text-xs font-semibold text-white shadow-2xs ring-1 ring-[#1769D2]/20">
+            <span
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                marketplaceTheme ? "bg-primary text-primary-foreground" : "bg-[#1769D2] text-white",
+              )}
+            >
               {initial}
             </span>
           )}
-          <span className="hidden max-w-[8rem] truncate text-sm font-medium text-slate-800 sm:inline">
-            {firstName}
-          </span>
-          <ChevronDown className="size-3.5 text-slate-500 opacity-80" />
+          <span className="hidden max-w-24 truncate text-sm font-medium sm:inline">{firstName}</span>
+          <ChevronDown className="size-3.5 opacity-70" aria-hidden />
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-2xl p-2 shadow-xl shadow-slate-200/60 border-slate-100">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className={cn(themeClass, "w-56 rounded-xl border border-border p-1.5 shadow-lg ring-0")}
+      >
         <DropdownMenuLabel className="px-2.5 py-2 font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-semibold leading-none text-slate-900">{user.name}</p>
-            <p className="text-xs leading-none text-slate-500 truncate">{user.email}</p>
+            <p className="truncate text-sm font-semibold leading-none text-foreground">{user.name}</p>
+            <p className="truncate text-xs leading-none text-muted-foreground">{user.email}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1" />
 
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link href="/profile" className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]">
-              <UserIcon className="size-4 text-slate-500" />
+            <Link href="/profile" className={itemClass}>
+              <UserIcon className={iconClass} />
               {t("public.nav.myAccount") || t("public.nav.profile") || "My Account"}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/classes" className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]">
-              <GraduationCap className="size-4 text-slate-500" />
+            <Link href="/classes" className={itemClass}>
+              <GraduationCap className={iconClass} />
               {t("public.nav.myClasses")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/timetable" className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]">
-              <CalendarDays className="size-4 text-slate-500" />
+            <Link href="/timetable" className={itemClass}>
+              <CalendarDays className={iconClass} />
               {t("public.nav.timetable")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/payments" className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]">
-              <CreditCard className="size-4 text-slate-500" />
+            <Link href="/payments" className={itemClass}>
+              <CreditCard className={iconClass} />
               {t("public.nav.paymentsAndReceipts") || t("public.nav.payments")}
             </Link>
           </DropdownMenuItem>
           {!isStudent ? (
             <DropdownMenuItem asChild>
-              <Link href="/admin" className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-[#EBF3FE] hover:text-[#1769D2]">
-                <LayoutDashboard className="size-4 text-slate-500" />
+              <Link href="/admin" className={itemClass}>
+                <LayoutDashboard className={iconClass} />
                 {t("public.nav.dashboard")}
               </Link>
             </DropdownMenuItem>
@@ -107,10 +135,7 @@ export function ProfileMenu({ user }: { user: SiteAuthUser }) {
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator className="my-1" />
-        <DropdownMenuItem
-          onClick={handleLogout}
-          className="cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-sm text-red-600 focus:bg-red-50 focus:text-red-600"
-        >
+        <DropdownMenuItem onClick={handleLogout} variant="destructive" className={itemClass}>
           <LogOut className="size-4" />
           {t("public.nav.logout")}
         </DropdownMenuItem>

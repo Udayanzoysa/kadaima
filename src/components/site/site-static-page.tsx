@@ -15,15 +15,17 @@ export function SiteStaticPage({
 }) {
   return (
     <PublicQuizShell>
-      <main className="mx-auto w-full min-w-0 max-w-3xl flex-1 px-3 py-6 sm:px-4 sm:py-8 md:px-6 md:py-12">
-        <header className="mb-6 space-y-2 border-b border-slate-200 pb-5 sm:mb-8 sm:pb-6">
-          <h1 className="font-[family-name:var(--font-outfit)] text-xl font-bold tracking-tight break-words text-[#123a6b] sm:text-2xl md:text-3xl">
-            {title}
-          </h1>
-          {subtitle ? <p className="text-sm text-slate-500 md:text-base">{subtitle}</p> : null}
-        </header>
-        <div className="space-y-5 text-sm leading-relaxed text-slate-600 md:text-[15px] [&_h2]:mt-8 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-900 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
-          {children}
+      <main className="public-container flex-1 py-5 sm:py-7">
+        <div className="max-w-3xl space-y-5">
+          <header className="space-y-2">
+            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight break-words text-kd-text sm:text-[34px]">
+              {title}
+            </h1>
+            {subtitle ? <p className="text-sm text-kd-text-muted sm:text-base">{subtitle}</p> : null}
+          </header>
+          <div className="space-y-5 rounded-2xl border border-kd-border bg-kd-surface p-4 text-sm leading-relaxed text-kd-text-muted sm:p-6 sm:text-[15px] [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:font-[family-name:var(--font-jakarta)] [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-kd-text [&_h2:first-child]:mt-0 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+            {children}
+          </div>
         </div>
       </main>
     </PublicQuizShell>

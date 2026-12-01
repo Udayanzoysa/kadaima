@@ -2,10 +2,12 @@
 
 import type { ReactNode } from "react";
 
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
+import { ArrowLeft } from "lucide-react";
+
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { PublicThemeToggle } from "@/components/site/public-theme-toggle";
 import { cn } from "@/lib/utils";
 
 export function AuthShell({
@@ -26,17 +28,20 @@ export function AuthShell({
   className?: string;
 }) {
   return (
-    <div className="auth-form-surface flex min-h-dvh items-center justify-center bg-[#f4f7fb] px-4 py-10">
+    <main className="public-site-theme auth-form-surface relative flex min-h-dvh items-center justify-center bg-kd-bg px-4 py-16">
+      <div className="absolute top-3 right-4 sm:top-5 sm:right-6">
+        <PublicThemeToggle />
+      </div>
       <div
         className={cn(
-          "w-full max-w-[420px] rounded-2xl border border-white/80 bg-white px-6 py-8 shadow-[0_12px_40px_rgba(15,23,42,0.08)] sm:px-8 sm:py-10",
+          "w-full max-w-[420px] rounded-2xl border border-kd-border bg-kd-surface px-5 py-7 shadow-sm sm:px-8 sm:py-8",
           className,
         )}
       >
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandLogo className="mb-5 h-10 w-auto sm:h-11" priority />
-          <h1 className="font-bold text-2xl tracking-tight text-slate-900 sm:text-[1.65rem]">{title}</h1>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">{description}</p>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-kd-text sm:text-[1.65rem]">{title}</h1>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-kd-text-muted">{description}</p>
         </div>
 
         {children}
@@ -45,44 +50,44 @@ export function AuthShell({
           <Link
             prefetch={false}
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1563b8] transition-colors hover:text-[#114f94]"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-kd-primary hover:underline"
           >
             <ArrowLeft className="size-4" />
             {backLabel}
           </Link>
           {showSupport ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-kd-text-muted">
               Need more help?{" "}
-              <a href="mailto:support@kadaima.com" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+              <a href="mailto:support@kadaima.com" className="font-medium text-kd-primary hover:underline">
                 Contact Support
               </a>
             </p>
           ) : null}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export const authPrimaryButtonClass =
-  "h-11 w-full rounded-xl bg-[#1563b8] font-medium text-white shadow-sm hover:bg-[#114f94] focus-visible:border-[#1563b8] focus-visible:ring-[#1563b8]/30";
+  "h-11 w-full rounded-lg bg-[var(--auth-primary,#1563b8)] font-semibold text-[color:var(--auth-primary-fg,white)] hover:bg-[var(--auth-primary-hover,#114f94)] focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Keeps chrome autofill from painting over the field border */
 const authAutofillClass =
-  "autofill:[-webkit-text-fill-color:#0f172a] autofill:[caret-color:#0f172a] autofill:[box-shadow:inset_0_0_0_1000px_#ffffff] autofill:hover:[box-shadow:inset_0_0_0_1000px_#ffffff] autofill:focus:[box-shadow:inset_0_0_0_1000px_#ffffff]";
+  "autofill:[-webkit-text-fill-color:var(--auth-text,#0f172a)] autofill:[caret-color:var(--auth-text,#0f172a)] autofill:[box-shadow:inset_0_0_0_1000px_var(--auth-field-bg,#fff)]";
 
 /** Standalone inputs (password, plain text fields) */
 export const authInputClass = cn(
-  "h-11 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:border-[#1563b8] focus-visible:ring-3 focus-visible:ring-[#1563b8]/25",
+  "h-11 rounded-lg border border-[color:var(--auth-border,#cbd5e1)] bg-[var(--auth-field-bg,#fff)] text-sm text-[color:var(--auth-text,#0f172a)] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30",
   authAutofillClass,
 );
 
 /** Outer wrapper for icon + input groups — this is what draws the visible box */
 export const authInputGroupClass =
-  "relative h-11 isolate overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm transition-colors has-[[data-slot=input-group-control]:focus-visible]:border-[#1563b8] has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-[#1563b8]/25";
+  "relative isolate h-11 overflow-hidden rounded-lg border border-[color:var(--auth-border,#cbd5e1)] bg-[var(--auth-field-bg,#fff)] transition-colors has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/30";
 
 /** Inner control inside InputGroup — no second border */
 export const authInputGroupControlClass = cn(
-  "h-11 border-0 bg-transparent text-sm text-slate-900 shadow-none placeholder:text-slate-400 focus-visible:border-0 focus-visible:ring-0",
+  "h-11 border-0 bg-transparent text-sm text-[color:var(--auth-text,#0f172a)] shadow-none placeholder:text-muted-foreground focus-visible:border-0 focus-visible:ring-0",
   authAutofillClass,
 );

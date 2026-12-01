@@ -143,8 +143,8 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
     return (
       <div className="flex flex-col gap-4 text-center">
         <div className="space-y-1">
-          <div className="font-medium text-sm text-slate-900">Verify your Identity</div>
-          <div className="text-xs text-slate-500">
+          <div className="font-medium text-sm text-foreground">Verify your Identity</div>
+          <div className="text-xs text-muted-foreground">
             Enter the 6-digit TOTP code from your Google Authenticator or secondary auth application.
           </div>
         </div>
@@ -199,7 +199,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
           name="email"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="login-email" className="text-slate-600">
+              <FieldLabel htmlFor="login-email" className="text-muted-foreground">
                 Email Address
               </FieldLabel>
               <InputGroup
@@ -209,7 +209,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
                 )}
               >
                 <InputGroupAddon>
-                  <Mail className="size-4 text-slate-500" />
+                  <Mail className="size-4 text-muted-foreground" />
                 </InputGroupAddon>
                 <InputGroupInput
                   {...field}
@@ -232,19 +232,19 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="login-password" className="text-slate-600">
+                <FieldLabel htmlFor="login-password" className="text-muted-foreground">
                   Password
                 </FieldLabel>
                 <Link
                   prefetch={false}
                   href="/forgot-password"
-                  className="text-xs font-medium text-[#1563b8] hover:text-[#114f94] hover:underline"
+                  className="text-xs font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline hover:underline"
                 >
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
-                <LockKeyhole className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-slate-400" />
+                <LockKeyhole className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
                 <PasswordInput
                   {...field}
                   id="login-password"
@@ -273,7 +273,7 @@ export function LoginForm({ redirectTo, onSuccess }: LoginFormProps) {
                 disabled={isSubmitting}
               />
               <FieldContent>
-                <FieldLabel htmlFor="login-remember" className="font-normal text-slate-600">
+                <FieldLabel htmlFor="login-remember" className="font-normal text-muted-foreground">
                   Remember me for 30 days
                 </FieldLabel>
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

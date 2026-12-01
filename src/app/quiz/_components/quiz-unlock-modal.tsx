@@ -56,13 +56,14 @@ function loadPayHereScript(): Promise<void> {
   });
 }
 
-const fieldClass =
+const legacyFieldClass =
   "h-10 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#1563b8] focus:ring-2 focus:ring-[#1563b8]/25";
 
 export interface UnlockQuizTarget {
   id: string;
   title: string;
   priceLkr: number | null;
+  legacyTheme?: boolean;
 }
 
 type ModalStep = "account" | "pay";
@@ -465,34 +466,57 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
     return d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   })();
 
+  const legacyTheme = quiz?.legacyTheme;
+  const headingClass = legacyTheme ? "text-slate-900" : "font-[family-name:var(--font-jakarta)] text-kd-text";
+  const mutedClass = legacyTheme ? "text-slate-500" : "text-kd-text-muted";
+  const skeletonClass = legacyTheme ? "bg-slate-200/70" : "bg-kd-surface-alt";
+  const activeTabClass = legacyTheme ? "bg-white text-slate-900 shadow-sm" : "bg-kd-surface text-kd-primary";
+  const inactiveTabClass = legacyTheme
+    ? "text-slate-500 hover:text-slate-700"
+    : "text-kd-text-muted hover:text-kd-text";
+  const actionClass =
+    !legacyTheme &&
+    "h-11 rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40";
+  const fieldClass = legacyTheme
+    ? cn(legacyFieldClass, "h-9")
+    : "h-11 min-w-0 w-full rounded-lg border border-kd-border bg-kd-bg px-3 text-sm text-kd-text outline-hidden placeholder:text-kd-text-muted focus:border-kd-primary focus:ring-2 focus:ring-kd-primary/25";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
         className={cn(
-          "flex max-h-[min(92vh,780px)] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-0 shadow-2xl sm:max-w-[420px]",
+          "flex max-h-[min(92vh,780px)] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border p-0 shadow-2xl sm:max-w-[420px]",
+          legacyTheme
+            ? "public-legacy-theme border-slate-200/80 bg-white"
+            : "public-site-theme border-kd-border bg-kd-surface text-kd-text",
         )}
       >
         {step === "account" && (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <DialogHeader className="space-y-2 text-center sm:text-center">
               <BrandLogo className="mx-auto h-9 w-auto" />
-              <DialogTitle className="text-xl font-bold tracking-tight text-slate-900">
+              <DialogTitle className={cn("text-xl font-bold tracking-tight", headingClass)}>
                 {accountMode === "login" ? "Welcome back" : "Student registration"}
               </DialogTitle>
-              <DialogDescription className="text-sm text-slate-500">
+              <DialogDescription className={cn("text-sm", mutedClass)}>
                 {accountMode === "login"
                   ? "Sign in with your email and password to continue."
                   : "Create a student account to unlock quizzes and track your attempts."}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            <div
+              className={cn(
+                "mt-5 grid grid-cols-2 gap-1 rounded-xl p-1",
+                legacyTheme ? "bg-slate-100" : "bg-kd-surface-alt",
+              )}
+            >
               <button
                 type="button"
                 className={cn(
                   "rounded-lg px-3 py-2 text-sm font-semibold transition",
-                  accountMode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700",
+                  accountMode === "login" ? activeTabClass : inactiveTabClass,
                 )}
                 onClick={() => setAccountMode("login")}
               >
@@ -502,9 +526,7 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                 type="button"
                 className={cn(
                   "rounded-lg px-3 py-2 text-sm font-semibold transition",
-                  accountMode === "register"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700",
+                  accountMode === "register" ? activeTabClass : inactiveTabClass,
                 )}
                 onClick={() => setAccountMode("register")}
               >
@@ -519,8 +541,13 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                 <AccountRegisterForm accountType="student" onSuccess={() => void afterAuthSuccess()} />
               )}
 
-              <div className="relative text-center text-xs text-slate-400 after:absolute after:inset-0 after:top-1/2 after:border-t after:border-slate-200">
-                <span className="relative z-10 bg-white px-2">or</span>
+              <div
+                className={cn(
+                  "relative text-center text-xs after:absolute after:inset-0 after:top-1/2 after:border-t",
+                  legacyTheme ? "text-slate-400 after:border-slate-200" : "text-kd-text-muted after:border-kd-border",
+                )}
+              >
+                <span className={cn("relative z-10 px-2", legacyTheme ? "bg-white" : "bg-kd-surface")}>or</span>
               </div>
 
               <GoogleButton accountType="student" onSuccess={() => void afterAuthSuccess()} />
@@ -530,10 +557,10 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
 
         {step === "pay" && authBusy && (
           <div className="space-y-3 px-6 py-10" aria-busy="true" aria-label="Checking unlock status">
-            <Skeleton className="h-5 w-40 bg-slate-200/80" />
-            <Skeleton className="h-4 w-full bg-slate-200/70" />
-            <Skeleton className="h-24 w-full rounded-xl bg-slate-200/70" />
-            <Skeleton className="h-11 w-full rounded-xl bg-slate-200/80" />
+            <Skeleton className={cn("h-5 w-40", legacyTheme ? "bg-slate-200/80" : skeletonClass)} />
+            <Skeleton className={cn("h-4 w-full", skeletonClass)} />
+            <Skeleton className={cn("h-24 w-full rounded-xl", skeletonClass)} />
+            <Skeleton className={cn("h-11 w-full rounded-xl", legacyTheme ? "bg-slate-200/80" : skeletonClass)} />
           </div>
         )}
 
@@ -541,14 +568,19 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
             <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-3.5 sm:space-y-3 sm:p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <DialogHeader className="space-y-0.5 pr-6 text-left">
-                <DialogTitle className="font-[family-name:var(--font-outfit)] text-base font-bold text-[#123a6b] sm:text-lg">
+                <DialogTitle
+                  className={cn(
+                    "text-base font-bold sm:text-lg",
+                    legacyTheme ? "font-[family-name:var(--font-outfit)] text-[#123a6b]" : headingClass,
+                  )}
+                >
                   {useQuizPay ? "Unlock this quiz" : "Monthly subscription"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 sm:text-sm">
+                <DialogDescription className={cn("text-xs sm:text-sm", mutedClass)}>
                   {useQuizPay ? (
                     <>
                       Pay once to unlock{" "}
-                      <span className="font-semibold text-slate-700">
+                      <span className={cn("font-semibold", legacyTheme ? "text-slate-700" : "text-kd-text")}>
                         {quiz?.title ? `'${quiz.title}'` : "this quiz"}
                       </span>
                       {paymentMode === "MIXED" ? " (special price — not covered by monthly subscription)." : "."}
@@ -556,7 +588,7 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                   ) : (
                     <>
                       Unlock{" "}
-                      <span className="font-semibold text-slate-700">
+                      <span className={cn("font-semibold", legacyTheme ? "text-slate-700" : "text-kd-text")}>
                         {paymentMode === "MONTHLY_ONLY"
                           ? "all locked quizzes"
                           : "locked quizzes without a special price"}
@@ -568,15 +600,27 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#eef6ff] px-3.5 py-2.5">
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5",
+                  legacyTheme ? "bg-[#eef6ff]" : "bg-kd-surface-alt",
+                )}
+              >
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <p
+                    className={cn(
+                      "text-[10px] font-semibold tracking-wider uppercase",
+                      legacyTheme ? "text-slate-400" : mutedClass,
+                    )}
+                  >
                     {useQuizPay ? "Quiz price" : "Monthly fee"}
                   </p>
-                  <p className="text-xl font-bold text-[#1563b8]">{priceLabel}</p>
+                  <p className={cn("text-xl font-bold", legacyTheme ? "text-[#1563b8]" : "text-kd-success")}>
+                    {priceLabel}
+                  </p>
                 </div>
                 {!useQuizPay ? (
-                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                  <p className={cn("flex items-center gap-1 text-[11px]", mutedClass)}>
                     <CalendarDays className="size-3.5 shrink-0" />
                     Renew at {renewAtLabel}
                   </p>
@@ -585,7 +629,7 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
 
               <Button
                 variant="brand"
-                className="h-10 w-full text-sm font-bold"
+                className={cn("h-10 w-full text-sm font-bold", actionClass)}
                 disabled={paying || !quiz || (useQuizPay ? !isSpecialPriced : monthlyFee == null)}
                 onClick={() => void (useQuizPay ? payQuiz() : paySubscription())}
               >
@@ -603,20 +647,30 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
               </Button>
 
               <div className="relative text-center">
-                <div className="absolute inset-x-0 top-1/2 h-px bg-slate-200" />
-                <span className="relative bg-white px-2.5 text-[11px] font-medium text-slate-400">
+                <div className={cn("absolute inset-x-0 top-1/2 h-px", legacyTheme ? "bg-slate-200" : "bg-kd-border")} />
+                <span
+                  className={cn(
+                    "relative px-2.5 text-[11px] font-medium",
+                    legacyTheme ? "bg-white text-slate-400" : "bg-kd-surface text-kd-text-muted",
+                  )}
+                >
                   Other payment options
                 </span>
               </div>
 
               <div className="space-y-1">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                  <Gift className="size-3.5 text-[#1563b8]" />
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 text-xs font-medium",
+                    legacyTheme ? "text-slate-600" : mutedClass,
+                  )}
+                >
+                  <Gift className={cn("size-3.5", legacyTheme ? "text-[#1563b8]" : "text-kd-primary")} />
                   Have a promo code?
                 </p>
                 <div className="flex gap-2">
                   <input
-                    className={cn(fieldClass, "h-9 bg-white text-sm")}
+                    className={fieldClass}
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
                     placeholder="Enter code"
@@ -624,7 +678,7 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                   <Button
                     type="button"
                     variant="brand"
-                    className="h-9 shrink-0 px-3.5 text-sm font-semibold"
+                    className={cn("h-9 shrink-0 px-3.5 text-sm font-semibold", actionClass)}
                     disabled={paying || !quiz}
                     onClick={() => void redeemVoucher()}
                   >
@@ -634,12 +688,17 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
               </div>
 
               <div className="space-y-1">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                  <Camera className="size-3.5 text-[#1563b8]" />
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 text-xs font-medium",
+                    legacyTheme ? "text-slate-600" : mutedClass,
+                  )}
+                >
+                  <Camera className={cn("size-3.5", legacyTheme ? "text-[#1563b8]" : "text-kd-primary")} />
                   Upload bank slip
                 </p>
                 <input
-                  className={cn(fieldClass, "h-9 bg-white text-sm")}
+                  className={fieldClass}
                   value={bankReference}
                   onChange={(e) => setBankReference(e.target.value)}
                   placeholder="bank-reference number"
@@ -654,10 +713,15 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
                     }
                     slipInputRef.current?.click();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#f7f9fc] px-3 py-2.5 text-center transition hover:border-[#1563b8]/50 hover:bg-[#eef6ff]"
+                  className={cn(
+                    "flex w-full items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-center transition",
+                    legacyTheme
+                      ? "border-slate-300 bg-[#f7f9fc] hover:border-[#1563b8]/50 hover:bg-[#eef6ff]"
+                      : "border-kd-border bg-kd-bg hover:border-kd-primary/50 hover:bg-kd-surface-alt",
+                  )}
                 >
-                  <Camera className="size-4 text-[#1563b8]" />
-                  <span className="truncate text-xs text-slate-500">
+                  <Camera className={cn("size-4", legacyTheme ? "text-[#1563b8]" : "text-kd-primary")} />
+                  <span className={cn("truncate text-xs", mutedClass)}>
                     {paying ? "Uploading…" : slipFile ? slipFile.name : "Click to upload image"}
                   </span>
                 </button>
@@ -676,11 +740,16 @@ export function QuizUnlockModal({ open, onOpenChange, quiz, onUnlocked }: QuizUn
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-1.5 border-t border-[#d6e8ff] bg-[#eef6ff] px-3 py-2">
-              <ShieldCheck className="size-3 text-slate-400" />
-              <p className="text-[9px] font-semibold tracking-wider text-slate-400 uppercase">
-                Secure 128-bit encrypted transaction
-              </p>
+            <div
+              className={cn(
+                "flex items-center justify-center gap-1.5 border-t px-3 py-2",
+                legacyTheme
+                  ? "border-[#d6e8ff] bg-[#eef6ff] text-slate-400"
+                  : "border-kd-border bg-kd-surface-alt text-kd-text-muted",
+              )}
+            >
+              <ShieldCheck className="size-3" />
+              <p className="text-[9px] font-semibold tracking-wider uppercase">Secure 128-bit encrypted transaction</p>
             </div>
           </div>
         )}

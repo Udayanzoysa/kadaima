@@ -66,12 +66,12 @@ export default function FaqPage() {
         <h2>How does Kadaima Classroom LMS work for online tuition classes?</h2>
         <p>
           Students can join teacher-led batches, view their personal{" "}
-          <Link href="/timetable" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/timetable" className="font-medium text-kd-primary hover:underline">
             timetable
           </Link>
           , access protected lesson resources and assigned quizzes, track attendance, and settle monthly tuition fees.
           Learn more on our{" "}
-          <Link href="/lms" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/lms" className="font-medium text-kd-primary hover:underline">
             Kadaima Classroom LMS
           </Link>{" "}
           overview.
@@ -91,11 +91,11 @@ export default function FaqPage() {
         <h2>How do I become a teacher on Kadaima?</h2>
         <p>
           Register as a teacher, then set up your public teacher page and classes from the dashboard. See{" "}
-          <Link href="/teacher/register" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/teacher/register" className="font-medium text-kd-primary hover:underline">
             Teacher registration
           </Link>{" "}
           and{" "}
-          <Link href="/partner" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/partner" className="font-medium text-kd-primary hover:underline">
             How to be a partner
           </Link>
           .
@@ -103,9 +103,9 @@ export default function FaqPage() {
 
         <h2>What is a teacher profile?</h2>
         <p>
-          A public page at <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">/t/your-slug</code> where
+          A public page at <code className="rounded bg-kd-surface-alt px-1.5 py-0.5 text-[13px]">/t/your-slug</code> where
           students can find your quizzes and class resources once your profile is approved and published. Browse{" "}
-          <Link href="/teachers" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/teachers" className="font-medium text-kd-primary hover:underline">
             verified teachers
           </Link>
           .
@@ -114,11 +114,11 @@ export default function FaqPage() {
         <h2>Still stuck?</h2>
         <p>
           Visit{" "}
-          <Link href="/contact" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/contact" className="font-medium text-kd-primary hover:underline">
             Contact us
           </Link>{" "}
           or email{" "}
-          <a href="mailto:support@kadaima.lk" className="font-medium text-[#1563b8] hover:underline">
+          <a href="mailto:support@kadaima.lk" className="font-medium text-kd-primary hover:underline">
             support@kadaima.lk
           </a>
           .

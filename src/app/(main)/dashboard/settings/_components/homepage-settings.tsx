@@ -567,10 +567,10 @@ export function HomepageSettings() {
           <section className="space-y-3 border-t border-border pt-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 className="font-semibold text-sm">Courses shown on main page</h3>
+                <h3 className="font-semibold text-sm">Teacher courses shown on main page</h3>
                 <p className="text-muted-foreground text-xs">
-                  Select which Published courses appear on `/`, their display order, and which Class page opens when clicked.
-                  If empty, the latest Published courses show automatically.
+                  Only Teacher-created Published courses appear here (Admin-created courses stay hidden from `/`). Pick
+                  which courses appear, reorder them, and choose which Class opens when clicked.
                 </p>
               </div>
               <Field className="w-36 gap-1">
@@ -700,26 +700,6 @@ export function HomepageSettings() {
                 <Plus className="mr-1.5 size-3.5" />
                 Load all published courses
               </Button>
-            </div>
-          </section>
-
-          {/* SEO QUIZ QUICK LINKS */}
-          <section className="space-y-2 border-t border-border pt-6">
-            <div className="flex items-start gap-2.5">
-              <Checkbox
-                id="seo-quiz-links"
-                checked={form.showQuizQuickLinks}
-                onCheckedChange={(v) => setForm((p) => ({ ...p, showQuizQuickLinks: Boolean(v) }))}
-              />
-              <div>
-                <label htmlFor="seo-quiz-links" className="font-semibold text-sm">
-                  Show Practice Quiz &amp; Exam Portal SEO links on homepage
-                </label>
-                <p className="text-muted-foreground text-xs">
-                  Recommended ON — keeps lightweight crawlable links from `/` to Driving Licence Examination (Sri Lanka),
-                  O/L, A/L, and `/quiz` to preserve Google SEO authority without showing heavy quiz cards.
-                </p>
-              </div>
             </div>
           </section>
 

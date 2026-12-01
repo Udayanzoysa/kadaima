@@ -19,6 +19,8 @@ const PUBLIC_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/student",
+  "/courses",
+  "/join",
   "/quiz",
   "/results",
   "/brand",
@@ -74,7 +76,6 @@ function isAccountPath(pathname: string) {
     pathname === "/payments" ||
     pathname.startsWith("/payments/") ||
     pathname === "/classes" ||
-    pathname.startsWith("/classes/") ||
     pathname === "/timetable" ||
     pathname.startsWith("/timetable/")
   );

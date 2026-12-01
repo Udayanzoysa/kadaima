@@ -127,14 +127,14 @@ export function StudentTimetableView() {
 
   return (
     <PublicQuizShell activeNav="timetable">
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 pb-24 sm:px-6 md:pb-12">
+      <main className="public-container flex-1 space-y-6 py-5 pb-24 sm:py-7 md:pb-12">
         {/* Top Header & Mini Calendar Strip Row (Image 2) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center justify-between">
           <div className="lg:col-span-7 space-y-3">
-            <h1 className="font-[family-name:var(--font-outfit)] font-bold text-2xl text-[#12243E] tracking-tight sm:text-3xl">
+            <h1 className="font-[family-name:var(--font-jakarta)] font-bold text-2xl text-kd-text tracking-tight sm:text-3xl">
               {t("classes.studentPortal.timetableTitle") || "My Timetable"}
             </h1>
-            <p className="text-[#607089] text-xs sm:text-sm">
+            <p className="text-kd-text-muted text-xs sm:text-sm">
               {t("classes.studentPortal.timetableSubtitle") || "See your upcoming classes, session times, and quick access to join each lesson."}
             </p>
 
@@ -148,8 +148,8 @@ export function StudentTimetableView() {
                   className={cn(
                     "rounded-xl px-4 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer",
                     daysWindow === d
-                      ? "bg-[#1769D2] text-white shadow-xs"
-                      : "border border-[#DFE7F1] bg-white text-slate-700 hover:border-[#1769D2]/40 hover:bg-slate-50",
+                      ? "bg-kd-primary text-kd-primary-fg shadow-xs"
+                      : "border border-kd-border bg-kd-surface text-kd-text hover:border-kd-primary/40 hover:bg-kd-surface-alt",
                   )}
                 >
                   {d === 7
@@ -162,9 +162,9 @@ export function StudentTimetableView() {
 
               <Link
                 href="/classes"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFE7F1] bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-[#1769D2]/40 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-kd-border bg-kd-surface px-4 py-2 text-xs font-semibold text-kd-text shadow-2xs transition hover:border-kd-primary/40 hover:bg-kd-surface-alt"
               >
-                <GraduationCap className="size-4 text-[#1769D2]" />
+                <GraduationCap className="size-4 text-kd-primary" />
                 <span>{t("classes.studentPortal.myClassesTitle") || "My Classes"}</span>
               </Link>
             </div>
@@ -172,26 +172,26 @@ export function StudentTimetableView() {
 
           {/* Right Mini-Calendar Strip Widget (Image 2) */}
           <div className="lg:col-span-5 flex justify-start lg:justify-end">
-            <div className="w-full max-w-sm rounded-2xl border border-[#DFE7F1] bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 text-xs">
-                <span className="font-bold text-[#12243E] flex items-center gap-1.5">
-                  <CalendarDays className="size-3.5 text-[#1769D2]" />
+            <div className="w-full max-w-sm rounded-2xl border border-kd-border bg-kd-surface p-3.5 shadow-2xs">
+              <div className="flex items-center justify-between pb-2.5 border-b border-kd-border text-xs">
+                <span className="font-bold text-kd-text flex items-center gap-1.5">
+                  <CalendarDays className="size-3.5 text-kd-primary" />
                   <span>November 2026</span>
                 </span>
-                <ChevronRight className="size-3.5 text-slate-400 cursor-pointer hover:text-slate-700" />
+                <ChevronRight className="size-3.5 text-kd-text-muted cursor-pointer hover:text-kd-text" />
               </div>
               <div className="mt-2.5 grid grid-cols-7 gap-1 text-center">
                 {calendarWeek.map((day, idx) => (
                   <div key={idx} className="flex flex-col items-center">
-                    <span className="text-[10px] font-medium text-[#607089] uppercase">
+                    <span className="text-[10px] font-medium text-kd-text-muted uppercase">
                       {day.weekdayShort}
                     </span>
                     <span
                       className={cn(
                         "mt-1 flex size-7 items-center justify-center rounded-full text-xs font-semibold transition",
                         day.isHighlight
-                          ? "bg-[#1769D2] text-white shadow-xs font-bold"
-                          : "text-[#12243E] hover:bg-slate-100",
+                          ? "bg-kd-primary text-kd-primary-fg shadow-xs font-bold"
+                          : "text-kd-text hover:bg-kd-surface-alt",
                       )}
                     >
                       {day.dayNum}
@@ -204,20 +204,20 @@ export function StudentTimetableView() {
         </div>
 
         {/* Section Header: Upcoming Classes & Sort Dropdown */}
-        <div className="flex items-center justify-between border-b border-[#DFE7F1] pb-3 pt-2">
+        <div className="flex items-center justify-between border-b border-kd-border pb-3 pt-2">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-[family-name:var(--font-outfit)] font-bold text-lg text-[#12243E]">
+            <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
               Upcoming Classes
             </h2>
-            <span className="rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-xs font-bold text-[#1769D2]">
+            <span className="rounded-full border border-kd-border bg-kd-surface-alt px-2.5 py-0.5 text-xs font-bold text-kd-primary">
               {occurrences.length} sessions
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#607089]">
+          <div className="flex items-center gap-2 text-xs text-kd-text-muted">
             <span className="hidden sm:inline">Sort by</span>
-            <div className="flex items-center gap-1 rounded-xl border border-[#DFE7F1] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs">
-              <CalendarDays className="size-3.5 text-[#1769D2]" />
+            <div className="flex items-center gap-1 rounded-xl border border-kd-border bg-kd-surface px-3 py-1.5 text-xs font-semibold text-kd-text shadow-2xs">
+              <CalendarDays className="size-3.5 text-kd-primary" />
               <span>Date (Soonest first)</span>
             </div>
           </div>
@@ -246,18 +246,18 @@ export function StudentTimetableView() {
               return (
                 <div
                   key={occ.occurrenceKey}
-                  className="rounded-2xl border border-[#DFE7F1] bg-white p-5 shadow-2xs transition hover:border-[#1769D2]/40 hover:shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
+                  className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
                 >
                   {/* Left Column: Date Block (Image 2) */}
                   <div className="flex items-center gap-4">
-                    <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-50 border border-slate-100 text-center">
-                      <span className="text-[10px] font-bold text-[#607089] uppercase tracking-wider">
+                    <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-kd-surface-alt border border-kd-border text-center">
+                      <span className="text-[10px] font-bold text-kd-text-muted uppercase tracking-wider">
                         {dateInfo.month}
                       </span>
-                      <span className="font-[family-name:var(--font-outfit)] font-extrabold text-2xl text-[#12243E] leading-tight">
+                      <span className="font-[family-name:var(--font-jakarta)] font-extrabold text-2xl text-kd-text leading-tight">
                         {dateInfo.day}
                       </span>
-                      <span className="text-[10px] font-medium text-[#607089]">
+                      <span className="text-[10px] font-medium text-kd-text-muted">
                         {dateInfo.weekday}
                       </span>
                     </div>
@@ -272,33 +272,33 @@ export function StudentTimetableView() {
                           </span>
                         ) : null}
 
-                        <span className="inline-flex items-center gap-1 text-xs text-[#607089] font-medium">
-                          <Clock className="size-3 text-slate-400" />
+                        <span className="inline-flex items-center gap-1 text-xs text-kd-text-muted font-medium">
+                          <Clock className="size-3 text-kd-text-muted" />
                           <span>{occ.localStartTime} – {occ.localEndTime} ({occ.timezone})</span>
                         </span>
 
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-700 font-medium">
+                        <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text font-medium">
                           {courseTitle}
                         </span>
                       </div>
 
                       <Link
                         href={`/classes/${occ.classId}`}
-                        className="block font-[family-name:var(--font-outfit)] font-bold text-base text-[#12243E] hover:text-[#1769D2] hover:underline"
+                        className="block font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text hover:text-kd-primary hover:underline"
                       >
                         {classTitle}
                       </Link>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#607089]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-kd-text-muted">
                         <span className="inline-flex items-center gap-1">
-                          <User className="size-3.5 text-slate-400" />
+                          <User className="size-3.5 text-kd-text-muted" />
                           <span>{occ.teacher.name}</span>
                         </span>
                         <span className="inline-flex items-center gap-1">
                           {occ.locationType === "ONLINE" ? (
-                            <Video className="size-3.5 text-[#1769D2]" />
+                            <Video className="size-3.5 text-kd-primary" />
                           ) : (
-                            <MapPin className="size-3.5 text-slate-400" />
+                            <MapPin className="size-3.5 text-kd-text-muted" />
                           )}
                           <span>{occ.locationType}</span>
                         </span>
@@ -326,10 +326,10 @@ export function StudentTimetableView() {
                           asChild
                           size="sm"
                           variant="outline"
-                          className="rounded-xl border-[#DFE7F1] bg-white text-xs font-semibold text-slate-700 hover:border-[#1769D2]/40 hover:text-[#1769D2] h-9 px-3.5"
+                          className="rounded-xl border-kd-border bg-kd-surface text-xs font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary h-9 px-3.5"
                         >
                           <a href={occ.locationValue} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="mr-1.5 size-3.5 text-[#1769D2]" />
+                            <ExternalLink className="mr-1.5 size-3.5 text-kd-primary" />
                             <span>{t("classes.studentPortal.joinOnline") || "Open Class Link"}</span>
                           </a>
                         </Button>
@@ -338,7 +338,7 @@ export function StudentTimetableView() {
                       <Button
                         asChild
                         size="sm"
-                        className="rounded-xl bg-[#1769D2] hover:bg-[#1152AA] text-white text-xs font-semibold h-9 px-4.5 shadow-xs"
+                        className="rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-9 px-4.5 shadow-xs"
                       >
                         <Link href={`/classes/${occ.classId}`} className="flex items-center gap-1.5">
                           <GraduationCap className="size-3.5" />

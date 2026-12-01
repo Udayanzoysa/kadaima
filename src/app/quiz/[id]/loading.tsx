@@ -5,7 +5,9 @@ import { PublicContentSkeleton } from "@/components/site/public-content-skeleton
 export default function Loading() {
   return (
     <PublicQuizShell>
-      <PublicContentSkeleton variant="detail" className="flex-1 py-8" />
+      <div className="public-container flex-1">
+        <PublicContentSkeleton variant="detail" className="max-w-none px-0 py-7" />
+      </div>
     </PublicQuizShell>
   );
 }

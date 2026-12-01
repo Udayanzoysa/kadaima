@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/site/json-ld";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
 import { APP_CONFIG } from "@/config/app-config";
 import { buildPageMetadata, jsonLdCollectionPage, withSeoOverrides } from "@/lib/page-seo";
-import { isValidCourseId } from "@/lib/public-catalog";
+import { courseKindFromTitle, isValidCourseId } from "@/lib/public-catalog";
 import { fetchPublicQuizzesByCourse } from "@/lib/public-quizzes";
 import { type LocalizedText, localize, plainTextFromLocalized } from "@/types/quiz";
 
@@ -92,7 +92,7 @@ export default async function CourseQuizzesPage({ params }: CoursePageProps) {
       />
       <Suspense
         fallback={
-          <PublicQuizShell activeNav="quiz">
+          <PublicQuizShell activeNav="quiz" legacyTheme={courseKindFromTitle(course.title) === "driving"}>
             <PublicContentSkeleton variant="page" className="flex-1 py-6" />
           </PublicQuizShell>
         }

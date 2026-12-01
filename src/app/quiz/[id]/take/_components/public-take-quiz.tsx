@@ -55,13 +55,10 @@ import {
 } from "@/lib/guest-session";
 import { type Locale } from "@/lib/i18n";
 import { PUBLIC_BRAND } from "@/lib/public-brand";
+import { courseKindFromTitle } from "@/lib/public-catalog";
 import { safeJson } from "@/lib/safe-json";
 import { cn } from "@/lib/utils";
 import { type AttemptDetail, localize, normalizeQuizLanguages, type SupportedLocale } from "@/types/quiz";
-
-const PRIMARY = PUBLIC_BRAND.brand;
-const SOFT = PUBLIC_BRAND.soft;
-const PAGE_BG = PUBLIC_BRAND.pageBg;
 
 export function PublicTakeQuiz() {
   const params = useParams<{ id: string }>();
@@ -529,23 +526,29 @@ export function PublicTakeQuiz() {
     setLocale(next);
   };
 
+  const isDriving = courseKindFromTitle(attempt?.quiz.course.title) === "driving";
+  const pageClass = isDriving ? "public-legacy-theme text-slate-900" : "public-site-theme bg-kd-bg text-kd-text";
+  const pageStyle = isDriving ? { background: PUBLIC_BRAND.pageBg } : undefined;
+
   if (loading) {
     return (
-      <div className="min-h-screen" style={{ background: PAGE_BG }}>
-        <PublicContentSkeleton variant="detail" className="py-10" />
+      <div className={cn("min-h-dvh", pageClass)} style={pageStyle}>
+        <div className="public-container">
+          <PublicContentSkeleton variant="detail" className="max-w-none px-0 py-7" />
+        </div>
       </div>
     );
   }
 
   if (errorMessage || !attempt) {
     return (
-      <div className="flex min-h-screen flex-col" style={{ background: PAGE_BG }}>
+      <div className={cn("flex min-h-dvh flex-col", pageClass)} style={pageStyle}>
         <PublicCenteredError
           message={errorMessage ?? t("student.unableToLoadQuiz")}
           backLabel={t("public.backToQuizzes")}
           retryLabel={t("student.tryAgain")}
           onRetry={() => window.location.reload()}
-          className="min-h-screen"
+          className={cn("min-h-dvh", !isDriving && "[&_p]:text-kd-text-muted [&_svg]:text-kd-primary")}
         />
       </div>
     );
@@ -556,17 +559,33 @@ export function PublicTakeQuiz() {
     if (!a) return false;
     return q.type === "MCQ" ? Boolean(a.choiceId) : Boolean(a.textResponse?.trim());
   };
+  const primaryColor = isDriving ? PUBLIC_BRAND.brand : "var(--kd-primary)";
+  const softColor = isDriving ? PUBLIC_BRAND.soft : "var(--kd-surface-alt)";
+  const actionClass =
+    !isDriving &&
+    "h-11 rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40";
+  const currentNumberClass = isDriving ? "bg-[#1563b8] text-white" : "bg-kd-primary text-kd-primary-fg";
+  const otherNumberClass = isDriving
+    ? "bg-[#eef6ff] text-slate-600 hover:bg-[#dcebff]"
+    : "bg-kd-surface-alt text-kd-text-muted hover:text-kd-primary";
+  const timerClass = isUrgent
+    ? isDriving
+      ? "bg-red-100 text-red-700"
+      : "bg-kd-live/15 text-kd-live"
+    : isDriving
+      ? "bg-[#eef6ff] text-[#1563b8]"
+      : "bg-kd-surface-alt text-kd-primary";
 
   const submitDialog = (trigger: ReactNode) => (
     <AlertDialog>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className={isDriving ? "public-legacy-theme" : "public-site-theme"}>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("student.submitConfirmTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("student.submitConfirmDescription")}
             {unansweredCount > 0 && (
-              <span className="mt-2 flex items-center gap-1.5 text-amber-600">
+              <span className={cn("mt-2 flex items-center gap-1.5", isDriving ? "text-amber-600" : "text-kd-live")}>
                 <Circle className="size-3.5 fill-current" />
                 {t("student.submitConfirmUnanswered").replace("{count}", String(unansweredCount))}
               </span>
@@ -597,10 +616,12 @@ export function PublicTakeQuiz() {
             className={cn(
               "flex items-center justify-center rounded-xl text-sm font-semibold transition",
               opts.size ?? "aspect-square",
-              answered || isFocused
-                ? "bg-[#1563b8] text-white shadow-sm"
-                : "bg-[#eef6ff] text-slate-600 hover:bg-[#dcebff]",
-              isFocused && !answered && "ring-2 ring-[#1563b8]/40 ring-offset-1",
+              answered || isFocused ? cn(currentNumberClass, isDriving && "shadow-sm") : otherNumberClass,
+              isFocused &&
+                !answered &&
+                (isDriving
+                  ? "ring-2 ring-[#1563b8]/40 ring-offset-1"
+                  : "ring-2 ring-kd-primary/40 ring-offset-1 ring-offset-kd-surface"),
             )}
           >
             {answered && !isFocused ? <CheckCircle2 className="size-4" /> : index + 1}
@@ -611,23 +632,49 @@ export function PublicTakeQuiz() {
   );
 
   return (
-    <div className="min-h-screen text-slate-900" style={{ background: PAGE_BG }}>
+    <div className={cn("min-h-dvh", pageClass)} style={pageStyle}>
       {/* Desktop header */}
-      <header className="sticky top-0 z-10 hidden border-b border-slate-200/80 bg-white/95 backdrop-blur-sm lg:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3.5">
+      <header
+        className={cn(
+          "sticky top-0 z-10 hidden border-b backdrop-blur-sm lg:block",
+          isDriving ? "border-slate-200/80 bg-white/95" : "border-kd-border bg-kd-surface/95",
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center justify-between gap-4 py-3.5",
+            isDriving ? "mx-auto max-w-7xl px-6" : "public-container",
+          )}
+        >
           <div className="flex min-w-0 items-center gap-4">
             <BrandLogo className="h-7 w-auto shrink-0" priority />
-            <div className="min-w-0 border-l border-slate-200 pl-4">
-              <h1 className="truncate text-base font-bold" style={{ color: PRIMARY }}>
+            <div className={cn("min-w-0 border-l pl-4", isDriving ? "border-slate-200" : "border-kd-border")}>
+              <h1
+                className={cn("truncate text-base font-bold", !isDriving && "font-[family-name:var(--font-jakarta)]")}
+                style={{ color: primaryColor }}
+              >
                 {localize(attempt.quiz.title, contentLocale)}
               </h1>
-              <p className="truncate text-xs text-slate-500">{localize(attempt.quiz.course.title, contentLocale)}</p>
+              <p className={cn("truncate text-xs", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
+                {localize(attempt.quiz.course.title, contentLocale)}
+              </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
-              {online ? <Cloud className="size-3.5" style={{ color: PRIMARY }} /> : <CloudOff className="size-3.5" />}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium",
+                isDriving
+                  ? "border-slate-200 bg-white text-slate-600"
+                  : "border-kd-border bg-kd-surface text-kd-text-muted",
+              )}
+            >
+              {online ? (
+                <Cloud className="size-3.5" style={{ color: primaryColor }} />
+              ) : (
+                <CloudOff className="size-3.5" />
+              )}
               {isAuthed
                 ? t("student.signedIn")
                 : !online
@@ -639,21 +686,34 @@ export function PublicTakeQuiz() {
             {quizLanguages.length > 1 ? (
               <LanguageSwitcher value={contentLocale} onChange={handleContentLocaleChange} languages={quizLanguages} />
             ) : (
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase text-slate-600">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase",
+                  isDriving
+                    ? "border-slate-200 bg-slate-50 text-slate-600"
+                    : "border-kd-border bg-kd-surface-alt text-kd-text-muted",
+                )}
+              >
                 {contentLocale}
               </span>
             )}
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-sm font-semibold tabular-nums",
-                isUrgent ? "bg-red-100 text-red-700 animate-pulse" : "bg-[#eef6ff] text-[#1563b8]",
+                timerClass,
+                isUrgent && "motion-safe:animate-pulse",
               )}
             >
               <Clock className="size-3.5" />
               {isActive ? formatTime() : `${formatTime()} ⏸`}
             </span>
             {violationCount > 0 && (
-              <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold",
+                  isDriving ? "border-red-200 bg-red-50 text-red-700" : "border-kd-live/25 bg-kd-live/10 text-kd-live",
+                )}
+              >
                 {t("student.violations").replace("{count}", String(violationCount))}
               </span>
             )}
@@ -662,19 +722,27 @@ export function PublicTakeQuiz() {
       </header>
 
       {/* Mobile header */}
-      <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white lg:hidden">
-        <div className="flex items-center gap-2 px-3 py-2.5">
+      <header
+        className={cn(
+          "sticky top-0 z-10 border-b lg:hidden",
+          isDriving ? "border-slate-200/80 bg-white" : "border-kd-border bg-kd-surface",
+        )}
+      >
+        <div className={cn("flex items-center gap-2 py-2.5", isDriving ? "px-3" : "public-container")}>
           <button
             type="button"
             onClick={() => router.push(`/quiz/${quizId}`)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-full",
+              isDriving ? "text-slate-600 hover:bg-slate-100" : "text-kd-text-muted hover:bg-kd-surface-alt",
+            )}
             aria-label="Back"
           >
             <ArrowLeft className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
             <BrandLogo className="h-6 w-auto" priority />
-            <p className="truncate text-[11px] text-slate-500">
+            <p className={cn("truncate text-[11px]", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
               {t("student.answeredOf")
                 .replace("{answered}", String(answeredCount))
                 .replace("{total}", String(questions.length))}
@@ -688,27 +756,44 @@ export function PublicTakeQuiz() {
               showIcon={false}
             />
           ) : (
-            <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-semibold uppercase text-slate-600">
+            <span
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-[11px] font-semibold uppercase",
+                isDriving
+                  ? "border-slate-200 bg-slate-50 text-slate-600"
+                  : "border-kd-border bg-kd-surface-alt text-kd-text-muted",
+              )}
+            >
               {contentLocale}
             </span>
           )}
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 font-mono text-xs font-bold tabular-nums",
-              isUrgent ? "bg-red-100 text-red-700" : "bg-[#eef6ff] text-[#1563b8]",
+              timerClass,
             )}
           >
             <Clock className="size-3.5" />
             {isActive ? formatTime() : `${formatTime()} ⏸`}
           </span>
         </div>
-        <div className="px-3 pb-2">
-          <Progress value={progressPercent} className="h-1.5 [&>div]:bg-[#1563b8]" />
+        <div className={cn("pb-2", isDriving ? "px-3" : "public-container")}>
+          <Progress
+            value={progressPercent}
+            className={cn("h-1.5", isDriving ? "[&>div]:bg-[#1563b8]" : "[&>div]:bg-kd-primary")}
+          />
         </div>
         {(!online || violationCount > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600">
-              {online ? <Cloud className="size-3" style={{ color: PRIMARY }} /> : <CloudOff className="size-3" />}
+          <div className={cn("flex flex-wrap items-center gap-1.5 pb-2", isDriving ? "px-3" : "public-container")}>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium",
+                isDriving
+                  ? "border-slate-200 bg-white text-slate-600"
+                  : "border-kd-border bg-kd-surface text-kd-text-muted",
+              )}
+            >
+              {online ? <Cloud className="size-3" style={{ color: primaryColor }} /> : <CloudOff className="size-3" />}
               {isAuthed
                 ? t("student.signedIn")
                 : !online
@@ -718,7 +803,12 @@ export function PublicTakeQuiz() {
                     : t("student.synced")}
             </span>
             {violationCount > 0 && (
-              <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-semibold text-red-700">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-semibold",
+                  isDriving ? "border-red-200 bg-red-50 text-red-700" : "border-kd-live/25 bg-kd-live/10 text-kd-live",
+                )}
+              >
                 {t("student.violations").replace("{count}", String(violationCount))}
               </span>
             )}
@@ -726,27 +816,42 @@ export function PublicTakeQuiz() {
         )}
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 md:px-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:py-8">
+      <div
+        className={cn(
+          "grid gap-6 py-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:py-8",
+          isDriving ? "mx-auto max-w-7xl px-4 md:px-6" : "public-container",
+        )}
+      >
         <main className={cn("flex min-w-0 flex-col gap-4 lg:pb-6", useExpandableMobileNav ? "pb-24" : "pb-28")}>
           {/* Desktop progress card */}
-          <div className="hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm lg:block">
+          <div
+            className={cn(
+              "hidden rounded-2xl border p-4 shadow-sm lg:block",
+              isDriving ? "border-slate-200/80 bg-white" : "border-kd-border bg-kd-surface",
+            )}
+          >
             <div className="mb-3 flex items-center gap-3">
               <span
                 className="flex size-9 items-center justify-center rounded-xl"
-                style={{ background: SOFT, color: PRIMARY }}
+                style={{ background: softColor, color: primaryColor }}
               >
                 <LayoutGrid className="size-4" />
               </span>
               <div>
-                <p className="text-sm font-bold text-slate-800">{t("student.currentProgress")}</p>
-                <p className="text-xs text-slate-500">
+                <p className={cn("text-sm font-bold", isDriving ? "text-slate-800" : "text-kd-text")}>
+                  {t("student.currentProgress")}
+                </p>
+                <p className={cn("text-xs", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
                   {t("student.answeredOfQuestions")
                     .replace("{answered}", String(answeredCount))
                     .replace("{total}", String(questions.length))}
                 </p>
               </div>
             </div>
-            <Progress value={progressPercent} className="h-2 [&>div]:bg-[#1563b8]" />
+            <Progress
+              value={progressPercent}
+              className={cn("h-2", isDriving ? "[&>div]:bg-[#1563b8]" : "[&>div]:bg-kd-primary")}
+            />
           </div>
 
           {(() => {
@@ -759,29 +864,52 @@ export function PublicTakeQuiz() {
                   key={question.id}
                   id={`question-${question.id}`}
                   className={cn(
-                    "scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition lg:scroll-mt-28",
-                    "border-l-[3px] border-l-[#1563b8]",
-                    isFocused && "ring-2 ring-[#1563b8]/25 ring-offset-2",
-                    isAnswered && "bg-[#f7faff]",
+                    "scroll-mt-24 rounded-2xl border border-l-[3px] p-5 transition lg:scroll-mt-28",
+                    isDriving
+                      ? "border-slate-200/80 border-l-[#1563b8] bg-white shadow-sm"
+                      : "border-kd-border border-l-kd-primary bg-kd-surface",
+                    isFocused &&
+                      (isDriving
+                        ? "ring-2 ring-[#1563b8]/25 ring-offset-2"
+                        : "ring-2 ring-kd-primary/25 ring-offset-2 ring-offset-kd-bg"),
+                    isAnswered && (isDriving ? "bg-[#f7faff]" : "bg-kd-surface-alt"),
                   )}
                 >
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-lg bg-[#eef6ff] px-2.5 py-1 text-xs font-bold text-[#1563b8]">
+                      <span
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 text-xs font-bold",
+                          isDriving ? "bg-[#eef6ff] text-[#1563b8]" : "bg-kd-surface-alt text-kd-primary",
+                        )}
+                      >
                         Q{index + 1}
                       </span>
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      <span
+                        className={cn(
+                          "rounded-lg px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide",
+                          isDriving ? "bg-slate-100 text-slate-500" : "bg-kd-surface-alt text-kd-text-muted",
+                        )}
+                      >
                         {question.type.replace("_", " ")}
                       </span>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-slate-500">
+                    <span
+                      className={cn(
+                        "shrink-0 text-xs font-medium",
+                        isDriving ? "text-slate-500" : "text-kd-text-muted",
+                      )}
+                    >
                       {Number(question.points).toFixed(1)} {t("student.pointsFull")}
                     </span>
                   </div>
                   <QuestionPrompt
                     question={question}
                     locale={contentLocale}
-                    className="mb-4 [&_p]:text-base [&_p]:font-semibold [&_p]:text-slate-900 md:[&_p]:text-lg"
+                    className={cn(
+                      "mb-4 [&_p]:text-base [&_p]:font-semibold md:[&_p]:text-lg",
+                      isDriving ? "[&_p]:text-slate-900" : "[&_p]:text-kd-text",
+                    )}
                   />
                   <QuestionAnswerInput
                     question={question}
@@ -789,7 +917,7 @@ export function PublicTakeQuiz() {
                     value={selected ?? {}}
                     onChange={(next) => handleAnswer(question.id, next)}
                     disabled={submitting}
-                    appearance="exam"
+                    appearance={isDriving ? "exam" : "default"}
                   />
                 </section>
               );
@@ -813,13 +941,31 @@ export function PublicTakeQuiz() {
                   return (
                     <div
                       key={section.id}
-                      className="space-y-3 rounded-3xl border border-slate-200/90 bg-[#eef6ff]/40 p-3 sm:p-4"
+                      className={cn(
+                        "space-y-3 rounded-3xl border p-3 sm:p-4",
+                        isDriving ? "border-slate-200/90 bg-[#eef6ff]/40" : "border-kd-border bg-kd-surface-alt",
+                      )}
                     >
-                      <div className="rounded-2xl border border-[#1563b8]/20 bg-white px-4 py-3.5 shadow-sm">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#1563b8]">
+                      <div
+                        className={cn(
+                          "rounded-2xl border px-4 py-3.5 shadow-sm",
+                          isDriving ? "border-[#1563b8]/20 bg-white" : "border-kd-border bg-kd-surface",
+                        )}
+                      >
+                        <p
+                          className={cn(
+                            "text-[11px] font-bold uppercase tracking-wide",
+                            isDriving ? "text-[#1563b8]" : "text-kd-primary",
+                          )}
+                        >
                           Section {sectionIndex + 1}
                         </p>
-                        <p className="mt-1.5 whitespace-pre-wrap text-sm font-semibold leading-relaxed text-slate-800 md:text-[15px]">
+                        <p
+                          className={cn(
+                            "mt-1.5 whitespace-pre-wrap text-sm font-semibold leading-relaxed md:text-[15px]",
+                            isDriving ? "text-slate-800" : "text-kd-text",
+                          )}
+                        >
                           {instruction}
                         </p>
                       </div>
@@ -839,21 +985,33 @@ export function PublicTakeQuiz() {
         {/* Desktop sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-4">
-            <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col rounded-2xl border p-5 shadow-sm",
+                isDriving ? "border-slate-200/80 bg-white" : "border-kd-border bg-kd-surface",
+              )}
+            >
               <div className="mb-1 shrink-0 flex items-center gap-2">
-                <LayoutGrid className="size-4" style={{ color: PRIMARY }} />
-                <p className="text-sm font-bold text-slate-900">{t("student.questionNavigator")}</p>
+                <LayoutGrid className="size-4" style={{ color: primaryColor }} />
+                <p className={cn("text-sm font-bold", isDriving ? "text-slate-900" : "text-kd-text")}>
+                  {t("student.questionNavigator")}
+                </p>
               </div>
-              <p className="mb-4 shrink-0 text-xs text-slate-500">
+              <p className={cn("mb-4 shrink-0 text-xs", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
                 {unansweredCount > 0
                   ? t("student.questionsRemaining").replace("{count}", String(unansweredCount))
                   : t("student.allQuestionsAnswered")}
               </p>
               <div className="min-h-0 flex-1 overflow-y-auto pr-1">{questionNavButtons({ cols: "grid-cols-5" })}</div>
 
-              <div className="mt-4 shrink-0 border-t border-slate-100 pt-4">
+              <div className={cn("mt-4 shrink-0 border-t pt-4", isDriving ? "border-slate-100" : "border-kd-border")}>
                 {submitDialog(
-                  <Button variant="brand" size="lg" disabled={submitting} className="w-full gap-2 font-bold">
+                  <Button
+                    variant="brand"
+                    size="lg"
+                    disabled={submitting}
+                    className={cn("w-full gap-2 font-bold", actionClass)}
+                  >
                     {submitting ? (
                       <>
                         <Spinner className="size-4" />
@@ -870,10 +1028,17 @@ export function PublicTakeQuiz() {
               </div>
             </div>
 
-            <div className="flex shrink-0 gap-3 rounded-2xl border border-[#cfe3f0] bg-[#eef6fb] p-4">
-              <Lightbulb className="mt-0.5 size-5 shrink-0 text-[#1563b8]" />
-              <p className="text-xs leading-relaxed text-slate-600">
-                <span className="font-bold text-slate-800">{t("student.quickTipTitle")} </span>
+            <div
+              className={cn(
+                "flex shrink-0 gap-3 rounded-2xl border p-4",
+                isDriving ? "border-[#cfe3f0] bg-[#eef6fb]" : "border-kd-border bg-kd-surface-alt",
+              )}
+            >
+              <Lightbulb className={cn("mt-0.5 size-5 shrink-0", isDriving ? "text-[#1563b8]" : "text-kd-primary")} />
+              <p className={cn("text-xs leading-relaxed", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
+                <span className={cn("font-bold", isDriving ? "text-slate-800" : "text-kd-text")}>
+                  {t("student.quickTipTitle")}{" "}
+                </span>
                 {t("student.quickTipBody")}
               </p>
             </div>
@@ -892,7 +1057,7 @@ export function PublicTakeQuiz() {
           />
         )}
 
-        <div className="bg-white shadow-[0_-10px_40px_rgba(15,23,42,0.12)]">
+        <div className={cn("shadow-[0_-10px_40px_rgba(15,23,42,0.12)]", isDriving ? "bg-white" : "bg-kd-surface")}>
           {useExpandableMobileNav ? (
             <>
               <div
@@ -902,13 +1067,20 @@ export function PublicTakeQuiz() {
                 )}
               >
                 <div className="max-h-[70dvh] overflow-y-auto rounded-t-2xl px-4 pb-3 pt-2">
-                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
+                  <div
+                    className={cn("mx-auto mb-3 h-1 w-10 rounded-full", isDriving ? "bg-slate-300" : "bg-kd-border")}
+                  />
                   <div className="mb-4 flex items-center justify-between">
-                    <p className="text-base font-bold text-slate-900">{t("student.questionNavigator")}</p>
+                    <p className={cn("text-base font-bold", isDriving ? "text-slate-900" : "text-kd-text")}>
+                      {t("student.questionNavigator")}
+                    </p>
                     <button
                       type="button"
                       onClick={() => setMobileNavOpen(false)}
-                      className="flex size-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+                      className={cn(
+                        "flex size-8 items-center justify-center rounded-full",
+                        isDriving ? "text-slate-500 hover:bg-slate-100" : "text-kd-text-muted hover:bg-kd-surface-alt",
+                      )}
                       aria-label="Close"
                     >
                       <X className="size-5" />
@@ -920,7 +1092,12 @@ export function PublicTakeQuiz() {
                   })}
                   <div className="mt-5 pb-1">
                     {submitDialog(
-                      <Button variant="brand" size="lg" disabled={submitting} className="w-full font-bold">
+                      <Button
+                        variant="brand"
+                        size="lg"
+                        disabled={submitting}
+                        className={cn("w-full font-bold", actionClass)}
+                      >
                         {submitting ? <Spinner className="size-4" /> : t("student.submitQuiz")}
                       </Button>,
                     )}
@@ -933,20 +1110,36 @@ export function PublicTakeQuiz() {
                   <button
                     type="button"
                     onClick={() => setMobileNavOpen(true)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-[#eef6ff] px-3 py-2.5 text-left"
+                    className={cn(
+                      "flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2.5 text-left",
+                      isDriving ? "bg-[#eef6ff]" : "bg-kd-surface-alt",
+                    )}
                     aria-expanded={false}
                   >
                     <span
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ background: PRIMARY }}
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center rounded-full",
+                        isDriving ? "text-white" : "text-kd-primary-fg",
+                      )}
+                      style={{ background: primaryColor }}
                     >
                       <ChevronUp className="size-4" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-slate-900">
+                      <span
+                        className={cn(
+                          "block truncate text-sm font-bold",
+                          isDriving ? "text-slate-900" : "text-kd-text",
+                        )}
+                      >
                         {t("student.questionNavigator")}
                       </span>
-                      <span className="block truncate text-[11px] text-slate-500">
+                      <span
+                        className={cn(
+                          "block truncate text-[11px]",
+                          isDriving ? "text-slate-500" : "text-kd-text-muted",
+                        )}
+                      >
                         {answeredCount}/{questions.length} {t("student.answered").toLowerCase()}
                         {unansweredCount > 0
                           ? ` · ${t("student.leftCount").replace("{count}", String(unansweredCount))}`
@@ -955,7 +1148,12 @@ export function PublicTakeQuiz() {
                     </span>
                   </button>
                   {submitDialog(
-                    <Button variant="brand" size="lg" disabled={submitting} className="shrink-0 font-bold">
+                    <Button
+                      variant="brand"
+                      size="lg"
+                      disabled={submitting}
+                      className={cn("shrink-0 font-bold", actionClass)}
+                    >
                       {submitting ? <Spinner className="size-4" /> : t("student.submit")}
                     </Button>,
                   )}
@@ -963,9 +1161,16 @@ export function PublicTakeQuiz() {
               )}
             </>
           ) : (
-            <div className="flex items-center gap-3 border-t border-slate-200 p-3">
+            <div
+              className={cn(
+                "flex items-center gap-3 border-t p-3",
+                isDriving ? "border-slate-200" : "border-kd-border",
+              )}
+            >
               <div className="min-w-0 flex-1">
-                <p className="mb-1.5 text-[11px] font-medium text-slate-500">
+                <p
+                  className={cn("mb-1.5 text-[11px] font-medium", isDriving ? "text-slate-500" : "text-kd-text-muted")}
+                >
                   {t("student.tapANumber")
                     .replace("{answered}", String(answeredCount))
                     .replace("{total}", String(questions.length))}
@@ -980,7 +1185,7 @@ export function PublicTakeQuiz() {
                         onClick={() => scrollToQuestion(q.id)}
                         className={cn(
                           "flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold",
-                          answered ? "bg-[#1563b8] text-white" : "bg-[#eef6ff] text-slate-600",
+                          answered ? currentNumberClass : otherNumberClass,
                         )}
                       >
                         {answered ? <CheckCircle2 className="size-3.5" /> : index + 1}
@@ -990,7 +1195,12 @@ export function PublicTakeQuiz() {
                 </div>
               </div>
               {submitDialog(
-                <Button variant="brand" size="lg" disabled={submitting} className="shrink-0 font-bold">
+                <Button
+                  variant="brand"
+                  size="lg"
+                  disabled={submitting}
+                  className={cn("shrink-0 font-bold", actionClass)}
+                >
                   {submitting ? <Spinner className="size-4" /> : t("student.submit")}
                 </Button>,
               )}

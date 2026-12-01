@@ -17,9 +17,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
-import { createClassBatch, fetchClassBatchById, updateClassBatch } from "@/lib/classes-api";
+import { createClassBatch, createClassFeePlan, fetchClassBatchById, updateClassBatch } from "@/lib/classes-api";
 import { getClientCookie } from "@/lib/cookie.client";
-import type { ClassBatchStatus } from "@/types/classes";
+import type { ClassBatchStatus, ClassFeeFrequency } from "@/types/classes";
 import {
   type Course,
   emptyLocalizedText,
@@ -57,6 +57,8 @@ export function ClassBatchForm({ classId }: { classId?: string }) {
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [status, setStatus] = useState<ClassBatchStatus>("Draft");
+  const [billingMode, setBillingMode] = useState<"NONE" | ClassFeeFrequency>("NONE");
+  const [feeAmountLkr, setFeeAmountLkr] = useState("2500");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -151,6 +153,25 @@ export function ClassBatchForm({ classId }: { classId?: string }) {
       const saved = isEdit && classId
         ? await updateClassBatch(classId, payload)
         : await createClassBatch(payload);
+
+      if (!isEdit && billingMode !== "NONE") {
+        const feeMajor = Number(feeAmountLkr);
+        if (!Number.isNaN(feeMajor) && feeMajor >= 0) {
+          await createClassFeePlan(saved.id, {
+            name:
+              billingMode === "ONE_TIME"
+                ? { en: "One-Time Workshop / Course Fee", si: "One-Time Workshop / Course Fee", ta: "One-Time Workshop / Course Fee" }
+                : { en: "Monthly Tuition", si: "Monthly Tuition", ta: "Monthly Tuition" },
+            amountMinor: Math.round(feeMajor * 100),
+            currency: "LKR",
+            frequency: billingMode,
+            dueDay: 10,
+            graceDays: 5,
+            prorationPolicy: "FULL_MONTH",
+            overdueAccessPolicy: "ALLOW_WITH_WARNING",
+          });
+        }
+      }
 
       toast.success(isEdit ? "Class batch updated" : "Class batch created");
       router.push(`/admin/classes/${saved.id}`);
@@ -332,6 +353,70 @@ export function ClassBatchForm({ classId }: { classId?: string }) {
               ))}
             </div>
           </Field>
+
+          {!isEdit ? (
+            <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+              <div>
+                <p className="font-medium text-sm">Course / Class Payment Type (Optional)</p>
+                <p className="text-muted-foreground text-xs">
+                  Choose Monthly recurring tuition, or One-Time payment for a workshop or short course.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setBillingMode("NONE")}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    billingMode === "NONE"
+                      ? "border-blue-600 bg-blue-50/70 font-semibold text-blue-900"
+                      : "border-border bg-background hover:bg-muted/40"
+                  }`}
+                >
+                  <div>Configure Later</div>
+                  <div className="text-muted-foreground text-[11px] font-normal">Set up in Payments tab</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingMode("MONTHLY")}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    billingMode === "MONTHLY"
+                      ? "border-blue-600 bg-blue-50/70 font-semibold text-blue-900"
+                      : "border-border bg-background hover:bg-muted/40"
+                  }`}
+                >
+                  <div>Monthly Tuition</div>
+                  <div className="text-muted-foreground text-[11px] font-normal">Recurring monthly fee</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingMode("ONE_TIME")}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    billingMode === "ONE_TIME"
+                      ? "border-blue-600 bg-blue-50/70 font-semibold text-blue-900"
+                      : "border-border bg-background hover:bg-muted/40"
+                  }`}
+                >
+                  <div>One-Time Payment</div>
+                  <div className="text-muted-foreground text-[11px] font-normal">Workshop / short course</div>
+                </button>
+              </div>
+
+              {billingMode !== "NONE" ? (
+                <Field className="max-w-xs gap-1.5">
+                  <FieldLabel>
+                    {billingMode === "ONE_TIME" ? "One-Time Fee (LKR)" : "Monthly Fee (LKR)"}
+                  </FieldLabel>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={feeAmountLkr}
+                    onChange={(e) => setFeeAmountLkr(e.target.value)}
+                  />
+                </Field>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button onClick={handleSave} disabled={saving}>

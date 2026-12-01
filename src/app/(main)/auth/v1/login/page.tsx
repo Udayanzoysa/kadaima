@@ -14,7 +14,10 @@ export const metadata: Metadata = buildPageMetadata({
   noIndex: true,
 });
 
-export default function LoginV1() {
+export default async function LoginV1({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next } = await searchParams;
+  const redirectTo = typeof next === "string" && /^\/classes\/[\da-f-]{36}$/i.test(next) ? next : undefined;
+
   return (
     <AuthShell
       title="Welcome back"
@@ -23,18 +26,18 @@ export default function LoginV1() {
       backLabel="Back to home"
     >
       <div className="space-y-4">
-        <LoginForm />
-        <div className="relative text-center text-xs text-slate-400 after:absolute after:inset-0 after:top-1/2 after:border-t after:border-slate-200">
-          <span className="relative z-10 bg-white px-2">or</span>
+        <LoginForm redirectTo={redirectTo} />
+        <div className="relative text-center text-xs text-kd-text-muted after:absolute after:inset-0 after:top-1/2 after:border-t after:border-kd-border">
+          <span className="relative z-10 bg-kd-surface px-2">or</span>
         </div>
-        <GoogleButton accountType="student" />
-        <p className="text-center text-xs text-slate-500">
+        <GoogleButton accountType="student" redirectTo={redirectTo} />
+        <p className="text-center text-xs text-kd-text-muted">
           New here?{" "}
-          <Link prefetch={false} href="/student/register" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+          <Link prefetch={false} href="/student/register" className="font-medium text-kd-primary hover:underline">
             Student
           </Link>
           {" · "}
-          <Link prefetch={false} href="/teacher/register" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+          <Link prefetch={false} href="/teacher/register" className="font-medium text-kd-primary hover:underline">
             Teacher
           </Link>
         </p>

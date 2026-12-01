@@ -6,45 +6,28 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
-import {
-  Bell,
-  BookOpen,
-  CalendarDays,
-  Car,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  ClipboardList,
-  CreditCard,
-  Flag,
-  Globe,
-  GraduationCap,
-  Layers,
-  LogOut,
-  Menu,
-  PlayCircle,
-  Search,
-  Trophy,
-  User,
-  X,
-} from "lucide-react";
+import { Bell, CalendarDays, ChevronDown, CreditCard, GraduationCap, LogOut, Menu, Search, User } from "lucide-react";
 import { toast } from "sonner";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { ProfileMenu, type SiteAuthUser } from "@/components/site/profile-menu";
 import { PublicSiteFooter } from "@/components/site/public-site-footer";
+import { PublicThemeToggle } from "@/components/site/public-theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
 import { AUTH_CHANGED_EVENT } from "@/lib/auth-redirect";
 import { deleteClientCookie, getClientCookie } from "@/lib/cookie.client";
+import type { HomepageSeoQuickLink } from "@/lib/public-quizzes";
 import { cn } from "@/lib/utils";
+import { localize } from "@/types/quiz";
 
 const SupportChatWidget = dynamic(
   () => import("@/components/site/support-chat-widget").then((m) => m.SupportChatWidget),
@@ -75,50 +58,49 @@ function DeferredSupportChat() {
   return <SupportChatWidget />;
 }
 
-export type PublicNavId = "quiz" | "classes" | "timetable" | "leaderboard" | "in-progress" | "my-attempts" | "payments";
+export type PublicNavId =
+  | "courses"
+  | "quiz"
+  | "classes"
+  | "timetable"
+  | "leaderboard"
+  | "in-progress"
+  | "my-attempts"
+  | "payments";
 
 export function PublicQuizShell({
   children,
   activeNav,
   brandSlot,
+  legacyTheme = false,
+  drivingExamLinks = [],
 }: {
   children: React.ReactNode;
   activeNav?: PublicNavId;
   brandSlot?: React.ReactNode;
+  legacyTheme?: boolean;
+  drivingExamLinks?: HomepageSeoQuickLink[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, setLocale, t } = useI18n();
   const [authUser, setAuthUser] = useState<SiteAuthUser | null | undefined>(undefined);
-
-  // Mobile drawer state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileExploreOpen, setMobileExploreOpen] = useState(true);
-  const [mobileLearningOpen, setMobileLearningOpen] = useState(false);
-  const [mobileCommunityOpen, setMobileCommunityOpen] = useState(false);
-
-  // Search input state
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Desktop dropdown open states
-  const [exploreMenuOpen, setExploreMenuOpen] = useState(false);
-  const [learningMenuOpen, setLearningMenuOpen] = useState(false);
-  const [communityMenuOpen, setCommunityMenuOpen] = useState(false);
-
-  // Keyboard shortcut Ctrl+K / Cmd+K listener
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const input = searchInputRef.current;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && input?.offsetParent) {
+        event.preventDefault();
+        input.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     void pathname;
     setMobileMenuOpen(false);
@@ -162,618 +144,302 @@ export function PublicQuizShell({
     };
   }, []);
 
-  // Active section detection
-  const isExploreActive =
-    activeNav === "quiz" || pathname === "/" || pathname.startsWith("/quiz/course") || pathname.startsWith("/quiz/");
-  const isLearningActive =
-    activeNav === "classes" ||
-    activeNav === "timetable" ||
-    activeNav === "in-progress" ||
-    activeNav === "my-attempts" ||
-    activeNav === "payments" ||
-    pathname.startsWith("/classes") ||
-    pathname.startsWith("/timetable") ||
-    pathname.startsWith("/quiz/in-progress") ||
-    pathname.startsWith("/quiz/my-attempts") ||
-    pathname.startsWith("/payments");
-  const isCommunityActive = activeNav === "leaderboard" || pathname.startsWith("/leaderboard");
+  const isQuizSurface = pathname === "/quiz" || pathname.startsWith("/quiz/") || pathname.startsWith("/results/");
+  const coursesActive = pathname === "/" || pathname.startsWith("/courses") || activeNav === "courses";
+  const teachersActive = pathname === "/teachers" || pathname.startsWith("/t/");
+  const learningLinks = [
+    { href: "/classes", label: t("public.nav.myClasses"), icon: GraduationCap, id: "classes" },
+    { href: "/timetable", label: t("public.nav.timetable"), icon: CalendarDays, id: "timetable" },
+    {
+      href: "/payments",
+      label: t("public.nav.paymentsAndReceipts") || "Payments & Receipts",
+      icon: CreditCard,
+      id: "payments",
+    },
+  ];
+  const isLearningActive = learningLinks.some(
+    ({ href, id }) => activeNav === id || pathname === href || pathname.startsWith(href + "/"),
+  );
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (!q) {
-      if (pathname === "/") {
-        const target = document.getElementById("quizzes-by-course");
-        target?.scrollIntoView({ behavior: "smooth" });
-      } else {
-        router.push("/#quizzes-by-course");
-      }
-      return;
-    }
-    router.push(`/?q=${encodeURIComponent(q)}#quizzes-by-course`);
+  const handleSearchSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    const searchPath = isQuizSurface ? "/quiz" : "/courses";
+    router.push(query ? searchPath + "?q=" + encodeURIComponent(query) : searchPath);
   };
-
   const handleNotificationClick = () => {
     toast.info("You're all caught up! No unread notifications.", {
-      description: "Class announcements, quiz deadlines, and receipts will appear here.",
+      description: isQuizSurface
+        ? "Class announcements, quiz deadlines, and receipts will appear here."
+        : "Class announcements and receipts will appear here.",
     });
   };
 
+  const themeClass = legacyTheme ? "public-legacy-theme" : "public-site-theme";
+  const navLinkClass =
+    "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors";
+  const navStateClass = (active: boolean) =>
+    active ? "bg-accent font-semibold text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground";
+  const iconButtonClass =
+    "inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  const loginClass =
+    "inline-flex min-h-9 items-center justify-center rounded-lg border border-primary px-3.5 text-xs font-semibold text-primary transition-colors hover:bg-accent";
+  const registerClass =
+    "inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90";
+  const languageClass =
+    "rounded-lg border-0 bg-transparent px-2.5 text-sm font-medium text-foreground shadow-none hover:bg-accent hover:text-foreground [&_svg]:text-muted-foreground";
+  const menuContentClass = cn(themeClass, "w-60 rounded-xl border border-border p-1.5 shadow-lg ring-0");
+  const menuItemClass = "min-h-10 cursor-pointer gap-2.5 rounded-lg px-3 py-2 text-sm";
+
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#F6F9FD] text-[#12243E]">
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#DFE7F1] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-3 sm:px-4 md:px-6">
-          {/* Left: Brand Logo & Main Nav */}
-          <div className="flex items-center gap-3 lg:gap-6">
+    <div
+      className={cn(
+        themeClass,
+        "relative flex min-h-dvh flex-col",
+        legacyTheme ? "bg-[#F6F9FD] text-[#12243E]" : "bg-kd-bg text-kd-text",
+      )}
+    >
+      <header
+        className={cn(
+          "sticky top-0 z-40 border-b backdrop-blur-md",
+          legacyTheme ? "border-[#DFE7F1] bg-white/95" : "border-kd-border bg-kd-surface/95",
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-16 items-center justify-between gap-3",
+            legacyTheme ? "mx-auto w-full max-w-7xl px-3 sm:px-6" : "public-container",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-4 xl:gap-6">
             {brandSlot ? (
-              <div className="flex min-w-0 shrink-0 items-center">{brandSlot}</div>
+              <div className="flex min-w-0 items-center">{brandSlot}</div>
             ) : (
-              <Link href="/" className="flex min-w-0 shrink-0 items-center">
-                <BrandLogo className="h-7 w-auto sm:h-8 md:h-9" priority />
+              <Link href="/" className="flex shrink-0 items-center">
+                <BrandLogo className="h-7 w-auto sm:h-8 lg:h-9" priority />
               </Link>
             )}
-
-            {/* Desktop Navigation Dropdowns */}
-            <nav className="hidden items-center gap-1.5 md:flex" aria-label="Main Navigation">
-              {/* Explore Dropdown */}
-              <DropdownMenu open={exploreMenuOpen} onOpenChange={setExploreMenuOpen}>
+            <nav className="hidden shrink-0 items-center gap-1 lg:flex" aria-label="Main navigation">
+              <Link
+                href="/courses"
+                className={cn(navLinkClass, navStateClass(coursesActive))}
+                aria-current={pathname === "/courses" ? "page" : undefined}
+              >
+                Courses
+              </Link>
+              <Link
+                href="/teachers"
+                className={cn(navLinkClass, navStateClass(teachersActive))}
+                aria-current={pathname === "/teachers" ? "page" : undefined}
+              >
+                Teachers
+              </Link>
+              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/40",
-                      isExploreActive || exploreMenuOpen
-                        ? "bg-[#EBF3FE] font-semibold text-[#1769D2]"
-                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+                      navLinkClass,
+                      navStateClass(isLearningActive),
+                      "data-[state=open]:bg-accent data-[state=open]:text-foreground",
                     )}
                   >
-                    <span>{t("public.nav.explore") || "Explore"}</span>
-                    <ChevronDown
-                      className={cn("size-3.5 transition-transform duration-200", exploreMenuOpen && "rotate-180")}
-                    />
+                    {t("public.nav.myLearning") || "My Learning"}
+                    <ChevronDown className="size-3.5" aria-hidden />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={8}
-                  className="w-64 rounded-2xl border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/60"
-                >
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/#quizzes-by-course"
-                      className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Layers className="size-4 text-[#1769D2]" />
-                        <span>{t("public.nav.allQuizzes") || "All Quizzes"}</span>
-                      </div>
-                      <ChevronRight className="size-3.5 text-slate-400" />
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/#quizzes-by-course"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <GraduationCap className="size-4 text-slate-500" />
-                      <span>{t("public.nav.grade5Scholarship") || "Grade 5 Scholarship"}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/#quizzes-by-course"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <BookOpen className="size-4 text-slate-500" />
-                      <span>{t("public.nav.gceOL") || "G.C.E. O/L"}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/#quizzes-by-course"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <BookOpen className="size-4 text-slate-500" />
-                      <span>{t("public.nav.gceAL") || "G.C.E. A/L"}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/#quizzes-by-course"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <Car className="size-4 text-slate-500" />
-                      <span>{t("public.nav.drivingLicense") || "Driving License Exam"}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* My Learning Dropdown */}
-              <DropdownMenu open={learningMenuOpen} onOpenChange={setLearningMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/40",
-                      isLearningActive || learningMenuOpen
-                        ? "bg-[#EBF3FE] font-semibold text-[#1769D2]"
-                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-                    )}
-                  >
-                    <span>{t("public.nav.myLearning") || "My Learning"}</span>
-                    <ChevronDown
-                      className={cn("size-3.5 transition-transform duration-200", learningMenuOpen && "rotate-180")}
-                    />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={8}
-                  className="w-60 rounded-2xl border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/60"
-                >
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/classes"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <Layers className="size-4 text-slate-500" />
-                      <span>{t("public.nav.myClasses")}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/timetable"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <CalendarDays className="size-4 text-slate-500" />
-                      <span>{t("public.nav.timetable")}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/quiz/in-progress"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <PlayCircle className="size-4 text-slate-500" />
-                      <span>{t("public.nav.inProgress")}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/quiz/my-attempts"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <ClipboardList className="size-4 text-slate-500" />
-                      <span>{t("public.nav.myAttempts")}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/payments"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <CreditCard className="size-4 text-slate-500" />
-                      <span>{t("public.nav.paymentsAndReceipts") || "Payments & Receipts"}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Community Dropdown */}
-              <DropdownMenu open={communityMenuOpen} onOpenChange={setCommunityMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/40",
-                      isCommunityActive || communityMenuOpen
-                        ? "bg-[#EBF3FE] font-semibold text-[#1769D2]"
-                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-                    )}
-                  >
-                    <span>{t("public.nav.community") || "Community"}</span>
-                    <ChevronDown
-                      className={cn("size-3.5 transition-transform duration-200", communityMenuOpen && "rotate-180")}
-                    />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={8}
-                  className="w-56 rounded-2xl border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/60"
-                >
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/leaderboard"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <Trophy className="size-4 text-slate-500" />
-                      <span>{t("public.nav.leaderboard")}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/leaderboard#challenges"
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-[#EBF3FE] hover:text-[#1769D2]"
-                    >
-                      <Flag className="size-4 text-slate-500" />
-                      <span>{t("public.nav.challenges") || "Challenges & Events"}</span>
-                    </Link>
-                  </DropdownMenuItem>
+                <DropdownMenuContent align="start" sideOffset={8} className={menuContentClass}>
+                  {learningLinks.map(({ href, label, icon: Icon }) => (
+                    <DropdownMenuItem key={href} asChild className={menuItemClass}>
+                      <Link href={href} aria-current={pathname === href ? "page" : undefined}>
+                        <Icon className="size-4 text-muted-foreground" aria-hidden />
+                        {label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             </nav>
           </div>
 
-          {/* Center-Right: Search Input + Right Action Items */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Global Search Input (Desktop) */}
+          <div className="flex shrink-0 items-center gap-2">
             <search className="hidden md:block">
-              <form onSubmit={handleSearchSubmit} className="relative flex items-center">
-                <div className="relative flex h-9.5 w-48 items-center rounded-full bg-[#F1F4F9] px-3.5 text-xs text-slate-700 transition-all focus-within:w-64 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1769D2]/30 lg:w-60 lg:focus-within:w-72">
-                  <Search className="mr-2 size-4 shrink-0 text-slate-400" />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t("public.nav.searchPlaceholder") || "Search quizzes, classes..."}
-                    className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-none sm:text-sm"
-                  />
-                  <kbd className="hidden select-none items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 shadow-2xs sm:inline-flex">
-                    Ctrl K
-                  </kbd>
-                </div>
+              <form
+                onSubmit={handleSearchSubmit}
+                className="flex h-10 w-40 items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring/40 xl:w-56"
+              >
+                <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  aria-label={isQuizSurface ? "Search quizzes" : "Search courses"}
+                  placeholder={
+                    isQuizSurface ? t("public.nav.searchPlaceholder") || "Search quizzes..." : "Search courses..."
+                  }
+                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+                <kbd className="hidden shrink-0 rounded border border-border bg-card px-1 text-[10px] text-muted-foreground xl:inline">
+                  Ctrl K
+                </kbd>
               </form>
             </search>
 
-            {/* Desktop Only: Language Switcher, Notifications, User / Guest Auth */}
-            <div className="hidden items-center gap-2 sm:gap-3 md:flex">
-              {/* Language Switcher */}
+            <div className="hidden items-center gap-2 lg:flex">
+              {!legacyTheme && <PublicThemeToggle />}
               <LanguageSwitcher
                 value={locale}
                 onChange={setLocale}
-                className="border-0 bg-transparent px-2.5 text-sm font-medium text-slate-700 shadow-none hover:bg-slate-100 hover:text-slate-900"
+                className={languageClass}
+                menuClassName={themeClass}
               />
-
-              {/* Notification Bell */}
               <button
                 type="button"
                 onClick={handleNotificationClick}
-                className="relative inline-flex size-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/40"
+                className={iconButtonClass}
                 aria-label={t("public.nav.notifications") || "Notifications"}
               >
-                <Bell className="size-4.5" />
-                <span className="absolute top-1.5 right-1.5 flex size-2 rounded-full bg-red-500 ring-2 ring-white" />
+                <Bell className="size-4.5" aria-hidden />
               </button>
-
-              {/* User Profile Pill or Guest Auth */}
               {authUser === undefined ? (
-                <div className="flex items-center gap-1.5" role="status" aria-busy="true" aria-label="Loading account">
-                  <span className="inline-block size-8 animate-pulse rounded-full bg-slate-200" />
-                  <span className="hidden h-4 w-16 animate-pulse rounded-full bg-slate-200 sm:inline-block" />
-                </div>
+                <div
+                  className="h-9 w-36 animate-pulse rounded-lg bg-muted"
+                  role="status"
+                  aria-label="Loading account"
+                />
               ) : authUser ? (
-                <ProfileMenu user={authUser} />
+                <ProfileMenu user={authUser} themeClass={themeClass} />
               ) : (
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <Link
-                    href="/login"
-                    className="inline-flex h-9 items-center rounded-full border border-[#DFE7F1] bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-[#1769D2]/40 hover:text-[#1769D2]"
-                  >
+                <div className="flex items-center gap-2">
+                  <Link href="/login" className={loginClass}>
                     {t("public.nav.login")}
                   </Link>
-                  <Link
-                    href="/student/register"
-                    className="inline-flex h-9 items-center rounded-full bg-[#1769D2] px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#1152AA]"
-                  >
+                  <Link href="/student/register" className={registerClass}>
                     {t("public.nav.register")}
                   </Link>
                 </div>
               )}
             </div>
 
-            {/* Mobile Only: Dropdown / Menu Icon Button */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="inline-flex size-10 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 md:hidden focus-visible:outline-hidden active:scale-95"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="size-6 text-slate-800" />
-            </button>
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <button type="button" className={cn(iconButtonClass, "lg:hidden")} aria-label="Open navigation menu">
+                  <Menu className="size-6" aria-hidden />
+                </button>
+              </SheetTrigger>
+              <SheetContent
+                aria-describedby={undefined}
+                className={cn(themeClass, "w-full max-w-[22rem] gap-3 overflow-y-auto border-border bg-popover p-4")}
+              >
+                <SheetTitle className="pr-10">Menu</SheetTitle>
+                <nav className="grid gap-1" aria-label="Mobile navigation">
+                  <Link
+                    href="/courses"
+                    className={cn(navLinkClass, navStateClass(coursesActive))}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Courses
+                  </Link>
+                  <Link
+                    href="/teachers"
+                    className={cn(navLinkClass, navStateClass(teachersActive))}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Teachers
+                  </Link>
+                  <p className="mt-2 px-3 text-xs font-semibold text-muted-foreground">
+                    {t("public.nav.myLearning") || "My Learning"}
+                  </p>
+                  {learningLinks.map(({ href, label, icon: Icon }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={cn(navLinkClass, navStateClass(pathname === href))}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Icon className="size-4" aria-hidden />
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+
+                <div className="grid gap-3 border-t border-border pt-3">
+                  {!legacyTheme && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3">
+                      <span className="text-sm font-medium">Appearance</span>
+                      <PublicThemeToggle variant="mobile" />
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2 px-3">
+                    <span className="text-sm font-medium">{t("public.nav.language") || "Language"}</span>
+                    <LanguageSwitcher
+                      value={locale}
+                      onChange={setLocale}
+                      className={languageClass}
+                      menuClassName={themeClass}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNotificationClick}
+                    className={cn(navLinkClass, navStateClass(false))}
+                  >
+                    <Bell className="size-4" aria-hidden />
+                    {t("public.nav.notifications") || "Notifications"}
+                  </button>
+                </div>
+
+                <div className="grid gap-2 border-t border-border pt-3">
+                  {authUser ? (
+                    <>
+                      <Link
+                        href="/profile"
+                        className={cn(navLinkClass, navStateClass(pathname === "/profile"))}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <User className="size-4 shrink-0" aria-hidden />
+                        <span className="truncate">{authUser.name}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteClientCookie("session_token");
+                          window.location.assign("/");
+                        }}
+                        className={cn(navLinkClass, "text-destructive hover:bg-destructive/10")}
+                      >
+                        <LogOut className="size-4" aria-hidden />
+                        {t("public.nav.logout")}
+                      </button>
+                    </>
+                  ) : authUser === null ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link href="/login" className={loginClass} onClick={() => setMobileMenuOpen(false)}>
+                        {t("public.nav.login")}
+                      </Link>
+                      <Link href="/student/register" className={registerClass} onClick={() => setMobileMenuOpen(false)}>
+                        {t("public.nav.register")}
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="h-9 animate-pulse rounded-lg bg-muted" role="status" aria-label="Loading account" />
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </header>
 
-      {/* Mobile Navigation Drawer / Sheet */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation Drawer"
-        >
-          <button
-            type="button"
-            aria-label="Close navigation menu"
-            onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs transition-opacity duration-200"
-          />
-          <div className="relative z-10 flex h-full w-full max-w-[340px] flex-col justify-between bg-white p-5 shadow-2xl animate-in slide-in-from-right duration-250">
-            {/* Top Bar of Drawer: Brand Logo + Close Button */}
-            <div className="flex items-center justify-between pb-3">
-              {brandSlot ? (
-                <div className="flex items-center">{brandSlot}</div>
-              ) : (
-                <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
-                  <BrandLogo className="h-7 w-auto" priority />
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex size-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100"
-                aria-label="Close navigation"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">{children}</div>
 
-            {/* Mobile Drawer Body */}
-            <div className="flex-1 space-y-2 overflow-y-auto pt-2 pb-4">
-              {/* 1. Explore Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setMobileExploreOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between py-2.5 text-left font-semibold text-slate-900"
-                >
-                  <div className="flex items-center gap-3">
-                    <Layers className="size-5 text-[#1769D2]" />
-                    <span className="text-base">{t("public.nav.explore") || "Explore"}</span>
-                  </div>
-                  {mobileExploreOpen ? (
-                    <ChevronUp className="size-4 text-slate-500" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-500" />
-                  )}
-                </button>
-
-                {mobileExploreOpen && (
-                  <div className="my-1 flex flex-col gap-3 rounded-2xl bg-[#EEF5FF] p-4">
-                    <Link
-                      href="/#quizzes-by-course"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.allQuizzes") || "All Quizzes"}
-                    </Link>
-                    <Link
-                      href="/#quizzes-by-course"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.grade5Scholarship") || "Grade 5 Scholarship"}
-                    </Link>
-                    <Link
-                      href="/#quizzes-by-course"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.gceOL") || "G.C.E. O/L"}
-                    </Link>
-                    <Link
-                      href="/#quizzes-by-course"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.gceAL") || "G.C.E. A/L"}
-                    </Link>
-                    <Link
-                      href="/#quizzes-by-course"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.drivingLicense") || "Driving License Exam"}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* 2. My Learning Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setMobileLearningOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between py-2.5 text-left font-semibold text-slate-900"
-                >
-                  <div className="flex items-center gap-3">
-                    <Layers className="size-5 text-[#1769D2]" />
-                    <span className="text-base">{t("public.nav.myLearning") || "My Learning"}</span>
-                  </div>
-                  {mobileLearningOpen ? (
-                    <ChevronUp className="size-4 text-slate-500" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-500" />
-                  )}
-                </button>
-
-                {mobileLearningOpen && (
-                  <div className="my-1 flex flex-col gap-3 rounded-2xl bg-[#EEF5FF] p-4">
-                    <Link
-                      href="/classes"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.myClasses")}
-                    </Link>
-                    <Link
-                      href="/timetable"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.timetable")}
-                    </Link>
-                    <Link
-                      href="/quiz/in-progress"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.inProgress")}
-                    </Link>
-                    <Link
-                      href="/quiz/my-attempts"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.myAttempts")}
-                    </Link>
-                    <Link
-                      href="/payments"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.paymentsAndReceipts") || "Payments & Receipts"}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* 3. Community Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setMobileCommunityOpen((prev) => !prev)}
-                  className="flex w-full items-center justify-between py-2.5 text-left font-semibold text-slate-900"
-                >
-                  <div className="flex items-center gap-3">
-                    <Trophy className="size-5 text-[#1769D2]" />
-                    <span className="text-base">{t("public.nav.community") || "Community"}</span>
-                  </div>
-                  {mobileCommunityOpen ? (
-                    <ChevronUp className="size-4 text-slate-500" />
-                  ) : (
-                    <ChevronDown className="size-4 text-slate-500" />
-                  )}
-                </button>
-
-                {mobileCommunityOpen && (
-                  <div className="my-1 flex flex-col gap-3 rounded-2xl bg-[#EEF5FF] p-4">
-                    <Link
-                      href="/leaderboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.leaderboard")}
-                    </Link>
-                    <Link
-                      href="/leaderboard#challenges"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium text-slate-800 transition hover:text-[#1769D2]"
-                    >
-                      {t("public.nav.challenges") || "Challenges & Events"}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* Subtle Divider */}
-              <div className="my-2 border-t border-slate-100" />
-
-              {/* 4. Language Row */}
-              <div className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-3">
-                  <Globe className="size-5 text-slate-500" />
-                  <span className="text-sm font-medium text-slate-900">{t("public.nav.language") || "Language"}</span>
-                </div>
-                <LanguageSwitcher
-                  value={locale}
-                  onChange={setLocale}
-                  className="border-0 bg-transparent px-2 text-sm font-medium text-slate-700 shadow-none hover:bg-slate-100"
-                />
-              </div>
-
-              {/* 5. Notifications Row */}
-              <button
-                type="button"
-                onClick={handleNotificationClick}
-                className="flex w-full items-center justify-between py-2 text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <Bell className="size-5 text-slate-500" />
-                  <span className="text-sm font-medium text-slate-900">
-                    {t("public.nav.notifications") || "Notifications"}
-                  </span>
-                </div>
-                <span className="size-2 rounded-full bg-red-500" />
-              </button>
-
-              {/* 6. My Account Row */}
-              {authUser ? (
-                <Link
-                  href="/profile"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex w-full items-center justify-between py-2 text-left"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                      <User className="size-4" />
-                    </span>
-                    <span className="text-sm font-medium text-slate-900 truncate max-w-[170px]">{authUser.name}</span>
-                  </div>
-                  <ChevronRight className="size-4 text-slate-400" />
-                </Link>
-              ) : (
-                <div className="flex flex-col gap-2 pt-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex w-full items-center justify-center rounded-full border border-slate-200 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                  >
-                    {t("public.nav.login")}
-                  </Link>
-                  <Link
-                    href="/student/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex w-full items-center justify-center rounded-full bg-[#1769D2] py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1152AA]"
-                  >
-                    {t("public.nav.register")}
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Logout button at bottom of mobile drawer if logged in */}
-            {authUser ? (
-              <div className="border-t border-slate-100 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    deleteClientCookie("session_token");
-                    window.location.assign("/");
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
-                >
-                  <LogOut className="size-4" />
-                  <span>{t("public.nav.logout")}</span>
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-[#F6F9FD]">{children}</div>
-
-      {/* Footer */}
       <PublicSiteFooter
+        isMarketplaceTheme={!legacyTheme}
+        withMobileNavPad={false}
         copyright={t("public.footerRights").replace("{year}", String(new Date().getFullYear()))}
         appStoresComingSoon={t("public.footer.appStoresComingSoon")}
-        aboutSummary={t("public.footer.aboutSummary")}
+        aboutSummary={t(legacyTheme ? "public.footer.aboutSummary" : "public.footer.marketplaceSummary")}
         usefulLinksHeading={t("public.footer.usefulLinks")}
         exploreLinksHeading={t("public.footer.forStudents") || "For Students"}
         getAppHeading={t("public.footer.getTheApp")}
@@ -784,6 +450,7 @@ export function PublicQuizShell({
         poweredByBefore={t("public.footer.poweredBy")}
         poweredByAfter={t("public.footer.techwingSolutions")}
         links={[
+          { href: "/courses", label: "Courses" },
           { href: "/lms", label: "Classroom LMS" },
           { href: "/teachers", label: "Teachers" },
           { href: "/about", label: t("public.footer.about") },
@@ -792,10 +459,12 @@ export function PublicQuizShell({
           { href: "/terms", label: t("public.footer.terms") },
         ]}
         exploreLinks={[
-          { href: "/quiz", label: t("public.footer.exploreQuizzes") || "Explore Quizzes" },
           { href: "/faq", label: t("public.footer.faqs") || "FAQ" },
-          { href: "/leaderboard", label: t("public.footer.leaderboard") || "Leaderboard" },
           { href: "/partner", label: "Partner With Us" },
+          ...drivingExamLinks.map((exam) => ({
+            href: "/quiz/course/" + exam.id,
+            label: typeof exam.title === "string" ? exam.title : localize(exam.title, locale),
+          })),
         ]}
       />
 

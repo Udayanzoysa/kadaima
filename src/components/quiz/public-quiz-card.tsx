@@ -31,6 +31,7 @@ export function PublicQuizCard({
   locked = false,
   languages,
   language,
+  marketplace = false,
   className,
   href,
   onPrimary,
@@ -45,6 +46,7 @@ export function PublicQuizCard({
   locked?: boolean;
   languages?: Array<SupportedLocale | string> | null;
   language?: SupportedLocale | string | null;
+  marketplace?: boolean;
   className?: string;
   href?: string;
   onPrimary: () => void;
@@ -55,17 +57,31 @@ export function PublicQuizCard({
   const { t } = useI18n();
   const [imgError, setImgError] = useState(false);
   const availableLanguages = normalizeQuizLanguages(languages, language);
+  const actionClass = cn(
+    "inline-flex w-full items-center justify-center gap-1.5 px-4 text-xs font-semibold transition active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2",
+    marketplace
+      ? "h-11 rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:ring-kd-primary/50"
+      : "h-9 rounded-xl bg-[#1769D2] text-white shadow-xs hover:bg-[#1152AA] focus-visible:ring-[#1769D2]/50",
+  );
 
   return (
     <div
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#DFE7F1] bg-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1769D2]/40 hover:shadow-md",
-        locked && "border-[#1769D2]/30 bg-[#F9FBFE]",
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md",
+        marketplace
+          ? "border-kd-border bg-kd-surface hover:border-kd-primary/40"
+          : "border-[#DFE7F1] bg-white hover:border-[#1769D2]/40",
+        locked && (marketplace ? "border-kd-primary/30" : "border-[#1769D2]/30 bg-[#F9FBFE]"),
         className,
       )}
     >
       {/* Top Media Banner (16:9) with Duration Overlay */}
-      <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-slate-100 via-blue-50 to-slate-200">
+      <div
+        className={cn(
+          "relative aspect-video w-full overflow-hidden",
+          marketplace ? "bg-kd-surface-alt" : "bg-gradient-to-br from-slate-100 via-blue-50 to-slate-200",
+        )}
+      >
         {coverImageUrl && !imgError ? (
           <Image
             src={coverImageUrl}
@@ -76,7 +92,12 @@ export function PublicQuizCard({
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-gradient-to-br from-[#EBF3FE] to-[#D5E4F7] text-[#1769D2]">
+          <div
+            className={cn(
+              "flex size-full items-center justify-center",
+              marketplace ? "text-kd-primary" : "bg-gradient-to-br from-[#EBF3FE] to-[#D5E4F7] text-[#1769D2]",
+            )}
+          >
             <BookOpen className="size-10 stroke-[1.5] opacity-75" />
           </div>
         )}
@@ -89,7 +110,12 @@ export function PublicQuizCard({
 
         {/* Lock indicator: Top-Left (if premium/locked) */}
         {locked ? (
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1 rounded-full bg-[#1769D2] px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+          <div
+            className={cn(
+              "absolute top-2.5 left-2.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs",
+              marketplace ? "bg-kd-primary text-kd-primary-fg" : "bg-[#1769D2] text-white",
+            )}
+          >
             <Lock className="size-3" />
             <span>PRO</span>
           </div>
@@ -98,7 +124,14 @@ export function PublicQuizCard({
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-[family-name:var(--font-outfit)] text-sm font-bold leading-snug text-[#12243E] transition group-hover:text-[#1769D2] line-clamp-1">
+        <h3
+          className={cn(
+            "font-bold leading-snug transition",
+            marketplace
+              ? "line-clamp-2 font-[family-name:var(--font-jakarta)] text-base text-kd-text group-hover:text-kd-primary"
+              : "line-clamp-1 font-[family-name:var(--font-outfit)] text-sm text-[#12243E] group-hover:text-[#1769D2]",
+          )}
+        >
           {href ? (
             <Link href={href} className="hover:underline focus-visible:outline-hidden focus-visible:underline">
               {title}
@@ -107,7 +140,14 @@ export function PublicQuizCard({
             title
           )}
         </h3>
-        <p className="mt-1 min-h-[2rem] text-xs leading-relaxed text-[#475569] line-clamp-2">{description}</p>
+        <p
+          className={cn(
+            "mt-1 min-h-[2rem] line-clamp-2 text-xs leading-relaxed",
+            marketplace ? "text-kd-text-muted" : "text-[#475569]",
+          )}
+        >
+          {description}
+        </p>
 
         {/* Language badges (if trilingual/bilingual) */}
         {availableLanguages.length > 1 ? (
@@ -115,7 +155,10 @@ export function PublicQuizCard({
             {availableLanguages.map((code) => (
               <span
                 key={code}
-                className="inline-flex rounded-sm bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600"
+                className={cn(
+                  "inline-flex rounded-sm px-1.5 py-0.5 text-[9px] font-medium",
+                  marketplace ? "bg-kd-surface-alt text-kd-text-muted" : "bg-slate-100 text-slate-600",
+                )}
               >
                 {localeLabel(code as Locale)}
               </span>
@@ -124,19 +167,26 @@ export function PublicQuizCard({
         ) : null}
 
         {/* Metadata info: Questions Count & Score */}
-        <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-[#607089]">
+        <div
+          className={cn(
+            "mt-3 flex items-center justify-between border-t pt-2.5 text-xs",
+            marketplace ? "border-kd-border text-kd-text-muted" : "border-slate-100 text-[#607089]",
+          )}
+        >
           <div className="flex items-center gap-1 font-medium">
-            <HelpCircle className="size-3.5 text-slate-400" />
+            <HelpCircle className={cn("size-3.5", !marketplace && "text-slate-400")} />
             <span>{questionCount} Questions</span>
           </div>
-          <div className="flex items-center gap-1 font-medium text-emerald-600">
+          <div
+            className={cn("flex items-center gap-1 font-medium", marketplace ? "text-kd-success" : "text-emerald-600")}
+          >
             <BarChart2 className="size-3.5" />
             <span>0%</span>
           </div>
         </div>
 
         {/* Action Button: Full-width Start CTA */}
-        <div className="mt-3 pt-1">
+        <div className={marketplace ? "mt-auto pt-4" : "mt-3 pt-1"}>
           {(() => {
             const fallbackLabel = t("public.start");
             const ctaLabel =
@@ -146,19 +196,12 @@ export function PublicQuizCard({
                   ? fallbackLabel
                   : "Start";
             return href && !locked ? (
-              <Link
-                href={href}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1769D2] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1152AA] active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/50"
-              >
+              <Link href={href} className={actionClass}>
                 <Play className="size-3 fill-current" />
                 <span>{ctaLabel}</span>
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={onPrimary}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1769D2] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1152AA] active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/50 cursor-pointer"
-              >
+              <button type="button" onClick={onPrimary} className={cn(actionClass, "cursor-pointer")}>
                 <Play className="size-3 fill-current" />
                 <span>{ctaLabel}</span>
               </button>

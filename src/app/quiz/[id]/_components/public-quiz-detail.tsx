@@ -22,6 +22,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { deleteClientCookie, getClientCookie } from "@/lib/cookie.client";
 import { clearGuestLead, ensureGuestSessionId, getOrCreateGuestLead, saveGuestLead } from "@/lib/guest-session";
 import { PUBLIC_HERO_GLOW_CLASS, PUBLIC_HERO_GRADIENT_CLASS } from "@/lib/public-brand";
+import { courseKindFromTitle } from "@/lib/public-catalog";
 import { cn } from "@/lib/utils";
 import { type LocalizedText, localize } from "@/types/quiz";
 
@@ -267,9 +268,11 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
     }
   };
 
+  const isDriving = courseKindFromTitle(quiz?.course?.title) === "driving";
+
   if (loading) {
     return (
-      <PublicQuizShell>
+      <PublicQuizShell legacyTheme={isDriving}>
         <PublicContentSkeleton variant="detail" className="flex-1 py-8" />
       </PublicQuizShell>
     );
@@ -277,45 +280,94 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
 
   if (error || !quiz) {
     return (
-      <PublicQuizShell>
-        <PublicCenteredError message={error ?? t("public.quizNotFound")} backLabel={t("public.backToQuizzes")} />
+      <PublicQuizShell legacyTheme={isDriving}>
+        <PublicCenteredError
+          className={cn(!isDriving && "[&_p]:text-kd-text-muted [&_svg]:text-kd-primary")}
+          message={error ?? t("public.quizNotFound")}
+          backLabel={t("public.backToQuizzes")}
+        />
       </PublicQuizShell>
     );
   }
 
   const courseTitle = localize(quiz.course.title as LocalizedText, locale);
   const moduleTitle = quiz.module ? localize(quiz.module.title as LocalizedText, locale) : null;
+  const headingClass = isDriving
+    ? "font-[family-name:var(--font-outfit)] text-slate-900"
+    : "font-[family-name:var(--font-jakarta)] text-kd-text";
+  const surfaceClass = isDriving ? "border-slate-200 bg-white shadow-sm" : "border-kd-border bg-kd-surface";
+  const mutedClass = isDriving ? "text-slate-500" : "text-kd-text-muted";
+  const actionClass =
+    !isDriving &&
+    "h-11 rounded-lg bg-kd-primary px-5 text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40";
+  const fieldClass = isDriving ? "rounded-xl" : "h-11 rounded-lg border-kd-border bg-kd-bg";
 
   return (
-    <PublicQuizShell>
-      <main className="mx-auto w-full min-w-0 max-w-3xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-8">
-        <p className="mb-4 text-sm text-slate-500">
+    <PublicQuizShell legacyTheme={isDriving}>
+      <main
+        className={
+          isDriving
+            ? "mx-auto w-full min-w-0 max-w-3xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-8"
+            : "public-container flex-1 py-5 sm:py-7"
+        }
+      >
+        <p className={cn("mb-4 text-sm", mutedClass)}>
           {courseTitle}
           {moduleTitle ? (
             <>
               {" · "}
-              <span className="font-medium text-slate-800">{moduleTitle}</span>
+              <span className={cn("font-medium", isDriving ? "text-slate-800" : "text-kd-text")}>{moduleTitle}</span>
             </>
           ) : null}
         </p>
 
         <section
-          className={cn("relative overflow-hidden rounded-3xl p-6 text-white md:p-8", PUBLIC_HERO_GRADIENT_CLASS)}
+          className={
+            isDriving
+              ? cn("relative overflow-hidden rounded-3xl p-6 text-white md:p-8", PUBLIC_HERO_GRADIENT_CLASS)
+              : "rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8"
+          }
         >
-          <div aria-hidden className={PUBLIC_HERO_GLOW_CLASS} />
+          {isDriving ? <div aria-hidden className={PUBLIC_HERO_GLOW_CLASS} /> : null}
           {locked ? (
-            <span className="relative inline-flex rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#1563b8]">
+            <span
+              className={cn(
+                "relative inline-flex px-3 py-1 text-[11px] font-semibold",
+                isDriving
+                  ? "rounded-full bg-white/90 text-[#1563b8]"
+                  : "rounded-md border border-kd-border bg-kd-surface-alt text-kd-primary",
+              )}
+            >
               {t("public.premium").replace("{price}", Number(quiz.priceLkr ?? 0).toFixed(0))}
             </span>
           ) : (
-            <span className="relative inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/25">
+            <span
+              className={cn(
+                "relative inline-flex px-3 py-1 text-[11px] font-semibold",
+                isDriving
+                  ? "rounded-full bg-white/15 text-white ring-1 ring-white/25"
+                  : "rounded-md border border-kd-border bg-kd-surface-alt text-kd-primary",
+              )}
+            >
               {t("public.featureEvent")}
             </span>
           )}
-          <h1 className="relative mt-4 font-[family-name:var(--font-outfit)] text-2xl font-extrabold leading-tight md:text-3xl">
+          <h1
+            className={cn(
+              "relative mt-4 text-2xl leading-tight",
+              isDriving
+                ? "font-[family-name:var(--font-outfit)] font-extrabold md:text-3xl"
+                : "font-[family-name:var(--font-jakarta)] font-bold tracking-tight text-kd-text sm:text-3xl lg:text-4xl",
+            )}
+          >
             {localize(quiz.title, locale)}
           </h1>
-          <div className="relative mt-3 flex flex-wrap gap-4 text-sm text-white/90">
+          <div
+            className={cn(
+              "relative mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm",
+              isDriving ? "gap-y-4 text-white/90" : "text-kd-text-muted",
+            )}
+          >
             <span className="inline-flex items-center gap-1.5">
               <Clock3 className="size-4" />
               {t("public.mins").replace("{count}", String(quiz.durationMinutes))}
@@ -331,28 +383,30 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
         </section>
 
         {localize(quiz.description, locale) && (
-          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-900">{t("public.description")}</h2>
-            <div className="mt-2 text-sm text-slate-600">
+          <section className={cn("mt-5 rounded-2xl border p-5", surfaceClass)}>
+            <h2 className={cn("text-sm font-semibold", headingClass)}>{t("public.description")}</h2>
+            <div className={cn("mt-2 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
               <RichHtml
                 html={localize(quiz.description, locale)}
-                className="prose-slate prose-headings:text-slate-900"
+                className={
+                  isDriving
+                    ? "prose-slate prose-headings:text-slate-900"
+                    : "[&_a]:text-kd-primary [&_p]:text-kd-text-muted [&_strong]:text-kd-text"
+                }
               />
             </div>
           </section>
         )}
 
         {locked ? (
-          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm md:p-6">
-            <Lock className="mx-auto size-8 text-slate-400" />
-            <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-slate-900">
-              {t("public.unlockToAttempt")}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">{t("public.unlockHint")}</p>
+          <section className={cn("mt-5 rounded-2xl border p-5 text-center md:p-6", surfaceClass)}>
+            <Lock className={cn("mx-auto size-8", isDriving ? "text-slate-400" : "text-kd-primary")} />
+            <h2 className={cn("mt-3 text-lg font-bold", headingClass)}>{t("public.unlockToAttempt")}</h2>
+            <p className={cn("mt-1 text-sm", mutedClass)}>{t("public.unlockHint")}</p>
             <Button
               variant="brand"
               size="lg"
-              className="mt-5 w-full font-semibold sm:w-auto"
+              className={cn("mt-5 w-full font-semibold sm:w-auto", actionClass)}
               onClick={() => setUnlockOpen(true)}
             >
               <Lock className="size-4" />
@@ -360,30 +414,38 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             </Button>
           </section>
         ) : authUser ? (
-          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+          <section className={cn("mt-5 rounded-2xl border p-5 md:p-6", surfaceClass)}>
             <div className="mx-auto flex max-w-md flex-col items-center text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-[#eef6ff] text-[#1563b8]">
+              <span
+                className={cn(
+                  "flex size-12 items-center justify-center rounded-full",
+                  isDriving ? "bg-[#eef6ff] text-[#1563b8]" : "bg-kd-surface-alt text-kd-primary",
+                )}
+              >
                 <UserRound className="size-6" />
               </span>
-              <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-slate-900">
-                {t("public.readyToStart")}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {t("public.signedInAs")} <span className="font-semibold text-slate-800">{authUser.name}</span>
+              <h2 className={cn("mt-3 text-lg font-bold", headingClass)}>{t("public.readyToStart")}</h2>
+              <p className={cn("mt-1 text-sm", mutedClass)}>
+                {t("public.signedInAs")}{" "}
+                <span className={cn("font-semibold", isDriving ? "text-slate-800" : "text-kd-text")}>
+                  {authUser.name}
+                </span>
                 {authUser.email ? (
                   <>
                     {" "}
-                    · <span className="text-slate-600">{authUser.email}</span>
+                    · <span className={isDriving ? "text-slate-600" : "text-kd-text-muted"}>{authUser.email}</span>
                   </>
                 ) : null}
               </p>
-              <p className="mt-2 text-xs text-slate-400">{t("public.accountDetailsHint")}</p>
+              <p className={cn("mt-2 text-xs", isDriving ? "text-slate-400" : mutedClass)}>
+                {t("public.accountDetailsHint")}
+              </p>
               <Button
                 variant="brand"
                 size="lg"
                 disabled={starting}
                 onClick={() => void startAsLoggedIn()}
-                className="mt-5 w-full font-bold"
+                className={cn("mt-5 w-full font-bold", actionClass)}
               >
                 {starting ? (
                   <>
@@ -400,13 +462,14 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             </div>
           </section>
         ) : (
-          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-            <h2 className="text-center font-[family-name:var(--font-outfit)] text-lg font-bold text-slate-900">
-              {t("public.enterDetails")}
-            </h2>
-            <p className="mt-1 text-center text-sm text-slate-500">
+          <section className={cn("mt-5 rounded-2xl border p-5 md:p-6", surfaceClass)}>
+            <h2 className={cn("text-center text-lg font-bold", headingClass)}>{t("public.enterDetails")}</h2>
+            <p className={cn("mt-1 text-center text-sm", mutedClass)}>
               {t("public.noPasswordNeeded")}{" "}
-              <Link href="/login" className="font-medium text-[#1563b8] hover:underline">
+              <Link
+                href="/login"
+                className={cn("font-medium hover:underline", isDriving ? "text-[#1563b8]" : "text-kd-primary")}
+              >
                 {t("public.alreadyHaveAccount")}
               </Link>
             </p>
@@ -420,7 +483,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder={t("public.fullNamePlaceholder")}
                   required
-                  className="rounded-xl"
+                  className={fieldClass}
                 />
               </div>
               <div className="grid gap-2">
@@ -431,7 +494,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
                   onChange={(e) => setSchool(e.target.value)}
                   placeholder={t("public.schoolPlaceholder")}
                   required
-                  className="rounded-xl"
+                  className={fieldClass}
                 />
               </div>
               <div className="grid gap-2">
@@ -443,7 +506,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
                   placeholder="07XXXXXXXX"
                   inputMode="numeric"
                   required
-                  className="rounded-xl"
+                  className={fieldClass}
                 />
               </div>
               <div className="grid gap-2">
@@ -454,11 +517,17 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="rounded-xl"
+                  className={fieldClass}
                 />
               </div>
 
-              <Button type="submit" variant="brand" size="lg" disabled={starting} className="mt-2 w-full font-bold">
+              <Button
+                type="submit"
+                variant="brand"
+                size="lg"
+                disabled={starting}
+                className={cn("mt-2 w-full font-bold", actionClass)}
+              >
                 {starting ? (
                   <>
                     <Spinner className="size-4" />
@@ -474,8 +543,15 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             </form>
 
             <div className="mx-auto mt-4 grid max-w-md gap-4">
-              <div className="relative text-center text-xs text-slate-400 after:absolute after:inset-0 after:top-1/2 after:border-t after:border-slate-200">
-                <span className="relative z-10 bg-white px-2">{t("public.or")}</span>
+              <div
+                className={cn(
+                  "relative text-center text-xs after:absolute after:inset-0 after:top-1/2 after:border-t",
+                  isDriving ? "text-slate-400 after:border-slate-200" : "text-kd-text-muted after:border-kd-border",
+                )}
+              >
+                <span className={cn("relative z-10 px-2", isDriving ? "bg-white" : "bg-kd-surface")}>
+                  {t("public.or")}
+                </span>
               </div>
 
               <GoogleButton accountType="student" onSuccess={() => void handleGoogleSignedIn()} />
@@ -491,6 +567,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
           id: quiz.id,
           title: localize(quiz.title, locale),
           priceLkr: quiz.priceLkr ?? null,
+          legacyTheme: isDriving,
         }}
         onUnlocked={async (quizId) => {
           try {

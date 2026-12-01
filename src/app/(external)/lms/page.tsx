@@ -97,31 +97,31 @@ export default function LmsOverviewPage() {
     <>
       <JsonLd data={[...jsonLdLmsPage({ siteName: APP_CONFIG.name, description }), jsonLdFaqPage(LMS_FAQS)]} />
       <PublicQuizShell>
-        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-4 sm:py-8 md:px-6 md:py-10">
-          <section className="relative overflow-hidden rounded-3xl border border-[#D8E6F8] bg-linear-to-r from-[#EBF3FE] via-[#F2F7FF] to-[#E3EFFF] p-6 shadow-xs sm:p-10">
+        <main className="public-container flex-1 space-y-6 py-5 sm:space-y-8 sm:py-7">
+          <section className="relative overflow-hidden rounded-2xl border border-kd-border bg-kd-surface-alt p-5 sm:p-8">
             <div className="max-w-3xl space-y-4">
-              <span className="inline-flex items-center rounded-full bg-white/90 px-3.5 py-1 text-[11px] font-bold tracking-wider text-[#1769D2] uppercase ring-1 ring-[#1769D2]/20">
+              <span className="text-xs font-bold tracking-widest text-kd-primary uppercase">
                 Sri Lanka Classroom LMS
               </span>
-              <h1 className="font-[family-name:var(--font-outfit)] text-3xl font-extrabold leading-tight tracking-tight text-[#12243E] sm:text-4xl">
-                All-in-One <span className="text-[#1769D2]">Learning Management System</span> for Sri Lankan Classes
+              <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold leading-tight tracking-tight text-kd-text sm:text-[34px]">
+                All-in-One <span className="text-kd-primary">Learning Management System</span> for Sri Lankan Classes
                 &amp; Quizzes
               </h1>
-              <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
+              <p className="text-sm leading-relaxed text-kd-text-muted sm:text-base">
                 Run online tuition batches, publish Grade 5 Scholarship, G.C.E. O/L, and A/L practice quizzes, track
                 attendance, and automate monthly LKR tuition billing — all inside Kadaima LMS.
               </p>
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
                 <Link
                   href="/teacher/register"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1769D2] px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1152AA]"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/30 px-5 text-sm font-semibold transition"
                 >
                   <span>Start Teaching on Kadaima</span>
                   <ArrowRight className="size-4" />
                 </Link>
                 <Link
                   href="/quiz"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DFE7F1] bg-white px-6 text-sm font-semibold text-[#12243E] shadow-2xs transition hover:bg-slate-50"
+                  className="inline-flex h-11 items-center justify-center gap-2 border rounded-lg border-kd-border bg-kd-surface text-kd-text hover:border-kd-primary/40 hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:border-kd-primary focus-visible:ring-kd-primary/30 px-5 text-sm font-semibold transition"
                 >
                   <span>Browse Practice Quizzes</span>
                 </Link>
@@ -129,14 +129,14 @@ export default function LmsOverviewPage() {
             </div>
           </section>
 
-          <section className="mt-10" aria-labelledby="lms-features-heading">
+          <section aria-labelledby="lms-features-heading">
             <h2
               id="lms-features-heading"
-              className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-[#12243E]"
+              className="font-[family-name:var(--font-jakarta)] text-2xl font-bold text-kd-text"
             >
               Built for Tuition Teachers, Institutes &amp; Students
             </h2>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-kd-text-muted">
               Everything required to teach online in Sri Lanka without juggling separate spreadsheets, chat groups, and
               exam tools.
             </p>
@@ -144,14 +144,17 @@ export default function LmsOverviewPage() {
               {LMS_FEATURES.map((feat) => {
                 const Icon = feat.icon;
                 return (
-                  <article key={feat.title} className="rounded-2xl border border-[#DFE7F1] bg-white p-5 shadow-2xs">
-                    <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-[#EBF3FE] text-[#1769D2]">
+                  <article
+                    key={feat.title}
+                    className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs"
+                  >
+                    <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
                       <Icon className="size-5" />
                     </div>
-                    <h3 className="font-[family-name:var(--font-outfit)] text-base font-bold text-[#12243E]">
+                    <h3 className="font-[family-name:var(--font-jakarta)] text-base font-bold text-kd-text">
                       {feat.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">{feat.description}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-kd-text-muted">{feat.description}</p>
                   </article>
                 );
               })}
@@ -159,23 +162,23 @@ export default function LmsOverviewPage() {
           </section>
 
           <section
-            className="mt-10 rounded-3xl border border-[#DFE7F1] bg-white p-6 sm:p-8"
+            className="rounded-2xl border border-kd-border bg-kd-surface p-6 sm:p-8"
             aria-labelledby="lms-faq-heading"
           >
             <h2
               id="lms-faq-heading"
-              className="font-[family-name:var(--font-outfit)] text-xl font-bold text-[#12243E] sm:text-2xl"
+              className="font-[family-name:var(--font-jakarta)] text-xl font-bold text-kd-text sm:text-2xl"
             >
               Kadaima LMS — Frequently Asked Questions
             </h2>
             <div className="mt-5 space-y-5">
               {LMS_FAQS.map((item) => (
-                <div key={item.question} className="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
-                  <h3 className="flex items-start gap-2 text-base font-semibold text-[#12243E]">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#1769D2]" />
+                <div key={item.question} className="border-b border-kd-border pb-4 last:border-b-0 last:pb-0">
+                  <h3 className="flex items-start gap-2 text-base font-semibold text-kd-text">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-kd-primary" />
                     <span>{item.question}</span>
                   </h3>
-                  <p className="mt-1.5 pl-6 text-sm leading-relaxed text-[#475569]">{item.answer}</p>
+                  <p className="mt-1.5 pl-6 text-sm leading-relaxed text-kd-text-muted">{item.answer}</p>
                 </div>
               ))}
             </div>

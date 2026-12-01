@@ -180,8 +180,8 @@ export function ResetPasswordForm() {
   if (isEmailMagicLink && linkStatus === "checking") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-10">
-        <Spinner className="size-6 text-[#1563b8]" />
-        <p className="text-sm text-slate-500">Validating your reset link…</p>
+        <Spinner className="size-6 text-[color:var(--auth-primary,#1563b8)]" />
+        <p className="text-sm text-muted-foreground">Validating your reset link…</p>
       </div>
     );
   }
@@ -190,7 +190,7 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm font-medium text-destructive">{linkError}</p>
-        <p className="text-sm text-slate-500">Request a new password reset email and use the latest link.</p>
+        <p className="text-sm text-muted-foreground">Request a new password reset email and use the latest link.</p>
         <Button asChild className={authPrimaryButtonClass}>
           <Link prefetch={false} href="/forgot-password">
             Request a new link
@@ -215,7 +215,7 @@ export function ResetPasswordForm() {
                 onClick={() => form.setValue("channel", value, { shouldValidate: true })}
                 className={cn(
                   "rounded-lg px-3 py-2 text-sm font-medium transition",
-                  channel === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
+                  channel === value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-slate-800",
                 )}
               >
                 {value === "EMAIL" ? "Email" : "SMS"}
@@ -230,7 +230,7 @@ export function ResetPasswordForm() {
                 name="email"
                 render={({ field, fieldState }) => (
                   <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="reset-email" className="text-slate-600">
+                    <FieldLabel htmlFor="reset-email" className="text-muted-foreground">
                       Email Address
                     </FieldLabel>
                     <InputGroup
@@ -240,7 +240,7 @@ export function ResetPasswordForm() {
                       )}
                     >
                       <InputGroupAddon>
-                        <Mail className="size-4 text-slate-500" />
+                        <Mail className="size-4 text-muted-foreground" />
                       </InputGroupAddon>
                       <InputGroupInput
                         {...field}
@@ -263,7 +263,7 @@ export function ResetPasswordForm() {
                 name="phoneNumber"
                 render={({ field, fieldState }) => (
                   <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="reset-phone" className="text-slate-600">
+                    <FieldLabel htmlFor="reset-phone" className="text-muted-foreground">
                       Mobile Number
                     </FieldLabel>
                     <InputGroup
@@ -273,7 +273,7 @@ export function ResetPasswordForm() {
                       )}
                     >
                       <InputGroupAddon>
-                        <Phone className="size-4 text-slate-500" />
+                        <Phone className="size-4 text-muted-foreground" />
                       </InputGroupAddon>
                       <InputGroupInput
                         {...field}
@@ -298,7 +298,7 @@ export function ResetPasswordForm() {
               name="token"
               render={({ field, fieldState }) => (
                 <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="reset-token" className="text-slate-600">
+                  <FieldLabel htmlFor="reset-token" className="text-muted-foreground">
                     Reset code
                   </FieldLabel>
                   <Input
@@ -318,7 +318,7 @@ export function ResetPasswordForm() {
           </FieldGroup>
         </>
       ) : (
-        <p className="rounded-xl border border-[#bcd8ff] bg-[#eef6ff] px-3 py-2.5 text-center text-sm text-[#1a5fcc]">
+        <p className="rounded-xl border border-border bg-muted px-3 py-2.5 text-center text-sm text-foreground">
           Link verified. Choose a new password below.
         </p>
       )}
@@ -329,7 +329,7 @@ export function ResetPasswordForm() {
           name="newPassword"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="reset-password" className="text-slate-600">
+              <FieldLabel htmlFor="reset-password" className="text-muted-foreground">
                 New password
               </FieldLabel>
               <PasswordInput
@@ -351,7 +351,7 @@ export function ResetPasswordForm() {
           name="confirmPassword"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="reset-confirm" className="text-slate-600">
+              <FieldLabel htmlFor="reset-confirm" className="text-muted-foreground">
                 Confirm password
               </FieldLabel>
               <PasswordInput
@@ -374,9 +374,9 @@ export function ResetPasswordForm() {
         Update password
       </Button>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-muted-foreground">
         Didn&apos;t get a link?{" "}
-        <Link prefetch={false} href="/forgot-password" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+        <Link prefetch={false} href="/forgot-password" className="font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline">
           Request again
         </Link>
       </p>

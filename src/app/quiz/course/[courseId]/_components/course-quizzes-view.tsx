@@ -173,6 +173,7 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
         id: quiz.id,
         title: localize(quiz.title, locale as "en" | "si" | "ta"),
         priceLkr: quiz.priceLkr ?? null,
+        legacyTheme: kind === "driving",
       });
       return;
     }
@@ -183,12 +184,29 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
     quizzes.length === 1
       ? t("public.quizReadyOne")
       : t("public.quizzesReady").replace("{count}", String(quizzes.length));
+  const isDriving = kind === "driving";
+  const filterClass = "w-full rounded-lg px-2.5 py-2 text-left text-[13px] transition";
+  const selectedFilter = isDriving
+    ? "bg-[#eef6ff] font-semibold text-[#1563b8]"
+    : "bg-kd-surface-alt font-semibold text-kd-primary";
+  const unselectedFilter = isDriving
+    ? "font-medium text-slate-700 hover:bg-slate-50"
+    : "font-medium text-kd-text hover:bg-kd-surface-alt";
 
   return (
-    <PublicQuizShell activeNav="quiz">
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5">
+    <PublicQuizShell activeNav="quiz" legacyTheme={isDriving}>
+      <main
+        className={
+          isDriving
+            ? "mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
+            : "public-container flex-1 py-5 sm:py-7"
+        }
+      >
         <PublicBreadcrumbs
-          className="mb-3"
+          className={cn(
+            "mb-3",
+            !isDriving && "[&_a]:text-kd-text-muted [&_a:hover]:text-kd-primary [&_[aria-current]]:text-kd-text",
+          )}
           items={[
             { label: t("public.breadcrumbHome"), href: "/" },
             { label: t("public.breadcrumbQuizzes"), href: "/quiz" },
@@ -196,35 +214,66 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
           ]}
         />
 
-        <header className="mb-4 border-b border-slate-200/70 pb-3">
-          <h1 className="font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight break-words text-[#123a6b] sm:text-xl md:text-2xl">
+        <header
+          className={
+            isDriving
+              ? "mb-4 border-b border-slate-200/70 pb-3"
+              : "mb-6 rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7"
+          }
+        >
+          <h1
+            className={cn(
+              "font-bold tracking-tight break-words",
+              isDriving
+                ? "font-[family-name:var(--font-outfit)] text-lg text-[#123a6b] sm:text-xl md:text-2xl"
+                : "font-[family-name:var(--font-jakarta)] text-2xl text-kd-text sm:text-3xl",
+            )}
+          >
             {courseTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{sectionSubtitle(kind, t)}</p>
-          <p className="mt-1 text-xs font-medium text-[#1563b8]">{countLabel}</p>
+          <p className={cn("mt-1 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
+            {sectionSubtitle(kind, t)}
+          </p>
+          <p className={cn("mt-1 text-xs font-medium", isDriving ? "text-[#1563b8]" : "text-kd-primary")}>
+            {countLabel}
+          </p>
         </header>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
           <aside className="w-full shrink-0 space-y-3 lg:sticky lg:top-20 lg:w-[250px] lg:self-start">
-            <PublicCatalogSearch />
+            <PublicCatalogSearch
+              inputClassName={cn(
+                !isDriving &&
+                  "h-11 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus:border-kd-primary focus:ring-kd-primary/30",
+              )}
+            />
 
             {modules.length > 0 ? (
               <nav
                 aria-label={t("public.moduleNav")}
-                className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm"
+                className={cn(
+                  "rounded-2xl border p-2",
+                  isDriving ? "border-slate-200/80 bg-white shadow-sm" : "border-kd-border bg-kd-surface",
+                )}
               >
-                <p className="mb-1.5 px-2 pt-1 text-[10px] font-semibold tracking-[0.08em] text-slate-600 uppercase">
+                <p
+                  className={cn(
+                    "mb-1.5 px-2 pt-1 text-[10px] font-semibold tracking-[0.08em] uppercase",
+                    isDriving ? "text-slate-600" : "text-kd-text-muted",
+                  )}
+                >
                   {t("public.moduleNav")}
                 </p>
                 <div className="space-y-0.5">
                   <button
                     type="button"
                     onClick={() => setModuleFilter("all")}
+                    aria-pressed={activeModuleId === "all"}
                     className={cn(
-                      "flex w-full items-center rounded-xl px-2.5 py-2 text-left text-[13px] transition",
-                      activeModuleId === "all"
-                        ? "bg-[#eef6ff] font-semibold text-[#1563b8]"
-                        : "font-medium text-slate-700 hover:bg-slate-50",
+                      "flex items-center",
+                      filterClass,
+                      isDriving && "rounded-xl",
+                      activeModuleId === "all" ? selectedFilter : unselectedFilter,
                     )}
                   >
                     {t("public.allModules")}
@@ -234,11 +283,12 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
                       key={mod.id}
                       type="button"
                       onClick={() => setModuleFilter(mod.id)}
+                      aria-pressed={activeModuleId === mod.id}
                       className={cn(
-                        "block w-full rounded-xl px-2.5 py-2 text-left text-[13px] transition",
-                        activeModuleId === mod.id
-                          ? "bg-[#eef6ff] font-semibold text-[#1563b8]"
-                          : "font-medium text-slate-700 hover:bg-slate-50",
+                        "block",
+                        filterClass,
+                        isDriving && "rounded-xl",
+                        activeModuleId === mod.id ? selectedFilter : unselectedFilter,
                       )}
                     >
                       {mod.title}
@@ -249,7 +299,12 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
                   <button
                     type="button"
                     onClick={() => setModuleFilter("all")}
-                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#eef6ff] px-3 py-2 text-xs font-semibold text-[#1563b8] transition hover:bg-[#dcebff]"
+                    className={cn(
+                      "mt-2 flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold transition",
+                      isDriving
+                        ? "rounded-xl bg-[#eef6ff] text-[#1563b8] hover:bg-[#dcebff]"
+                        : "rounded-lg bg-kd-surface-alt text-kd-primary hover:text-kd-primary-hover",
+                    )}
                   >
                     <FilterX className="size-3.5" />
                     {t("public.clearFilters")}
@@ -261,9 +316,12 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
 
           <div className="min-w-0 flex-1">
             {loading ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", !isDriving && "xl:grid-cols-3")}>
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-28 w-full rounded-2xl bg-slate-200/70" />
+                  <Skeleton
+                    key={i}
+                    className={cn("h-28 w-full rounded-2xl", isDriving ? "bg-slate-200/70" : "bg-kd-surface-alt")}
+                  />
                 ))}
               </div>
             ) : null}
@@ -284,11 +342,17 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
             ) : null}
 
             {!loading && !error && visibleQuizzes.length === 0 ? (
-              <PublicEmptyState message={t("public.noQuizzesInModule")} icon={Play} />
+              <PublicEmptyState
+                className={cn(
+                  !isDriving && "border-kd-border bg-kd-surface [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted",
+                )}
+                message={t("public.noQuizzesInModule")}
+                icon={Play}
+              />
             ) : null}
 
             {!loading && visibleQuizzes.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", !isDriving && "xl:grid-cols-3")}>
                 {visibleQuizzes.map((quiz) => {
                   const desc =
                     plainFromHtml(localize(quiz.description, locale as "en" | "si" | "ta")) ||
@@ -306,6 +370,7 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
                       locked={needsUnlock(quiz)}
                       languages={quiz.languages}
                       language={quiz.language}
+                      marketplace={!isDriving}
                       href={startHref(quiz)}
                       onPrimary={() => handlePrimary(quiz)}
                     />

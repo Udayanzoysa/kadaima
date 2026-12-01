@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
+import { fetchPublicCourseCatalog } from "@/lib/public-quizzes";
 import { fetchFeaturedTeachers } from "@/lib/public-teachers";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -19,7 +20,8 @@ const STATIC_PATHS: Array<{
   priority: number;
 }> = [
   { path: "/", changeFrequency: "daily", priority: 1 },
-  { path: "/lms", changeFrequency: "weekly", priority: 0.95 },
+  { path: "/courses", changeFrequency: "daily", priority: 0.95 },
+  { path: "/lms", changeFrequency: "weekly", priority: 0.9 },
   { path: "/quiz", changeFrequency: "daily", priority: 0.9 },
   { path: "/teachers", changeFrequency: "weekly", priority: 0.85 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
@@ -60,7 +62,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: entry.priority,
   }));
 
-  const [quizzes, featuredTeachers] = await Promise.all([fetchPublishedQuizzes(), fetchFeaturedTeachers()]);
+  const [quizzes, featuredTeachers, publicCourses] = await Promise.all([
+    fetchPublishedQuizzes(),
+    fetchFeaturedTeachers(),
+    fetchPublicCourseCatalog(),
+  ]);
+
+  const classEntries: MetadataRoute.Sitemap = publicCourses
+    .filter((c) => Boolean(c.targetClass?.id))
+    .map((c) => ({
+      url: absoluteUrl(`/classes/${c.targetClass!.id}`),
+      lastModified: parseDateOrNow(c.updatedAt ?? c.createdAt, now),
+      changeFrequency: "daily" as const,
+      priority: 0.9,
+    }));
 
   const quizEntries: MetadataRoute.Sitemap = quizzes
     .filter((q) => typeof q.id === "string" && q.id.length > 0)
@@ -101,5 +116,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
   }));
 
-  return [...staticEntries, ...courseEntries, ...quizEntries, ...teacherEntries];
+  return [...staticEntries, ...classEntries, ...courseEntries, ...quizEntries, ...teacherEntries];
 }

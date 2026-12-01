@@ -83,20 +83,31 @@ export function MyAttemptsList() {
 
   return (
     <PublicQuizShell activeNav="my-attempts">
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-8">
+      <main className="public-container flex-1 py-5 sm:py-7">
         <div className="mb-6">
-          <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-slate-900 md:text-3xl">
+          <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold text-kd-text md:text-3xl">
             My Attempts
           </h1>
-          <p className="mt-1 text-sm text-slate-500">Finished quizzes — review your score and answers anytime.</p>
+          <p className="mt-1 text-sm text-kd-text-muted">Finished quizzes — review your score and answers anytime.</p>
         </div>
 
         {loading && <QuizListSkeleton />}
 
-        {error && <PublicErrorBanner message={error} onRetry={() => void load()} />}
+        {error && (
+          <PublicErrorBanner
+            className="border-kd-live/35 bg-kd-surface text-kd-live [&_button]:border-kd-live/35 [&_button]:bg-kd-bg [&_button]:text-kd-live [&_button:hover]:bg-kd-surface-alt"
+            message={error}
+            onRetry={() => void load()}
+          />
+        )}
 
         {!loading && !error && items.length === 0 && (
-          <PublicEmptyState message="No completed attempts yet." ctaLabel="Take a quiz" icon={ClipboardList} />
+          <PublicEmptyState
+            className="border-kd-border bg-kd-surface [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted [&_a]:bg-kd-primary [&_a]:text-kd-primary-fg [&_a:hover]:bg-kd-primary-hover"
+            message="No completed attempts yet."
+            ctaLabel="Take a quiz"
+            icon={ClipboardList}
+          />
         )}
 
         {!loading && !error && items.length > 0 ? (
@@ -104,17 +115,14 @@ export function MyAttemptsList() {
             {items.map((item) => {
               const submittedLabel = item.submittedAt ? new Date(item.submittedAt).toLocaleString() : "—";
               return (
-                <article
-                  key={item.id}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
+                <article key={item.id} className="flex flex-col rounded-2xl border border-kd-border bg-kd-surface p-5 ">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1563b8]">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-kd-primary">
                       {localize(item.quiz.course.title, locale)}
                     </p>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        item.isPassed ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"
+                        item.isPassed ? "bg-kd-success/10 text-kd-success" : "bg-kd-live/10 text-kd-live"
                       }`}
                     >
                       {item.isPassed ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
@@ -122,32 +130,32 @@ export function MyAttemptsList() {
                     </span>
                   </div>
 
-                  <h2 className="mt-2 font-[family-name:var(--font-outfit)] text-lg font-semibold text-slate-900">
+                  <h2 className="mt-2 font-[family-name:var(--font-jakarta)] text-lg font-semibold text-kd-text">
                     {localize(item.quiz.title, locale)}
                   </h2>
 
                   <div className="mt-4 flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-xs text-slate-400">Score</p>
+                      <p className="text-xs text-kd-text-muted">Score</p>
                       <p
-                        className={`font-[family-name:var(--font-outfit)] text-3xl font-bold ${
-                          item.isPassed ? "text-emerald-600" : "text-[#1563b8]"
+                        className={`font-[family-name:var(--font-jakarta)] text-3xl font-bold ${
+                          item.isPassed ? "text-kd-success" : "text-kd-primary"
                         }`}
                       >
                         {item.finalScore}%
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-kd-text-muted">
                         {item.correctCount}/{item.totalQuestions} correct · Pass {item.quiz.passingScorePercentage}%
                       </p>
                     </div>
-                    <Award className={`size-10 shrink-0 ${item.isPassed ? "text-emerald-400" : "text-slate-200"}`} />
+                    <Award className={`size-10 shrink-0 ${item.isPassed ? "text-kd-success" : "text-kd-text-muted"}`} />
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-400">Submitted {submittedLabel}</p>
+                  <p className="mt-3 text-xs text-kd-text-muted">Submitted {submittedLabel}</p>
 
                   <Button
                     variant="brand"
-                    className="mt-5 w-full font-bold"
+                    className="mt-5 h-11 w-full rounded-lg bg-kd-primary font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40"
                     disabled={!item.resultToken}
                     onClick={() => {
                       if (item.resultToken) router.push(`/results/${item.resultToken}`);

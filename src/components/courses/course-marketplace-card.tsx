@@ -1,0 +1,406 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowRight,
+  CalendarDays,
+  Clock3,
+  Code2,
+  Cpu,
+  GraduationCap,
+  Heart,
+  Layers,
+  Users,
+} from "lucide-react";
+
+import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
+import { plainFromHtml } from "@/lib/public-catalog";
+import type { HomepageFeaturedCourse } from "@/lib/public-quizzes";
+import { cn } from "@/lib/utils";
+import { localize, mediaUrl, type LocalizedText } from "@/types/quiz";
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  en: "English",
+  si: "Sinhala",
+  ta: "Tamil",
+};
+
+function formatStartDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "Asia/Colombo",
+  });
+}
+
+function getSubjectArtworkPalette(title: string, subject?: string | null) {
+  const text = `${title} ${subject || ""}`.toLowerCase();
+  if (text.includes("python") || text.includes("ai")) {
+    return {
+      bgClass: "from-[#16364F] via-[#1B4B6B] to-[#0E2638]",
+      accentHex: "#FFD43B",
+      tag: "PYTHON · AI",
+      icon: Cpu,
+    };
+  }
+  if (text.includes("web") || text.includes("react") || text.includes("full-stack") || text.includes("javascript")) {
+    return {
+      bgClass: "from-[#143546] via-[#175676] to-[#0E2532]",
+      accentHex: "#61DAFB",
+      tag: "FULL-STACK WEB",
+      icon: Code2,
+    };
+  }
+  return {
+    bgClass: "from-[#183342] via-[#1C4D63] to-[#112530]",
+    accentHex: "#63C5E7",
+    tag: (subject || "STRUCTURED COURSE").toUpperCase().slice(0, 22),
+    icon: GraduationCap,
+  };
+}
+
+function resolveAvatarUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  if (raw.startsWith("/uploads/")) return mediaUrl(raw, APP_CONFIG.apiUrl);
+  return raw;
+}
+
+export interface CourseMarketplaceCardProps {
+  course: HomepageFeaturedCourse;
+  isEnrolledActive?: boolean;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (courseId: string) => void;
+  priorityThumbnail?: boolean;
+}
+
+/**
+ * Kadaima Course Card — implements Sections 2, 3, 4, 5, 6, 7 & 13 of the UI/UX Guidelines.
+ * Order:
+ * 1. 16:9 Thumbnail + Learning Type badge + Wishlist toggle
+ * 2. Level / Category · Modules (and Lessons)
+ * 3. Course Title (2-line clamp)
+ * 4. Short Description (2-3 line clamp)
+ * 5. Teacher name & profile avatar
+ * 6. Starting date, class schedule, and dynamic enrolled student count
+ * 7. Course price & payment frequency
+ * 8. Bottom-aligned View Details + Enroll Now / Continue Learning / Enrollment Closed buttons (44-48px height, 8px radius)
+ */
+export function CourseMarketplaceCard({
+  course,
+  isEnrolledActive = false,
+  isWishlisted = false,
+  onToggleWishlist,
+}: CourseMarketplaceCardProps) {
+  const { locale } = useI18n();
+
+  const title = localize(course.title as LocalizedText, locale) || "Course";
+  const rawDesc = plainFromHtml(
+    course.description ? localize(course.description as LocalizedText, locale) : "",
+  );
+  const description = rawDesc.length > 155 ? `${rawDesc.slice(0, 152).trimEnd()}…` : rawDesc;
+
+  const targetClass = course.targetClass ?? null;
+  const classId = targetClass?.id ?? null;
+  const detailsHref = classId ? `/classes/${classId}` : `/courses?course=${encodeURIComponent(course.id)}`;
+  const enrollHref = classId ? `/classes/${classId}?enroll=1` : detailsHref;
+
+  const learningType = targetClass?.learningType ?? course.learningType ?? (classId ? "LIVE" : "RECORDED");
+  const learningBadgeLabel =
+    learningType === "LIVE"
+      ? "LIVE CLASS"
+      : learningType === "HYBRID"
+        ? "HYBRID CLASS"
+        : "RECORDED COURSE";
+
+  const levelOrCategory =
+    targetClass?.grade?.trim() || targetClass?.subject?.trim() || course.category?.trim() || null;
+
+  const teacherName = targetClass?.teacherName || course.teacherName || "Kadaima Instructor";
+  const teacherSlug = targetClass?.teacherSlug || course.teacherSlug || null;
+  const teacherAvatar = resolveAvatarUrl(
+    targetClass?.teacherAvatarUrl ?? course.teacherAvatarUrl,
+  );
+
+  const startDateLabel = formatStartDate(targetClass?.startDate ?? course.enrollmentDate);
+  const scheduleSummary = targetClass?.scheduleSummary ?? null;
+  const studentsCount = targetClass?.studentsCount ?? course.studentsCount ?? 0;
+
+  const isSeatFull =
+    typeof targetClass?.capacity === "number" &&
+    targetClass.capacity > 0 &&
+    studentsCount >= targetClass.capacity &&
+    !isEnrolledActive;
+
+  const feePlan = targetClass?.feePlan ?? null;
+  const hasPaidPlan = feePlan && feePlan.amountMinor > 0;
+  const priceMain = hasPaidPlan
+    ? `${feePlan.currency} ${(feePlan.amountMinor / 100).toLocaleString()}`
+    : targetClass?.feeLabel
+      ? targetClass.feeLabel.replace(/\s*\([^)]*\)\s*$/, "")
+      : "Free";
+  const priceFrequency = hasPaidPlan
+    ? feePlan.frequency === "ONE_TIME"
+      ? "one-time"
+      : "/ month"
+    : targetClass?.feeLabel?.toLowerCase().includes("one-time")
+      ? "one-time"
+      : targetClass?.feeLabel?.toLowerCase().includes("month")
+        ? "/ month"
+        : null;
+
+  const languages = (targetClass?.languages ?? course.languages ?? ["en"])
+    .map((code) => LANGUAGE_LABELS[code] || code.toUpperCase())
+    .slice(0, 2);
+
+  const artwork = getSubjectArtworkPalette(title, targetClass?.subject);
+  const ArtworkIcon = artwork.icon;
+
+  return (
+    <article className="group flex h-full flex-col rounded-[16px] border border-kd-border bg-kd-surface p-4 text-kd-text shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-kd-primary/50 hover:shadow-md">
+      {/* 1. 16:9 Course Thumbnail with Learning Type Badge & Wishlist */}
+      <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-slate-900">
+        <Link
+          href={detailsHref}
+          aria-label={`View details for ${title}`}
+          className={cn(
+            "flex size-full flex-col justify-between bg-gradient-to-br p-4 text-white transition-transform duration-300 group-hover:scale-[1.02]",
+            artwork.bgClass,
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase backdrop-blur-xs",
+                learningType === "LIVE"
+                  ? "bg-black/55 text-white"
+                  : "bg-white/15 text-slate-100",
+              )}
+            >
+              {learningType === "LIVE" ? (
+                <span className="size-2 rounded-full bg-[#FF6B6B]" aria-hidden />
+              ) : null}
+              <span>{learningBadgeLabel}</span>
+            </span>
+          </div>
+
+          <div className="my-auto flex items-center gap-3 py-1">
+            <div
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"
+              style={{ color: artwork.accentHex }}
+            >
+              <ArtworkIcon className="size-6" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <span
+                className="block font-mono text-[10px] font-semibold tracking-wider uppercase"
+                style={{ color: artwork.accentHex }}
+              >
+                {artwork.tag}
+              </span>
+              <span className="line-clamp-2 font-[family-name:var(--font-jakarta)] text-sm font-bold leading-snug text-white">
+                {title}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-slate-200/90">
+            <span>{languages.join(" · ")}</span>
+            {course.lessonsCount && course.lessonsCount > 0 ? (
+              <span>{course.lessonsCount} Lessons</span>
+            ) : null}
+          </div>
+        </Link>
+
+        {onToggleWishlist ? (
+          <button
+            type="button"
+            onClick={() => onToggleWishlist(course.id)}
+            aria-label={isWishlisted ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`}
+            aria-pressed={isWishlisted}
+            className="absolute top-3 right-3 z-10 inline-flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-xs transition hover:bg-black/65 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+          >
+            <Heart
+              className={cn(
+                "size-4 transition-colors",
+                isWishlisted ? "fill-[#FF6B6B] text-[#FF6B6B]" : "text-white",
+              )}
+            />
+          </button>
+        ) : null}
+      </div>
+
+      {/* Card Body */}
+      <div className="mt-3.5 flex flex-1 flex-col">
+        {/* 2. Difficulty / Category & Module Count */}
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-kd-text-muted">
+          {levelOrCategory ? (
+            <>
+              <span className="truncate max-w-[180px] text-kd-primary font-semibold">
+                {levelOrCategory}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          ) : null}
+          <span className="inline-flex items-center gap-1">
+            <Layers className="size-3.5 shrink-0" aria-hidden />
+            <span>
+              {course.modulesCount} {course.modulesCount === 1 ? "Module" : "Modules"}
+            </span>
+          </span>
+        </div>
+
+        {/* 3. Course Title */}
+        <h3 className="mt-1.5 line-clamp-2 font-[family-name:var(--font-jakarta)] text-[18px] font-bold leading-snug text-kd-text sm:text-[19px]">
+          <Link href={detailsHref} className="transition-colors hover:text-kd-primary">
+            {title}
+          </Link>
+        </h3>
+
+        {/* 4. Short Description */}
+        {description ? (
+          <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-kd-text-muted">
+            {description}
+          </p>
+        ) : null}
+
+        {/* 5. Teacher Name & Profile Image */}
+        <div className="mt-3 flex items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-kd-border bg-kd-surface-alt text-xs font-bold text-kd-primary">
+            {teacherAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={teacherAvatar}
+                alt={teacherName}
+                loading="lazy"
+                className="size-full object-cover"
+              />
+            ) : (
+              teacherName.charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="min-w-0 text-[14px] text-kd-text-muted">
+            <span>Teacher: </span>
+            {teacherSlug ? (
+              <Link
+                href={`/t/${teacherSlug}`}
+                className="font-medium text-kd-text hover:text-kd-primary hover:underline"
+              >
+                {teacherName}
+              </Link>
+            ) : (
+              <span className="font-medium text-kd-text">{teacherName}</span>
+            )}
+          </div>
+        </div>
+
+        {/* 6. Starting Date, Schedule & Enrolled Student Count */}
+        <div className="mt-3 space-y-1.5 border-t border-kd-border pt-3 text-[13px] text-kd-text-muted">
+          {startDateLabel ? (
+            <div className="flex items-center gap-2">
+              <CalendarDays className="size-3.5 shrink-0 text-kd-primary" aria-hidden />
+              <span>Starts: {startDateLabel}</span>
+            </div>
+          ) : null}
+
+          {scheduleSummary ? (
+            <div className="flex items-center gap-2">
+              <Clock3 className="size-3.5 shrink-0 text-kd-primary" aria-hidden />
+              <span className="truncate">{scheduleSummary}</span>
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-2">
+            <Users className="size-3.5 shrink-0 text-kd-primary" aria-hidden />
+            <span>
+              {studentsCount.toLocaleString()}{" "}
+              {studentsCount === 1 ? "Student enrolled" : "Students enrolled"}
+            </span>
+          </div>
+        </div>
+
+        {/* 7 & 8. Course Price + Bottom-Aligned Buttons */}
+        <div className="mt-auto space-y-3 border-t border-kd-border pt-3">
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-[family-name:var(--font-jakarta)] text-[21px] font-bold tracking-tight text-kd-success">
+              {priceMain}
+            </span>
+            {priceFrequency ? (
+              <span className="text-[13px] font-medium text-kd-text-muted">
+                {priceFrequency}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href={detailsHref}
+              className="inline-flex h-11 items-center justify-center rounded-[8px] border border-kd-primary bg-transparent px-3 text-[14px] font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
+            >
+              View Details
+            </Link>
+
+            {isEnrolledActive ? (
+              <Link
+                href={detailsHref}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] bg-kd-primary px-3 text-[14px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
+              >
+                <span>Continue Learning</span>
+              </Link>
+            ) : isSeatFull ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex h-11 cursor-not-allowed items-center justify-center rounded-[8px] bg-kd-surface-alt px-3 text-[14px] font-semibold text-kd-text-muted opacity-70"
+              >
+                Enrollment Closed
+              </button>
+            ) : (
+              <Link
+                href={enrollHref}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] bg-kd-primary px-3 text-[14px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
+              >
+                <span>Enroll Now</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden />
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function CourseMarketplaceCardSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="flex h-full flex-col rounded-[16px] border border-kd-border bg-kd-surface p-4"
+    >
+      <div className="aspect-video w-full animate-pulse rounded-[12px] bg-kd-surface-alt" />
+      <div className="mt-3.5 h-4 w-1/2 animate-pulse rounded bg-kd-surface-alt" />
+      <div className="mt-2 h-6 w-4/5 animate-pulse rounded bg-kd-surface-alt" />
+      <div className="mt-2 h-10 w-full animate-pulse rounded bg-kd-surface-alt" />
+      <div className="mt-3 flex items-center gap-2">
+        <div className="size-7 animate-pulse rounded-full bg-kd-surface-alt" />
+        <div className="h-4 w-32 animate-pulse rounded bg-kd-surface-alt" />
+      </div>
+      <div className="mt-3 space-y-2 border-t border-kd-border pt-3">
+        <div className="h-3.5 w-3/4 animate-pulse rounded bg-kd-surface-alt" />
+        <div className="h-3.5 w-2/3 animate-pulse rounded bg-kd-surface-alt" />
+      </div>
+      <div className="mt-auto space-y-3 border-t border-kd-border pt-3">
+        <div className="h-6 w-28 animate-pulse rounded bg-kd-surface-alt" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="h-11 animate-pulse rounded-[8px] bg-kd-surface-alt" />
+          <div className="h-11 animate-pulse rounded-[8px] bg-kd-surface-alt" />
+        </div>
+      </div>
+    </div>
+  );
+}

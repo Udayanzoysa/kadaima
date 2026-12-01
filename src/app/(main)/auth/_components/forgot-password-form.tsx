@@ -121,7 +121,7 @@ export function ForgotPasswordForm() {
             onClick={() => form.setValue("channel", value, { shouldValidate: true })}
             className={cn(
               "rounded-lg px-3 py-2 text-sm font-medium transition",
-              channel === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
+              channel === value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-slate-800",
             )}
           >
             {value === "EMAIL" ? "Email" : "SMS"}
@@ -136,7 +136,7 @@ export function ForgotPasswordForm() {
             name="email"
             render={({ field, fieldState }) => (
               <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="forgot-email" className="text-slate-600">
+                <FieldLabel htmlFor="forgot-email" className="text-muted-foreground">
                   Email Address
                 </FieldLabel>
                 <InputGroup
@@ -146,7 +146,7 @@ export function ForgotPasswordForm() {
                   )}
                 >
                   <InputGroupAddon>
-                    <Mail className="size-4 text-slate-500" />
+                    <Mail className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
                   <InputGroupInput
                     {...field}
@@ -169,7 +169,7 @@ export function ForgotPasswordForm() {
             name="phoneNumber"
             render={({ field, fieldState }) => (
               <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="forgot-phone" className="text-slate-600">
+                <FieldLabel htmlFor="forgot-phone" className="text-muted-foreground">
                   Mobile Number
                 </FieldLabel>
                 <InputGroup
@@ -179,7 +179,7 @@ export function ForgotPasswordForm() {
                   )}
                 >
                   <InputGroupAddon>
-                    <Phone className="size-4 text-slate-500" />
+                    <Phone className="size-4 text-muted-foreground" />
                   </InputGroupAddon>
                   <InputGroupInput
                     {...field}
@@ -206,9 +206,9 @@ export function ForgotPasswordForm() {
         {!isSubmitting ? <Send className="size-4" /> : null}
       </Button>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-muted-foreground">
         Already have a code?{" "}
-        <Link prefetch={false} href="/reset-password" className="font-medium text-[#1563b8] hover:text-[#114f94]">
+        <Link prefetch={false} href="/reset-password" className="font-medium text-[color:var(--auth-primary,#1563b8)] hover:underline">
           Enter reset code
         </Link>
       </p>

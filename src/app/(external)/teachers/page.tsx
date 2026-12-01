@@ -42,19 +42,22 @@ export default async function TeachersDirectoryPage() {
         })}
       />
       <PublicQuizShell>
-        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-4 sm:py-8 md:px-6 md:py-10">
-          <header className="mb-8 flex flex-col gap-4 rounded-3xl border border-[#D8E6F8] bg-linear-to-r from-[#EBF3FE] via-[#F2F7FF] to-[#E3EFFF] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div className="max-w-2xl space-y-2">
-              <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold tracking-tight text-[#12243E] sm:text-3xl">
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <header className="mb-6 flex flex-col gap-4 rounded-[16px] border border-kd-border bg-kd-surface p-5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div className="max-w-2xl space-y-1.5">
+              <span className="block text-xs font-bold tracking-widest text-kd-primary uppercase">
+                EDUCATOR DIRECTORY
+              </span>
+              <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-kd-text sm:text-[34px]">
                 Verified Teachers on Kadaima LMS
               </h1>
-              <p className="text-sm leading-relaxed text-[#475569] sm:text-base">
-                Explore educator storefronts, class schedules, and practice quizzes across Sri Lanka.
+              <p className="text-[15px] leading-relaxed text-kd-text-muted sm:text-[16px]">
+                Explore educator profiles, published courses, live class schedules, and learning modules across Sri Lanka.
               </p>
             </div>
             <Link
               href="/teacher/register"
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1769D2] px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1152AA]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-kd-primary px-5 text-sm font-semibold text-kd-primary-fg transition hover:bg-kd-primary-hover"
             >
               <span>Join as a Teacher</span>
               <ArrowRight className="size-4" />
@@ -62,7 +65,7 @@ export default async function TeachersDirectoryPage() {
           </header>
 
           <section aria-label="Teacher profiles">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5 min-[1440px]:grid-cols-4">
               {teachers.map((teacher) => (
                 <TeacherCard key={teacher.slug} teacher={teacher} />
               ))}

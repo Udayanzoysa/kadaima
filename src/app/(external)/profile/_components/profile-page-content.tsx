@@ -8,7 +8,6 @@ import { KeyRound, Save, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
-import { authInputClass } from "@/app/(main)/auth/_components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,9 @@ interface ProfileData {
   school: string | null;
   team: string | null;
 }
+
+const fieldClass =
+  "h-11 rounded-lg border-kd-border bg-kd-surface text-kd-text placeholder:text-kd-text-muted focus-visible:border-kd-primary focus-visible:ring-kd-primary/25 autofill:[-webkit-text-fill-color:var(--kd-text)] autofill:[box-shadow:inset_0_0_0_1000px_var(--kd-surface)] dark:bg-kd-surface";
 
 function ProfilePageInner() {
   const router = useRouter();
@@ -49,7 +51,7 @@ function ProfilePageInner() {
       router.push("/login");
       return;
     }
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`${APP_CONFIG.apiUrl}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -62,8 +64,8 @@ function ProfilePageInner() {
         const data: ProfileData = await res.json();
         setProfile(data);
         setName(data.name || "");
-        setPhoneNumber(data.phoneNumber || "");
-        setSchool(data.school || "");
+        setPhoneNumber(data.phoneNumber ?? "");
+        setSchool(data.school ?? "");
       } catch {
         router.push("/login");
       } finally {
@@ -129,135 +131,143 @@ function ProfilePageInner() {
   if (loading || !profile) {
     return (
       <PublicQuizShell>
-        <PublicContentSkeleton variant="form" />
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <PublicContentSkeleton variant="form" className="mx-0 px-0 py-0" />
+        </main>
       </PublicQuizShell>
     );
   }
 
   return (
     <PublicQuizShell>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 md:px-6 md:py-8">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#eef6ff] text-[#1563b8]">
+      <main className="public-container flex-1 py-5 sm:py-7">
+        <header className="mb-5 flex items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
             <UserIcon className="size-5" />
           </div>
           <div>
-            <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-slate-900 md:text-3xl">
+            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-kd-text sm:text-[34px]">
               {t("public.profilePage.title")}
             </h1>
-            <p className="mt-0.5 text-sm text-slate-500">{t("public.profilePage.subtitle")}</p>
+            <p className="mt-0.5 text-sm text-kd-text-muted">{t("public.profilePage.subtitle")}</p>
           </div>
-        </div>
+        </header>
 
-        <form
-          onSubmit={handleSaveProfile}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-        >
-          <FieldGroup className="gap-4">
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="profile-email" className="text-slate-600">
-                {t("public.profilePage.emailLabel")}
-              </FieldLabel>
-              <Input id="profile-email" value={profile.email} disabled className={authInputClass} />
-              <p className="text-xs text-slate-400">{t("public.profilePage.emailHint")}</p>
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="profile-name" className="text-slate-600">
-                {t("public.profilePage.nameLabel")}
-              </FieldLabel>
-              <Input
-                id="profile-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={authInputClass}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="profile-phone" className="text-slate-600">
-                {t("public.profilePage.phoneLabel")}
-              </FieldLabel>
-              <Input
-                id="profile-phone"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="07XXXXXXXX"
-                className={authInputClass}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="profile-school" className="text-slate-600">
-                {t("public.profilePage.schoolLabel")}
-              </FieldLabel>
-              <Input
-                id="profile-school"
-                value={school}
-                onChange={(e) => setSchool(e.target.value)}
-                className={authInputClass}
-              />
-            </Field>
-          </FieldGroup>
-          <Button type="submit" variant="brand" className="mt-5 w-full font-semibold" disabled={saving}>
-            {saving ? <Spinner className="size-4" /> : <Save className="size-4" />}
-            {saving ? t("public.profilePage.saving") : t("public.profilePage.save")}
-          </Button>
-        </form>
-
-        <form
-          onSubmit={handleChangePassword}
-          className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-        >
-          <h2 className="flex items-center gap-2 font-[family-name:var(--font-outfit)] text-lg font-semibold text-slate-900">
-            <KeyRound className="size-4.5 text-[#1563b8]" />
-            {t("public.profilePage.changePasswordTitle")}
-          </h2>
-          <FieldGroup className="mt-4 gap-4">
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="current-password" className="text-slate-600">
-                {t("public.profilePage.currentPassword")}
-              </FieldLabel>
-              <PasswordInput
-                id="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                autoComplete="current-password"
-                className={authInputClass}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="new-password" className="text-slate-600">
-                {t("public.profilePage.newPassword")}
-              </FieldLabel>
-              <PasswordInput
-                id="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                autoComplete="new-password"
-                className={authInputClass}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor="confirm-password" className="text-slate-600">
-                {t("public.profilePage.confirmPassword")}
-              </FieldLabel>
-              <PasswordInput
-                id="confirm-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                className={authInputClass}
-              />
-            </Field>
-          </FieldGroup>
-          <Button
-            type="submit"
-            variant="brandOutline"
-            className="mt-5 w-full font-semibold"
-            disabled={changingPassword || !currentPassword || !newPassword}
+        <div className="max-w-2xl space-y-4">
+          <form
+            onSubmit={handleSaveProfile}
+            className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-6"
           >
-            {changingPassword && <Spinner className="size-4" />}
-            {changingPassword ? t("public.profilePage.updatingPassword") : t("public.profilePage.updatePassword")}
-          </Button>
-        </form>
+            <FieldGroup className="gap-4">
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="profile-email" className="text-kd-text">
+                  {t("public.profilePage.emailLabel")}
+                </FieldLabel>
+                <Input id="profile-email" value={profile.email} disabled className={fieldClass} />
+                <p className="text-xs text-kd-text-muted">{t("public.profilePage.emailHint")}</p>
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="profile-name" className="text-kd-text">
+                  {t("public.profilePage.nameLabel")}
+                </FieldLabel>
+                <Input
+                  id="profile-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="profile-phone" className="text-kd-text">
+                  {t("public.profilePage.phoneLabel")}
+                </FieldLabel>
+                <Input
+                  id="profile-phone"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="07XXXXXXXX"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="profile-school" className="text-kd-text">
+                  {t("public.profilePage.schoolLabel")}
+                </FieldLabel>
+                <Input
+                  id="profile-school"
+                  value={school}
+                  onChange={(e) => setSchool(e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+            </FieldGroup>
+            <Button
+              type="submit"
+              className="mt-5 h-11 w-full font-semibold rounded-lg bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/30"
+              disabled={saving}
+            >
+              {saving ? <Spinner className="size-4" /> : <Save className="size-4" />}
+              {saving ? t("public.profilePage.saving") : t("public.profilePage.save")}
+            </Button>
+          </form>
+
+          <form
+            onSubmit={handleChangePassword}
+            className="rounded-2xl border border-kd-border bg-kd-surface p-4 shadow-2xs sm:p-6"
+          >
+            <h2 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] text-lg font-semibold text-kd-text">
+              <KeyRound className="size-4.5 text-kd-primary" />
+              {t("public.profilePage.changePasswordTitle")}
+            </h2>
+            <FieldGroup className="mt-4 gap-4">
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="current-password" className="text-kd-text">
+                  {t("public.profilePage.currentPassword")}
+                </FieldLabel>
+                <PasswordInput
+                  id="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  autoComplete="current-password"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="new-password" className="text-kd-text">
+                  {t("public.profilePage.newPassword")}
+                </FieldLabel>
+                <PasswordInput
+                  id="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  className={fieldClass}
+                />
+              </Field>
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor="confirm-password" className="text-kd-text">
+                  {t("public.profilePage.confirmPassword")}
+                </FieldLabel>
+                <PasswordInput
+                  id="confirm-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  className={fieldClass}
+                />
+              </Field>
+            </FieldGroup>
+            <Button
+              type="submit"
+              variant="outline"
+              className="mt-5 h-11 w-full font-semibold rounded-lg border-kd-border bg-kd-surface text-kd-text hover:border-kd-primary/40 hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:border-kd-primary focus-visible:ring-kd-primary/30 dark:border-kd-border dark:bg-kd-surface dark:hover:bg-kd-surface-alt"
+              disabled={changingPassword || !currentPassword || !newPassword}
+            >
+              {changingPassword && <Spinner className="size-4" />}
+              {changingPassword ? t("public.profilePage.updatingPassword") : t("public.profilePage.updatePassword")}
+            </Button>
+          </form>
+        </div>
       </main>
     </PublicQuizShell>
   );

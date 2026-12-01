@@ -477,6 +477,32 @@ export async function requestResourceAccessUrl(
 }
 
 /**
+ * Authorizes access and fetches a protected file resource as a temporary object URL.
+ * Caller is responsible for revoking the returned `blobUrl` when done.
+ */
+export async function fetchProtectedResourceBlobUrl(
+  lessonId: string,
+  resourceId: string,
+  classId?: string,
+): Promise<{ access: ResourceAccessUrlResponse; blobUrl: string | null }> {
+  const access = await requestResourceAccessUrl(lessonId, resourceId, classId);
+  if (!access.streamPath) {
+    return { access, blobUrl: null };
+  }
+
+  const token = getClientCookie("session_token");
+  const streamRes = await fetch(`${APP_CONFIG.apiUrl}${access.streamPath}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!streamRes.ok) {
+    const err = await streamRes.json().catch(() => ({}));
+    throw new Error(err?.message || "Access denied to private resource file");
+  }
+  const blob = await streamRes.blob();
+  return { access, blobUrl: URL.createObjectURL(blob) };
+}
+
+/**
  * Fetches a private lesson file using the short-lived user-bound signed token
  * and opens or downloads it via an object URL.
  */
@@ -485,20 +511,9 @@ export async function openProtectedLessonResource(
   resourceId: string,
   classId?: string,
 ): Promise<ResourceAccessUrlResponse> {
-  const access = await requestResourceAccessUrl(lessonId, resourceId, classId);
+  const { access, blobUrl } = await fetchProtectedResourceBlobUrl(lessonId, resourceId, classId);
 
-  if (access.streamPath) {
-    const token = getClientCookie("session_token");
-    const streamRes = await fetch(`${APP_CONFIG.apiUrl}${access.streamPath}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!streamRes.ok) {
-      const err = await streamRes.json().catch(() => ({}));
-      throw new Error(err?.message || "Access denied to private resource file");
-    }
-    const blob = await streamRes.blob();
-    const blobUrl = URL.createObjectURL(blob);
-
+  if (blobUrl) {
     if (access.accessPolicy === "DOWNLOADABLE" && access.fileName) {
       const a = document.createElement("a");
       a.href = blobUrl;
@@ -1417,7 +1432,80 @@ export async function completeClassInviteSetup(
   return parseApiResponse(res, "Verification failed");
 }
 
+export async function fetchMyClassEnrollmentStatus(classId: string): Promise<{
+  enrollment: {
+    id: string;
+    classId: string;
+    status: ClassEnrollmentStatus;
+    studentCode: string | null;
+    joinedAt: string;
+    endedAt: string | null;
+  } | null;
+}> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/students/me/classes/${encodeURIComponent(classId)}/enrollment-status`,
+    {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    },
+  );
+  return parseApiResponse(res, "Failed to fetch enrollment status");
+}
 
+export async function requestMyClassEnrollment(
+  classId: string,
+): Promise<{ id: string; classId: string; status: ClassEnrollmentStatus }> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/students/me/classes/${encodeURIComponent(classId)}/request-enrollment`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+    },
+  );
+  return parseApiResponse(res, "Failed to submit enrollment request");
+}
 
+export async function requestPublicClassEnrollment(
+  classId: string,
+  payload: { name: string; mobileNumber: string; email: string },
+): Promise<AcceptClassInviteResponse> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/public/classes/${encodeURIComponent(classId)}/request-enrollment`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return parseApiResponse(res, "Could not submit enrollment request");
+}
 
+export async function resendPublicClassEnrollmentOtp(
+  classId: string,
+  email: string,
+): Promise<{ emailDelivered: boolean; message: string }> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/public/classes/${encodeURIComponent(classId)}/resend-otp`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    },
+  );
+  return parseApiResponse(res, "Could not resend verification code");
+}
 
+export async function completePublicClassEnrollmentSetup(
+  classId: string,
+  payload: { email: string; otp: string; newPassword?: string },
+): Promise<CompleteInviteSetupResponse> {
+  const res = await fetch(
+    `${APP_CONFIG.apiUrl}/public/classes/${encodeURIComponent(classId)}/complete-setup`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return parseApiResponse(res, "Verification failed");
+}

@@ -26,14 +26,14 @@ export default function ReferralPage() {
       <ul>
         <li>
           Share the site:{" "}
-          <Link href="/" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/" className="font-medium text-kd-primary hover:underline">
             kadaima.com
           </Link>
         </li>
         <li>Point friends to a specific quiz from the catalogue after you open it</li>
         <li>
           Create a free account via{" "}
-          <Link href="/student/register" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/student/register" className="font-medium text-kd-primary hover:underline">
             Student registration
           </Link>{" "}
           so progress and attempts stay saved
@@ -44,17 +44,17 @@ export default function ReferralPage() {
       <ul>
         <li>
           Publish your teacher page and share{" "}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">/t/your-slug</code>
+          <code className="rounded bg-kd-surface-alt px-1.5 py-0.5 text-[13px]">/t/your-slug</code>
         </li>
         <li>
           Register or upgrade via{" "}
-          <Link href="/teacher/register" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/teacher/register" className="font-medium text-kd-primary hover:underline">
             Teacher registration
           </Link>
         </li>
         <li>
           For institutional sharing or co-branded campaigns, see{" "}
-          <Link href="/partner" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/partner" className="font-medium text-kd-primary hover:underline">
             How to be a partner
           </Link>
         </li>
@@ -64,7 +64,7 @@ export default function ReferralPage() {
       <p>
         Formal referral rewards (credits, unlocks, or partner incentives) may be announced for selected campaigns. Until
         then, sharing your quiz links and teacher page is the best way to grow your class on Kadaima. Questions?{" "}
-        <Link href="/contact" className="font-medium text-[#1563b8] hover:underline">
+        <Link href="/contact" className="font-medium text-kd-primary hover:underline">
           Contact us
         </Link>
         .

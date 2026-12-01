@@ -47,7 +47,7 @@ export default function AboutPage() {
         <h2>Get in touch</h2>
         <p>
           Questions about the platform, partnerships, or classroom use? Visit our{" "}
-          <Link href="/contact" className="font-medium text-[#1563b8] hover:underline">
+          <Link href="/contact" className="font-medium text-kd-primary hover:underline">
             Contact us
           </Link>{" "}
           page.

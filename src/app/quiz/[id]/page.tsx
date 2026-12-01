@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/site/json-ld";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
 import { APP_CONFIG } from "@/config/app-config";
 import { buildPageMetadata, jsonLdQuizPage, withSeoOverrides } from "@/lib/page-seo";
+import { courseKindFromTitle } from "@/lib/public-catalog";
 import { type LocalizedText, localize, plainTextFromLocalized } from "@/types/quiz";
 
 import { PublicQuizDetail, type PublicQuizDetailData } from "./_components/public-quiz-detail";
@@ -80,7 +81,7 @@ export default async function PublicQuizDetailPage({ params }: QuizPageProps) {
       ) : null}
       <Suspense
         fallback={
-          <PublicQuizShell>
+          <PublicQuizShell legacyTheme={courseKindFromTitle(quiz?.course?.title) === "driving"}>
             <PublicContentSkeleton variant="detail" className="flex-1 py-8" />
           </PublicQuizShell>
         }

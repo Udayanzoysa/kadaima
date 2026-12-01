@@ -7,7 +7,9 @@ export default function Loading() {
   return (
     <I18nProvider>
       <PublicQuizShell>
-        <PublicContentSkeleton className="py-16" />
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <PublicContentSkeleton className="p-0" />
+        </main>
       </PublicQuizShell>
     </I18nProvider>
   );

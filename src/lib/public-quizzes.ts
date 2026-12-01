@@ -31,24 +31,48 @@ export type HomepageLocalized = {
   ta: string;
 };
 
+export type PublicCourseLearningType = "LIVE" | "HYBRID" | "RECORDED";
+
 export type HomepageFeaturedCourse = {
   id: string;
   title: LocalizedText | string;
   description?: LocalizedText | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  kind?: string;
+  category?: string | null;
   studentsCount: number;
+  totalCourseStudentsCount?: number;
   modulesCount: number;
+  lessonsCount?: number;
   publishedQuizCount: number;
+  teacherName?: string | null;
+  teacherSlug?: string | null;
+  teacherAvatarUrl?: string | null;
+  learningType?: PublicCourseLearningType;
+  languages?: string[];
   enrollmentDate?: string | null;
   targetClass?: {
     id: string;
     title: LocalizedText | string;
     grade?: string | null;
     subject?: string | null;
+    languages?: string[];
+    capacity?: number | null;
     startDate?: string | null;
+    endDate?: string | null;
+    studentsCount?: number;
+    learningType?: PublicCourseLearningType;
+    feePlan?: {
+      amountMinor: number;
+      currency: string;
+      frequency: "MONTHLY" | "ONE_TIME";
+    } | null;
     feeLabel?: string | null;
     scheduleSummary?: string | null;
     teacherName?: string | null;
     teacherSlug?: string | null;
+    teacherAvatarUrl?: string | null;
   } | null;
 };
 
@@ -133,6 +157,20 @@ export async function fetchPublicQuizzesByCourse(courseId: string): Promise<Cata
     });
     if (!res.ok) return [];
     return (await res.json()) as CatalogQuiz[];
+  } catch {
+    return [];
+  }
+}
+
+/** Server-safe fetcher for the public teacher-created course catalog (`/courses` & sitemap). */
+export async function fetchPublicCourseCatalog(): Promise<HomepageFeaturedCourse[]> {
+  try {
+    const res = await fetch(`${APP_CONFIG.apiUrl}/public/classes/catalog`, {
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? (data as HomepageFeaturedCourse[]) : [];
   } catch {
     return [];
   }

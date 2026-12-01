@@ -58,14 +58,14 @@ export function TeacherCard({
     <Link
       href={`/t/${encodeURIComponent(teacher.slug)}`}
       className={cn(
-        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-3.5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1769D2]/40 hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#1769D2]/50",
+        "group relative flex flex-col justify-between overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface p-4 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-kd-primary/50 hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/50",
         className,
       )}
       aria-label={`${teacher.name} — ${teacher.designation || teacher.subject || "Teacher"}`}
     >
       <div>
         {/* Top Portrait Banner (4:3 aspect ratio) with Subject Badge */}
-        <div className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-linear-to-tr from-slate-100 via-blue-50 to-slate-200">
+        <div className="relative aspect-4/3 w-full overflow-hidden rounded-[12px] bg-kd-surface-alt">
           {teacher.photoUrl && !imgError ? (
             <Image
               src={teacher.photoUrl}
@@ -76,11 +76,11 @@ export function TeacherCard({
               onError={() => setImgError(true)}
             />
           ) : (
-            <div className="flex size-full flex-col items-center justify-center bg-linear-to-br from-[#EBF3FE] to-[#DCEAF8] text-[#1769D2]">
-              <span className="flex size-14 items-center justify-center rounded-full bg-white/80 font-bold text-xl shadow-xs ring-1 ring-[#1769D2]/20">
+            <div className="flex size-full flex-col items-center justify-center bg-kd-surface-alt text-kd-primary">
+              <span className="flex size-14 items-center justify-center rounded-full border border-kd-border bg-kd-surface font-bold text-xl shadow-2xs">
                 {initial}
               </span>
-              <span className="mt-1 text-[11px] font-medium text-slate-500">
+              <span className="mt-1.5 text-[11px] font-medium text-kd-text-muted">
                 {teacher.subject || "Educator"}
               </span>
             </div>
@@ -102,18 +102,18 @@ export function TeacherCard({
 
         {/* Teacher Details */}
         <div className="mt-3">
-          <h3 className="truncate font-bold text-base text-[#12243E] transition-colors group-hover:text-[#1769D2]">
+          <h3 className="truncate font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text transition-colors group-hover:text-kd-primary">
             {teacher.name}
           </h3>
-          <p className="line-clamp-1 text-xs text-slate-500">
+          <p className="line-clamp-1 text-xs text-kd-text-muted">
             {teacher.qualification || teacher.designation || teacher.subject}
           </p>
 
           {/* Highlights & Metrics */}
-          <div className="mt-2.5 space-y-1 text-xs text-slate-600">
+          <div className="mt-2.5 space-y-1 text-xs text-kd-text-muted">
             {teacher.experienceYears ? (
               <div className="flex items-center gap-1.5">
-                <GraduationCap className="size-3.5 shrink-0 text-[#1769D2]" />
+                <GraduationCap className="size-3.5 shrink-0 text-kd-primary" />
                 <span>
                   {t("teachersSection.yearsTeaching")
                     ? t("teachersSection.yearsTeaching").replace("{years}", String(teacher.experienceYears))
@@ -124,7 +124,7 @@ export function TeacherCard({
 
             {formattedStudents ? (
               <div className="flex items-center gap-1.5">
-                <Users className="size-3.5 shrink-0 text-[#1769D2]" />
+                <Users className="size-3.5 shrink-0 text-kd-primary" />
                 <span>
                   {t("teachersSection.studentsCount")
                     ? t("teachersSection.studentsCount").replace("{count}", formattedStudents)
@@ -134,11 +134,11 @@ export function TeacherCard({
             ) : null}
 
             {teacher.rating ? (
-              <div className="flex items-center gap-1 font-semibold text-slate-800">
+              <div className="flex items-center gap-1 font-semibold text-kd-text">
                 <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" />
                 <span>{teacher.rating.toFixed(1)}</span>
                 {formattedReviews ? (
-                  <span className="font-normal text-slate-500">
+                  <span className="font-normal text-kd-text-muted">
                     {t("teachersSection.reviewsCount")
                       ? t("teachersSection.reviewsCount").replace("{count}", formattedReviews)
                       : `(${formattedReviews} Reviews)`}

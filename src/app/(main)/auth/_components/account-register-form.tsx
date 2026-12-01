@@ -116,7 +116,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           name="name"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-name" className="text-slate-600">
+              <FieldLabel htmlFor="register-name" className="text-muted-foreground">
                 Full name
               </FieldLabel>
               <Input
@@ -137,7 +137,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           name="email"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-email" className="text-slate-600">
+              <FieldLabel htmlFor="register-email" className="text-muted-foreground">
                 Email
               </FieldLabel>
               <Input
@@ -158,7 +158,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           name="password"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-password" className="text-slate-600">
+              <FieldLabel htmlFor="register-password" className="text-muted-foreground">
                 Password
               </FieldLabel>
               <PasswordInput
@@ -178,7 +178,7 @@ export function AccountRegisterForm({ accountType, onSuccess }: AccountRegisterF
           name="confirmPassword"
           render={({ field, fieldState }) => (
             <Field className="gap-1.5" data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="register-confirm-password" className="text-slate-600">
+              <FieldLabel htmlFor="register-confirm-password" className="text-muted-foreground">
                 Confirm password
               </FieldLabel>
               <PasswordInput

@@ -1,9 +1,10 @@
-const PRODUCTION_SITE = "https://www.kadaima.com";
+const PRODUCTION_SITE = "https://kadaima.com";
 
 function toOrigin(value: string): string | null {
   try {
     const withProtocol = value.startsWith("http") ? value : `https://${value}`;
-    return new URL(withProtocol).origin;
+    const url = new URL(withProtocol);
+    return url.hostname === "www.kadaima.com" || url.hostname === "kadaima.com" ? PRODUCTION_SITE : url.origin;
   } catch {
     return null;
   }

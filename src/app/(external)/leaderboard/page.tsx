@@ -22,8 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function LeaderboardPage() {
   return (
     <PublicQuizShell activeNav="leaderboard">
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-6 sm:px-4 md:px-6 md:py-10">
-        <Suspense fallback={<div className="p-10 text-center text-slate-500">Loading Leaderboard...</div>}>
+      <main className="public-container flex-1 py-5 sm:py-7">
+        <Suspense fallback={<div className="p-10 text-center text-kd-text-muted">Loading Leaderboard...</div>}>
           <LeaderboardView />
         </Suspense>
       </main>

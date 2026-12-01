@@ -2,8 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-
-import { GraduationCap, Play, Sparkles } from "lucide-react";
+import { ArrowRight, GraduationCap, Play } from "lucide-react";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
@@ -25,7 +24,8 @@ function resolveHeroImage(path?: string | null): string | null {
 }
 
 /**
- * Modern Kadaima Home Hero — Course-first Hero Banner with preserved Quiz portal CTA.
+ * Compact Kadaima Marketplace Hero — muted neutral surface, restrained logo-derived accents,
+ * zero decorative blur blobs, keeping Latest Courses near the first fold (Sections 6 & 13).
  */
 export function PublicHomeHero({
   hero,
@@ -40,101 +40,77 @@ export function PublicHomeHero({
 } = {}) {
   const { locale, t } = useI18n();
 
-  const badge = pickLocalized(hero?.badge, locale, "LEARN • PRACTICE • EXCEL");
-  const title = pickLocalized(hero?.title, locale, "Your Next Success Story Starts Here");
+  const badge = pickLocalized(hero?.badge, locale, "LEARN · PRACTICE · EXCEL");
+  const title = pickLocalized(hero?.title, locale, "Expert-Led Online Courses & Live Classes");
   const description = pickLocalized(
     hero?.description,
     locale,
-    "Join structured online courses, attend live interactive classes, and master Sri Lankan exams with confidence.",
+    "Discover structured teacher-led courses, attend live interactive classes, and access verified study materials in one place.",
   );
   const showSecondary = hero?.showSecondaryCta !== false;
   const customImage = resolveHeroImage(hero?.imageUrl);
 
   return (
-    <section className="relative mb-6 overflow-hidden rounded-3xl border border-[#D8E6F8] bg-linear-to-r from-[#EBF3FE] via-[#F2F7FF] to-[#E3EFFF] p-5 shadow-xs sm:mb-8 sm:p-8 md:p-10 lg:px-12 lg:py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -right-16 size-80 rounded-full bg-gradient-to-br from-[#1769D2]/15 to-[#3b9eff]/20 blur-3xl lg:size-96"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 right-1/4 size-64 rounded-full bg-sky-200/35 blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-10 -left-10 size-48 rounded-full bg-blue-300/15 blur-2xl"
-      />
-
-      <div className="relative z-10 grid items-center gap-6 md:grid-cols-12 md:gap-8">
-        <div className="space-y-4 md:col-span-7 lg:col-span-7">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1 font-bold text-[11px] tracking-widest text-[#1769D2] uppercase shadow-2xs ring-1 ring-[#1769D2]/20 backdrop-blur-xs">
-            <Sparkles className="size-3 text-[#1769D2]" />
+    <section className="overflow-hidden rounded-[16px] border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+      <div className="grid items-center gap-6 md:grid-cols-12 md:gap-8">
+        <div className="space-y-3.5 md:col-span-7 lg:col-span-8">
+          <div className="inline-flex items-center gap-1.5 rounded-md border border-kd-border bg-kd-surface-alt px-3 py-1 text-[11px] font-bold tracking-wider text-kd-primary uppercase">
+            <GraduationCap className="size-3.5 shrink-0" aria-hidden />
             <span>{badge}</span>
           </div>
 
-          <h1 className="font-[family-name:var(--font-outfit)] font-extrabold text-3xl leading-[1.15] tracking-tight text-[#12243E] sm:text-4xl lg:text-[2.75rem]">
-            {title.includes("Success Story") ? (
-              <>
-                {title.split("Success Story")[0]}
-                <span className="text-[#1769D2]">Success Story</span>
-                {title.split("Success Story")[1]}
-              </>
-            ) : (
-              title
-            )}
+          <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold leading-[1.2] tracking-tight text-kd-text sm:text-3xl lg:text-[36px]">
+            {title}
           </h1>
 
-          <p className="max-w-xl text-sm leading-relaxed text-[#475569] sm:text-base">{description}</p>
+          <p className="max-w-2xl text-[15px] leading-relaxed text-kd-text-muted sm:text-[16px]">
+            {description}
+          </p>
 
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
-            <a
-              href="#featured-courses"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1769D2] px-6 font-semibold text-sm text-white shadow-xs transition hover:bg-[#1152AA] active:scale-[0.98]"
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/courses"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-kd-primary px-5 text-[15px] font-semibold text-kd-primary-fg transition-colors hover:bg-kd-primary-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
-              <GraduationCap className="size-4" />
-              <span>Explore Courses</span>
-            </a>
+              <span>Browse Courses</span>
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
             {showSecondary ? (
               <Link
                 href="/quiz"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DFE7F1] bg-white px-6 font-semibold text-sm text-[#12243E] shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-kd-primary bg-transparent px-5 text-[15px] font-semibold text-kd-primary transition-colors hover:bg-kd-surface-alt focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-kd-primary/40"
               >
-                <Play className="size-4 fill-current text-[#1769D2]" />
+                <Play className="size-4" aria-hidden />
                 <span>{t("public.hero.browseQuizzes") || "Practice Quizzes"}</span>
               </Link>
             ) : null}
           </div>
         </div>
 
-        <div className="relative flex items-end justify-center md:col-span-5 md:justify-end lg:col-span-5">
-          <div className="relative w-full max-w-[320px] sm:max-w-[380px] md:max-w-none">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-2 -bottom-2 -top-2 rounded-3xl bg-linear-to-tr from-[#1769D2]/10 via-white/40 to-sky-200/30 shadow-inner ring-1 ring-white/60"
-            />
-            <div className="relative z-10 mx-auto flex items-end justify-center overflow-hidden rounded-2xl">
-              {customImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={customImage}
-                  alt={title}
-                  width={520}
-                  height={380}
-                  fetchPriority="high"
-                  className="h-auto max-h-[340px] w-full rounded-2xl object-cover shadow-xs"
-                />
-              ) : (
-                <Image
-                  src="/media/hero/kadaima-student.webp"
-                  alt="Sri Lankan student learning on Kadaima online LMS and course portal"
-                  width={454}
-                  height={504}
-                  priority
-                  fetchPriority="high"
-                  className="h-auto max-h-[300px] w-full select-none object-contain object-bottom transition-transform duration-300 hover:scale-[1.02] sm:max-h-[340px] md:max-h-[360px]"
-                />
-              )}
-            </div>
+        <div className="hidden items-end justify-end md:col-span-5 md:flex lg:col-span-4">
+          <div className="relative flex w-full max-w-[260px] items-end justify-center overflow-hidden rounded-[12px] border border-kd-border bg-kd-surface-alt px-3 pt-3">
+            {customImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={customImage}
+                alt={title}
+                width={360}
+                height={240}
+                fetchPriority="high"
+                className="h-auto max-h-[210px] w-full rounded-t-[8px] object-cover"
+              />
+            ) : (
+              <Image
+                src="/media/hero/kadaima-student.webp"
+                alt="Student learning online on Kadaima"
+                width={454}
+                height={504}
+                priority
+                fetchPriority="high"
+                sizes="(max-width: 1024px) 220px, 260px"
+                className="h-auto max-h-[210px] w-auto select-none object-contain object-bottom"
+              />
+            )}
           </div>
         </div>
       </div>

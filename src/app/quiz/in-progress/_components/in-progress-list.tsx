@@ -91,22 +91,33 @@ export function InProgressList() {
 
   return (
     <PublicQuizShell activeNav="in-progress">
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-8">
+      <main className="public-container flex-1 py-5 sm:py-7">
         <div className="mb-6">
-          <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-slate-900 md:text-3xl">
+          <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold text-kd-text md:text-3xl">
             In Progress
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-kd-text-muted">
             Quizzes you started but haven&apos;t finished — pick up where you left off.
           </p>
         </div>
 
         {loading && <QuizListSkeleton />}
 
-        {error && <PublicErrorBanner message={error} onRetry={() => void load()} />}
+        {error && (
+          <PublicErrorBanner
+            className="border-kd-live/35 bg-kd-surface text-kd-live [&_button]:border-kd-live/35 [&_button]:bg-kd-bg [&_button]:text-kd-live [&_button:hover]:bg-kd-surface-alt"
+            message={error}
+            onRetry={() => void load()}
+          />
+        )}
 
         {!loading && !error && items.length === 0 && (
-          <PublicEmptyState message="No quizzes in progress right now." ctaLabel="Start a quiz" icon={PlayCircle} />
+          <PublicEmptyState
+            className="border-kd-border bg-kd-surface [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted [&_a]:bg-kd-primary [&_a]:text-kd-primary-fg [&_a:hover]:bg-kd-primary-hover"
+            message="No quizzes in progress right now."
+            ctaLabel="Start a quiz"
+            icon={PlayCircle}
+          />
         )}
 
         {!loading && !error && items.length > 0 ? (
@@ -120,36 +131,33 @@ export function InProgressList() {
                 item.totalQuestions > 0 ? Math.round((item.answeredCount / item.totalQuestions) * 100) : 0;
 
               return (
-                <article
-                  key={item.id}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1563b8]">
+                <article key={item.id} className="flex flex-col rounded-2xl border border-kd-border bg-kd-surface p-5 ">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-kd-primary">
                     {localize(item.quiz.course.title, locale)}
                   </p>
-                  <h2 className="mt-1.5 font-[family-name:var(--font-outfit)] text-lg font-semibold text-slate-900">
+                  <h2 className="mt-1.5 font-[family-name:var(--font-jakarta)] text-lg font-semibold text-kd-text">
                     {localize(item.quiz.title, locale)}
                   </h2>
-                  <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+                  <p className="mt-1 line-clamp-2 text-sm text-kd-text-muted">
                     {plainFromHtml(localize(item.quiz.description, locale))}
                   </p>
 
                   <div className="mt-4">
-                    <div className="mb-1.5 flex justify-between text-xs text-slate-500">
+                    <div className="mb-1.5 flex justify-between text-xs text-kd-text-muted">
                       <span>
                         Answered{" "}
-                        <span className="font-semibold text-slate-800">
+                        <span className="font-semibold text-kd-text">
                           {item.answeredCount}/{item.totalQuestions}
                         </span>
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Clock3 className="size-3.5" />
-                        {item.isExpired ? <span className="text-amber-600">Time up</span> : `${remainingMins} min left`}
+                        {item.isExpired ? <span className="text-kd-live">Time up</span> : `${remainingMins} min left`}
                       </span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-kd-surface-alt">
                       <div
-                        className="h-full rounded-full bg-[#1563b8] transition-all"
+                        className="h-full rounded-full bg-kd-primary transition-all"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
@@ -157,7 +165,7 @@ export function InProgressList() {
 
                   <Button
                     variant="brand"
-                    className="mt-5 w-full font-bold"
+                    className="mt-5 h-11 w-full rounded-lg bg-kd-primary font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:border-kd-primary focus-visible:ring-kd-primary/40"
                     onClick={() => router.push(`/quiz/${item.quizId}/take`)}
                   >
                     Resume ?

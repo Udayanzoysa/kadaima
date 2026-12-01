@@ -31,7 +31,6 @@ import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
 import { getClientCookie } from "@/lib/cookie.client";
 import { ensureGuestSessionId, getOrCreateGuestLead } from "@/lib/guest-session";
-import { PUBLIC_HERO_GLOW_CLASS, PUBLIC_HERO_GRADIENT_CLASS } from "@/lib/public-brand";
 import {
   type CourseKind,
   categoryRankFromKind,
@@ -58,14 +57,14 @@ function QuizCatalogSkeleton({ label }: { label: string }) {
     <div role="status" aria-live="polite" aria-busy="true" aria-label={label} className="mt-6 space-y-6">
       <div className="flex gap-2 overflow-hidden">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-9 w-32 rounded-full bg-slate-200/80" />
+          <Skeleton key={i} className="h-10 w-32 rounded-lg bg-kd-surface-alt" />
         ))}
       </div>
       <div className="space-y-4">
-        <Skeleton className="h-7 w-64 max-w-full bg-slate-200/80" />
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <Skeleton className="h-7 w-64 max-w-full bg-kd-surface-alt" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 w-full rounded-2xl bg-slate-200/70" />
+            <Skeleton key={i} className="h-64 w-full rounded-2xl bg-kd-surface-alt" />
           ))}
         </div>
       </div>
@@ -349,6 +348,7 @@ export function PublicQuizCatalog({
         id: quiz.id,
         title: localize(quiz.title, locale),
         priceLkr: quiz.priceLkr ?? null,
+        legacyTheme: courseKind(quiz.course) === "driving",
       });
       return;
     }
@@ -473,52 +473,50 @@ export function PublicQuizCatalog({
   }, [byCourse, selectedLevel, activePill, searchQuery, locale]);
 
   const discoveryBar = (
-    <div className="space-y-4 mb-6">
-      {/* Large Search Bar with Level Filter (Image 3) */}
-      <div className="flex flex-col sm:flex-row items-center gap-2 rounded-2xl border border-[#DFE7F1] bg-white p-2.5 shadow-2xs">
-        <div className="relative flex flex-1 items-center w-full">
-          <Search className="absolute left-3.5 size-4 text-slate-400 pointer-events-none" />
+    <div className="mb-6 space-y-3 rounded-2xl border border-kd-border bg-kd-surface p-3 sm:p-4">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex min-w-0 flex-1 items-center">
+          <Search className="pointer-events-none absolute left-3 size-4 text-kd-text-muted" aria-hidden />
           <input
-            type="text"
+            type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search quizzes, subjects or topics..."
-            className="w-full bg-transparent py-2 pl-10 pr-4 text-sm text-[#12243E] placeholder:text-slate-400 focus:outline-hidden"
+            aria-label="Search quizzes, subjects or topics"
+            className="h-11 w-full rounded-lg border border-kd-border bg-kd-bg pr-16 pl-9 text-sm text-kd-text placeholder:text-kd-text-muted focus:border-kd-primary focus:outline-hidden [&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="mr-2 text-xs font-semibold text-slate-400 hover:text-slate-700"
+              className="absolute right-3 rounded px-1 py-2 text-xs font-semibold text-kd-text-muted hover:text-kd-primary focus-visible:ring-2 focus-visible:ring-kd-primary/40"
             >
               Clear
             </button>
           ) : null}
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto border-t sm:border-t-0 sm:border-l border-[#DFE7F1] pt-2 sm:pt-0 sm:pl-3">
-          <select
-            value={selectedLevel}
-            onChange={(e) => {
-              setSelectedLevel(e.target.value);
-              if (e.target.value !== "all") {
-                setActivePill(e.target.value);
-              } else {
-                setActivePill("all");
-              }
-            }}
-            className="w-full sm:w-auto rounded-xl bg-slate-50 border-0 py-2 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer focus:ring-0"
-          >
-            <option value="all">All Levels</option>
-            <option value="driving">Driving Licence</option>
-            <option value="ol">G.C.E. O/L</option>
-            <option value="al">G.C.E. A/L</option>
-            <option value="scholarship">Grade 5 Scholarship</option>
-          </select>
-        </div>
+        <select
+          value={selectedLevel}
+          onChange={(e) => {
+            setSelectedLevel(e.target.value);
+            if (e.target.value !== "all") {
+              setActivePill(e.target.value);
+            } else {
+              setActivePill("all");
+            }
+          }}
+          aria-label="Quiz level"
+          className="h-11 cursor-pointer rounded-lg border border-kd-border bg-kd-bg px-3 text-sm font-medium text-kd-text focus:border-kd-primary focus:outline-hidden"
+        >
+          <option value="all">All Levels</option>
+          <option value="driving">Driving Licence</option>
+          <option value="ol">G.C.E. O/L</option>
+          <option value="al">G.C.E. A/L</option>
+          <option value="scholarship">Grade 5 Scholarship</option>
+        </select>
       </div>
 
-      {/* Category Discovery Pills (Image 3) */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex flex-wrap items-center gap-2">
         {categoryPills.map((pill) => {
           const Icon = pill.icon;
           const isActive = activePill === pill.id;
@@ -526,6 +524,7 @@ export function PublicQuizCatalog({
             <button
               key={pill.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => {
                 const next = isActive ? "all" : pill.id;
                 setActivePill(next);
@@ -536,18 +535,18 @@ export function PublicQuizCatalog({
                 }
               }}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer",
+                "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-kd-primary/40",
                 isActive
-                  ? "bg-[#1769D2] text-white shadow-xs"
-                  : "border border-[#DFE7F1] bg-white text-slate-700 hover:border-[#1769D2]/40 hover:bg-slate-50",
+                  ? "border-kd-primary bg-kd-primary text-kd-primary-fg"
+                  : "border-kd-border bg-kd-bg text-kd-text hover:border-kd-primary hover:bg-kd-surface-alt",
               )}
             >
-              <Icon className={cn("size-3.5", isActive ? "text-white" : "text-slate-500")} />
+              <Icon className={cn("size-3.5", !isActive && "text-kd-text-muted")} aria-hidden />
               <span>{pill.label}</span>
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                  isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600",
+                  isActive ? "bg-kd-primary-fg/15" : "bg-kd-surface-alt text-kd-text-muted",
                 )}
               >
                 {pill.count}
@@ -562,6 +561,7 @@ export function PublicQuizCatalog({
   const mainPanel = (
     <div className="min-w-0 flex-1 space-y-8">
       {filteredCourses.map((group) => {
+        const isDriving = group.kind === "driving";
         const quizzesForSection =
           group.courseId === activeCourseId && activeModuleId !== "all"
             ? group.items.filter((q) => q.module?.id === activeModuleId)
@@ -569,17 +569,17 @@ export function PublicQuizCatalog({
 
         return (
           <section key={group.courseId} id={`course-section-${group.courseId}`} className="scroll-mt-20 space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-[#DFE7F1] pb-3">
+            <div className="flex items-center justify-between gap-3 border-b border-kd-border pb-3">
               <div className="min-w-0">
-                <h2 className="font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight text-[#12243E] md:text-xl">
+                <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold tracking-tight text-kd-text md:text-xl">
                   {group.courseTitle}
                 </h2>
-                <p className="mt-0.5 text-xs text-[#607089] sm:text-[13px]">{courseSectionSubtitle(group.kind, t)}</p>
+                <p className="mt-1 text-sm text-kd-text-muted">{courseSectionSubtitle(group.kind, t)}</p>
               </div>
               <Link
                 href={`/quiz/course/${group.courseId}`}
                 aria-label={`See all ${group.courseTitle} quizzes`}
-                className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1769D2] transition hover:text-[#1152AA] hover:underline sm:text-sm"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1 text-xs font-semibold text-kd-primary transition hover:text-kd-primary-hover hover:underline sm:text-sm"
               >
                 <span>{t("public.seeAll") || "See All"}</span>
                 <ArrowRight className="size-3.5" />
@@ -587,9 +587,13 @@ export function PublicQuizCatalog({
             </div>
 
             {quizzesForSection.length === 0 ? (
-              <PublicEmptyState className="py-8" message={t("public.noQuizzesInModule")} icon={Play} />
+              <PublicEmptyState
+                className="border-kd-border bg-kd-surface py-8 [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted"
+                message={t("public.noQuizzesInModule")}
+                icon={Play}
+              />
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-4">
                 {quizzesForSection.map((quiz) => {
                   let desc = plainFromHtml(localize(quiz.description, locale as "en" | "si" | "ta"));
                   if (!desc) desc = moduleLabel(quiz.module, locale) ?? "";
@@ -606,6 +610,7 @@ export function PublicQuizCatalog({
                       locked={needsUnlock(quiz)}
                       languages={quiz.languages}
                       language={quiz.language}
+                      marketplace={!isDriving}
                       href={startHref(quiz)}
                       onPrimary={() => handlePrimary(quiz)}
                     />
@@ -628,7 +633,7 @@ export function PublicQuizCatalog({
 
         {error && (
           <PublicErrorBanner
-            className="mt-4"
+            className="mt-4 border-kd-live/35 bg-kd-surface text-kd-live [&_button]:border-kd-live/35 [&_button]:bg-kd-bg [&_button]:text-kd-live [&_button:hover]:bg-kd-surface-alt"
             message={error}
             onRetry={() => void reloadQuizzes()}
             retryLabel={t("student.tryAgain")}
@@ -637,7 +642,7 @@ export function PublicQuizCatalog({
 
         {!loading && !error && filteredCourses.length === 0 && (
           <PublicEmptyState
-            className="mt-8"
+            className="mt-8 border-kd-border bg-kd-surface [&_p]:text-kd-text-muted [&_svg]:text-kd-text-muted"
             message={searchQuery ? "No quizzes match your search criteria." : t("public.noQuizzesFound")}
             icon={Play}
           />
@@ -670,38 +675,31 @@ export function PublicQuizCatalog({
 
   return (
     <PublicQuizShell activeNav="quiz">
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6 md:px-6 md:py-8">
-        <section
-          className={cn(
-            "relative overflow-hidden rounded-3xl p-6 text-white md:p-10 lg:p-12",
-            PUBLIC_HERO_GRADIENT_CLASS,
-          )}
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-10 -top-10 size-56 rounded-full bg-white/10 blur-2xl md:size-80"
-          />
-          <div aria-hidden className={PUBLIC_HERO_GLOW_CLASS} />
-
-          <div className="relative max-w-2xl">
-            <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-white ring-1 ring-white/25">
+      <main className="public-container flex-1 space-y-6 py-5 sm:space-y-8 sm:py-7">
+        <section className="rounded-2xl border border-kd-border bg-kd-surface px-4 py-5 sm:px-7 sm:py-7 lg:px-10 lg:py-8">
+          <div className="max-w-2xl space-y-3">
+            <span className="inline-flex rounded-md border border-kd-border bg-kd-surface-alt px-3 py-1 text-[11px] font-bold tracking-wider text-kd-primary uppercase">
               {t("public.hero.badge")}
             </span>
-            <h1 className="mt-4 font-[family-name:var(--font-outfit)] text-3xl font-extrabold leading-tight tracking-tight md:text-4xl lg:text-[2.75rem]">
+            <h1 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold leading-tight tracking-tight text-kd-text sm:text-3xl lg:text-4xl">
               {t("public.hero.title")}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 md:text-base">
+            <p className="max-w-xl text-sm leading-relaxed text-kd-text-muted md:text-base">
               {t("public.hero.description")}
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button variant="brand" size="lg" className="px-6 font-semibold" onClick={handleResume}>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Button
+                size="lg"
+                className="h-11 bg-kd-primary px-5 font-semibold text-kd-primary-fg hover:bg-kd-primary-hover focus-visible:ring-kd-primary/40"
+                onClick={handleResume}
+              >
                 <Play className="size-4 fill-current" />
                 {firstInProgressId ? t("public.hero.resumeLastQuiz") : t("public.hero.browseQuizzes")}
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="rounded-xl border-white/50 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
+                className="h-11 border-kd-primary bg-transparent px-5 font-semibold text-kd-primary hover:bg-kd-surface-alt hover:text-kd-primary focus-visible:ring-kd-primary/40 dark:border-kd-primary dark:bg-transparent dark:hover:bg-kd-surface-alt"
                 onClick={() => router.push("/quiz/in-progress")}
               >
                 {t("public.hero.viewProgress")}

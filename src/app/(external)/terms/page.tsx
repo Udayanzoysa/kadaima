@@ -74,11 +74,11 @@ export default function TermsPage() {
       <h2>9. Contact</h2>
       <p>
         Questions about these terms? Email{" "}
-        <a href="mailto:support@kadaima.com" className="font-medium text-[#1563b8] hover:underline">
+        <a href="mailto:support@kadaima.com" className="font-medium text-kd-primary hover:underline">
           support@kadaima.com
         </a>{" "}
         or see{" "}
-        <Link href="/contact" className="font-medium text-[#1563b8] hover:underline">
+        <Link href="/contact" className="font-medium text-kd-primary hover:underline">
           Contact us
         </Link>
         .

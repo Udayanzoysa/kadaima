@@ -22,10 +22,12 @@ export default async function JoinClassPage({ params }: { params: Promise<{ code
   return (
     <I18nProvider>
       <PublicQuizShell>
-        <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10 sm:px-6">
-          <Suspense fallback={<PublicContentSkeleton variant="detail" />}>
-            <JoinClassFlow code={code} />
-          </Suspense>
+        <main className="public-container flex-1 py-5 sm:py-7">
+          <div className="mx-auto max-w-xl">
+            <Suspense fallback={<PublicContentSkeleton variant="detail" />}>
+              <JoinClassFlow code={code} />
+            </Suspense>
+          </div>
         </main>
       </PublicQuizShell>
     </I18nProvider>

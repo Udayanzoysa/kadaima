@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import type { Metadata } from "next";
 
+import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
 import { JsonLd } from "@/components/site/json-ld";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
 import { APP_CONFIG } from "@/config/app-config";
@@ -26,7 +27,15 @@ export default function ContactPage() {
           description,
         })}
       />
-      <Suspense fallback={<PublicContentSkeleton variant="form" className="flex-1 py-8" />}>
+      <Suspense
+        fallback={
+          <PublicQuizShell>
+            <main className="public-container flex-1 py-5 sm:py-7">
+              <PublicContentSkeleton variant="form" className="mx-0 px-0 py-0" />
+            </main>
+          </PublicQuizShell>
+        }
+      >
         <ContactPageContent />
       </Suspense>
     </>
