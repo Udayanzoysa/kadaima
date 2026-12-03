@@ -95,6 +95,7 @@ import {
   type PublicClassOverview,
 } from "@/lib/classes-api";
 import { getClientCookie, setClientCookie } from "@/lib/cookie.client";
+import { describeStudentClassFee, isStudentClassFree, studentInvoiceStatusLabels } from "@/lib/student-class-billing";
 import { cn } from "@/lib/utils";
 import type {
   ClassBatch,
@@ -776,10 +777,7 @@ export function StudentClassDetail({
     const pubCourse = publicOverview.course;
     const pubCourseTitle = pubCourse ? localize(pubCourse.title, locale) : null;
     const pubCourseDesc = pubCourse?.description ? localize(pubCourse.description, locale) : null;
-    const pubPlan = publicOverview.feePlans?.[0];
-    const pubFee = pubPlan
-      ? `${pubPlan.currency} ${(pubPlan.amountMinor / 100).toLocaleString(`${locale}-LK`)} (${pubPlan.frequency === "ONE_TIME" ? t("studentClassUi.oneTime") : t("studentClassUi.monthly")})`
-      : null;
+    const pubFee = describeStudentClassFee(publicOverview.feePlans?.[0] ?? null, t);
     const startLabel = publicOverview.startDate
       ? new Date(publicOverview.startDate).toLocaleDateString(`${locale}-LK`, {
           month: "short",
@@ -1308,10 +1306,15 @@ export function StudentClassDetail({
   const titleText = localize(batch.title, locale) || t("studentClassUi.classBatch");
   const descText = localize(batch.description, locale) || "";
   const courseTitleText = localize(batch.course?.title, locale) || t("classes.course");
-  const firstInvoiceSnapshot = billing?.invoices?.[0]?.planSnapshot as
-    | { frequency?: string; amountMinor?: number; currency?: string }
-    | undefined;
-  const isOneTimePlan = firstInvoiceSnapshot?.frequency === "ONE_TIME";
+  const feePlan = batch.feePlan === undefined && initialPublicOverview
+    ? initialPublicOverview.feePlans?.[0] ?? null
+    : batch.feePlan;
+  const classFeeLabel = describeStudentClassFee(feePlan, t);
+  const freeClass = isStudentClassFree(feePlan);
+  const showPayments = !freeClass || !billing || billing.invoices.length > 0;
+  const invoiceEmptyKey = enrolledClassId && !billing
+    ? "studentClassUi.classPaymentUnavailable"
+    : freeClass ? "studentClassUi.noClassFee" : "studentClassUi.noClassInvoices";
 
   const prog = learning?.progressSummary ?? {
     completedLessons: 0,
@@ -1387,17 +1390,8 @@ export function StudentClassDetail({
                 <span className="rounded-full border border-kd-border bg-kd-surface-alt px-3 py-0.5 text-xs font-semibold text-kd-primary">
                   {courseTitleText}
                 </span>
-                {firstInvoiceSnapshot?.frequency ? (
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-                      isOneTimePlan
-                        ? "border-amber-200 bg-amber-50 text-amber-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800",
-                    )}
-                  >
-                    {isOneTimePlan ? t("studentClassUi.oneTimeCoursePayment") : t("studentClassUi.monthlyTuition")}
-                  </span>
+                {classFeeLabel ? (
+                  <Badge variant="outline" className="border-kd-success/30 bg-kd-success/10 text-kd-success">{classFeeLabel}</Badge>
                 ) : null}
                 {batch.academicYear ? (
                   <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text">
@@ -1486,7 +1480,7 @@ export function StudentClassDetail({
             { id: "quizzes", label: t("classes.tabs.quizzes"), icon: ClipboardList },
             { id: "sessions", label: t("classes.sessions.title"), icon: CalendarDays },
             { id: "payments", label: t("classes.tabs.payments"), icon: CreditCard },
-          ] as const).map((tabItem) => {
+          ] as const).filter((tabItem) => tabItem.id !== "payments" || showPayments || activeTab === "payments").map((tabItem) => {
             const Icon = tabItem.icon;
             const isActive = activeTab === tabItem.id;
             return (
@@ -1899,11 +1893,11 @@ export function StudentClassDetail({
               </div>
 
               {/* Widget 3: Tuition & Course Payment */}
-              <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3.5">
+              {showPayments ? <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3.5">
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <CreditCard className="size-4 text-kd-primary" />
-                    <span>{isOneTimePlan ? t("studentClassUi.coursePayment") : t("studentClassUi.monthlyTuition")}</span>
+                    <span>{t("studentClassUi.classFeesAndReceipts")}</span>
                   </h3>
                   <button
                     type="button"
@@ -1927,15 +1921,15 @@ export function StudentClassDetail({
                           className={cn(
                             "rounded-xl border p-3.5 space-y-2",
                             isPaid
-                              ? "border-emerald-100 bg-emerald-50/40"
+                              ? "border-emerald-100 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/30"
                               : isOverdue
-                                ? "border-rose-100 bg-rose-50/40"
-                                : "border-amber-100 bg-amber-50/40",
+                                ? "border-rose-100 bg-rose-50/40 dark:border-rose-900 dark:bg-rose-950/30"
+                                : "border-amber-100 bg-amber-50/40 dark:border-amber-900 dark:bg-amber-950/30",
                           )}
                         >
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-bold text-kd-text">
-                              {isOneTimePlan ? t("studentClassUi.oneTimeFee") : inv.periodYyyyMm}
+                              {inv.planSnapshot?.frequency === "ONE_TIME" ? t("studentClassUi.oneTimeFee") : inv.periodYyyyMm}
                             </span>
                             <span
                               className={cn(
@@ -1943,13 +1937,13 @@ export function StudentClassDetail({
                                 isPaid ? "bg-emerald-600" : isOverdue ? "bg-rose-600" : "bg-amber-600",
                               )}
                             >
-                              {inv.status}
+                              {t(studentInvoiceStatusLabels[inv.status])}
                             </span>
                           </div>
                           <div
                             className={cn(
                               "font-extrabold text-base",
-                              isPaid ? "text-emerald-700" : isOverdue ? "text-rose-600" : "text-amber-700",
+                              isPaid ? "text-emerald-700 dark:text-emerald-300" : isOverdue ? "text-rose-600 dark:text-rose-300" : "text-amber-700 dark:text-amber-300",
                             )}
                           >
                             {formatMoneyMinor(inv.totalMinor, inv.currency)}
@@ -1957,7 +1951,7 @@ export function StudentClassDetail({
                           <div className="text-[10px] text-kd-text-muted">{t("studentClassUi.dueLabel")} {inv.dueAt.slice(0, 10)} • {inv.invoiceNumber}
                           </div>
                           <div className="flex items-center gap-2 pt-1">
-                            {!isPaid && inv.balanceMinor > 0 ? (
+                            {!isPaid && inv.status !== "VOIDED" && inv.balanceMinor > 0 ? (
                               <Button
                                 size="sm"
                                 className="h-7.5 rounded-lg bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-[11px] font-semibold px-3 flex-1 shadow-2xs"
@@ -1987,9 +1981,9 @@ export function StudentClassDetail({
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.noFeePlan")}</p>
+                  <p className="text-xs text-kd-text-muted">{t(invoiceEmptyKey)}</p>
                 )}
-              </div>
+              </div> : null}
 
               {/* Widget 4: Need Help? (Image 4) */}
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3">
@@ -2297,11 +2291,11 @@ export function StudentClassDetail({
           <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-2xs space-y-4">
             <h2 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
               <CreditCard className="size-5 text-kd-primary" />
-              <span>{t("classes.billing.myTuitionTitle")}</span>
+              <span>{t("studentClassUi.classFeesAndReceipts")}</span>
             </h2>
 
             {!billing || billing.invoices.length === 0 ? (
-              <p className="text-kd-text-muted text-sm">{t("classes.billing.noStudentInvoices")}</p>
+              <p className="text-kd-text-muted text-sm">{t(invoiceEmptyKey)}</p>
             ) : (
               <div className="space-y-3">
                 {billing.invoices.map((inv) => {
@@ -2321,7 +2315,7 @@ export function StudentClassDetail({
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-sm text-kd-text">{inv.periodYyyyMm}</span>
+                          <span className="font-bold text-sm text-kd-text">{inv.planSnapshot?.frequency === "ONE_TIME" ? t("studentClassUi.oneTimeFee") : inv.periodYyyyMm}</span>
                           <span className="font-mono text-xs text-kd-text-muted">({inv.invoiceNumber})</span>
                           <Badge
                             className={
@@ -2332,7 +2326,7 @@ export function StudentClassDetail({
                                   : "bg-amber-600 text-white"
                             }
                           >
-                            {inv.status}
+                            {t(studentInvoiceStatusLabels[inv.status])}
                           </Badge>
                         </div>
                         <div className="text-xs text-kd-text-muted">{t("studentClassUi.total")} <strong>{formatMoneyMinor(inv.totalMinor, inv.currency)}</strong>{t("studentClassUi.dueLabel")} {inv.dueAt.slice(0, 10)}

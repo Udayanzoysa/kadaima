@@ -68,6 +68,7 @@ import {
   submitManualTuitionPayment,
 } from "@/lib/classes-api";
 import { getClientCookie } from "@/lib/cookie.client";
+import { describeStudentClassFee, isStudentClassFree, studentInvoiceStatusLabels } from "@/lib/student-class-billing";
 import { cn } from "@/lib/utils";
 import type {
   StudentDashboardClassItem,
@@ -347,7 +348,7 @@ export function StudentClassesView() {
                 <div>
                   <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.attendance.attendanceRate")}</span>
                   <div className="font-bold text-xl text-kd-text tabular-nums">
-                    {kpis.overallAttendancePercentage !== null ? `${kpis.overallAttendancePercentage}%` : "100%"}
+                    {kpis.overallAttendancePercentage !== null ? `${kpis.overallAttendancePercentage}%` : "—"}
                   </div>
                   <span className="block text-[10px] text-kd-text-muted">{t("studentClassUi.presentLate")}</span>
                 </div>
@@ -378,11 +379,11 @@ export function StudentClassesView() {
                 </div>
                 <div>
                   <span className="block text-[11px] font-medium text-kd-text-muted">{t("classes.billing.outstandingBalance")}</span>
-                  <div className={`font-bold text-base tabular-nums ${kpis.totalTuitionDueMinor > 0 ? "text-rose-600" : "text-emerald-700"}`}>
+                  <div className={`font-bold text-base tabular-nums ${kpis.totalTuitionDueMinor > 0 ? "text-kd-live" : "text-kd-success"}`}>
                     {formatMoneyMinor(kpis.totalTuitionDueMinor, kpis.currency)}
                   </div>
                   <span className="block text-[10px] text-kd-text-muted">
-                    {kpis.overdueInvoicesCount > 0 ? `${kpis.overdueInvoicesCount} overdue` : t("studentClassUi.upToDate")}
+                    {kpis.overdueInvoicesCount > 0 ? t("studentClassUi.overdueInvoiceCount", { count: kpis.overdueInvoicesCount }) : t("studentClassUi.upToDate")}
                   </span>
                 </div>
               </div>
@@ -490,6 +491,13 @@ export function StudentClassesView() {
                     const att = cls.attendanceSummary;
                     const qz = cls.quizSummary;
                     const tui = cls.tuitionSummary;
+                    const feeLabel = describeStudentClassFee(cls.feePlan, t);
+                    const freeClass = isStudentClassFree(cls.feePlan);
+                    const invoice = tui.currentInvoice;
+                    const hasBalance = tui.totalDueMinor > 0;
+                    const invoiceLabel = invoice
+                      ? t(studentInvoiceStatusLabels[invoice.status])
+                      : t(freeClass ? "studentClassUi.noClassFee" : "studentClassUi.noClassInvoices");
 
                     return (
                       <div
@@ -515,8 +523,8 @@ export function StudentClassesView() {
                                 className={cn(
                                   "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                                   enrollStatus === "ACTIVE"
-                                    ? "bg-emerald-50 border border-emerald-100 text-emerald-700"
-                                    : "bg-amber-50 border border-amber-100 text-amber-700",
+                                    ? "border border-kd-success/30 bg-kd-success/10 text-kd-success"
+                                    : "border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/35 dark:text-amber-300",
                                 )}
                               >
                                 <span className={cn("size-1.5 rounded-full", enrollStatus === "ACTIVE" ? "bg-emerald-600" : "bg-amber-600")} />
@@ -542,19 +550,20 @@ export function StudentClassesView() {
                             </div>
 
                             {/* Next Session Sub-card (Image 1) */}
-                            <div className="rounded-xl border border-[#DFEBF9] bg-[#F2F7FD] p-3.5 space-y-1.5">
+                            <div className="rounded-xl border border-kd-border bg-kd-bg p-3.5 space-y-1.5">
                               <div className="flex items-center gap-1.5 text-xs font-semibold text-kd-text">
                                 <CalendarDays className="size-3.5 text-kd-primary" />
                                 <span>{t("classes.studentPortal.nextSessionLabel")}</span>
                               </div>
                               {next ? (
                                 <div className="space-y-0.5 text-xs">
+                                  {next.title ? <p className="font-semibold text-kd-text">{localize(next.title, locale)}</p> : null}
                                   <p className="font-bold text-kd-text">
                                     {next.localDate} ({t(`classes.schedule.days.${next.weekday}`)}) · {next.localStartTime} – {next.localEndTime}
                                   </p>
                                   <p className="flex items-center gap-1 text-[11px] text-kd-text-muted">
                                     {next.locationType === "ONLINE" ? <Video className="size-3" /> : <MapPin className="size-3" />}
-                                    <span>{next.locationType} ({next.timezone})</span>
+                                    <span>{t(`classes.schedule.${(next.mode ?? next.locationType).toLowerCase()}`)} ({next.timezone})</span>
                                   </p>
                                 </div>
                               ) : (
@@ -638,7 +647,7 @@ export function StudentClassesView() {
                                   {learn.completedLessons}/{learn.totalPublishedLessons} ({learn.completionPercentage}%)
                                 </span>
                               </div>
-                              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-kd-surface-alt">
                                 <div
                                   className="h-full rounded-full bg-kd-primary transition-all duration-300"
                                   style={{ width: `${learn.completionPercentage}%` }}
@@ -648,97 +657,84 @@ export function StudentClassesView() {
                                 {learn.completionPercentage === 100
                                   ? t("classes.dashboard.allLessonsCompleted")
                                   : learn.nextLesson
-                                    ? `Next: ${localize(learn.nextLesson.title, locale) || t("studentClassUi.lesson")}`
+                                    ? t("studentClassUi.nextLesson", { name: localize(learn.nextLesson.title, locale) || t("studentClassUi.lesson") })
                                     : t("classes.learning.noLessons")}
                               </p>
                             </div>
 
-                            {/* Assigned Quiz Sub-card */}
-                            <div className="rounded-xl border border-kd-border bg-kd-bg p-3.5 space-y-2">
+                            <div className="space-y-2 rounded-xl border border-kd-border bg-kd-bg p-3.5">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 text-xs font-bold text-kd-text">
-                                  <ClipboardList className="size-3.5 text-kd-primary" />
+                                  <ClipboardList className="size-3.5 text-kd-primary" aria-hidden="true" />
                                   <span>
-                                    {qz.nextQuiz ? `Assigned Quiz: ${localize(qz.nextQuiz.displayTitle, locale) || "Unit 1 Assessment"}` : "Assigned Quiz: Unit 1 Diagnostic Assessment"}
+                                    {qz.nextQuiz
+                                      ? localize(qz.nextQuiz.displayTitle, locale) || t("studentClassUi.classQuiz")
+                                      : t("studentClassUi.assignedQuizzesTitle")}
                                   </span>
                                 </div>
                                 {qz.nextQuiz ? (
-                                  <Button
-                                    asChild
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary"
-                                  >
-                                    <Link href={`/quiz/${qz.nextQuiz.quizId}`}>{t("classes.quizzes.takeQuiz")}
-                                    </Link>
+                                  <Button asChild size="sm" variant="outline" className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text">
+                                    <Link href={`/quiz/${qz.nextQuiz.quizId}`}>{t("classes.quizzes.takeQuiz")}</Link>
                                   </Button>
-                                ) : (
-                                  <Button
-                                    asChild
-                                    size="sm"
-                                    variant="outline"
-                                    className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary"
-                                  >
-                                    <Link href="/quiz">{t("classes.quizzes.takeQuiz")}
-                                    </Link>
-                                  </Button>
-                                )}
+                                ) : qz.totalAssigned > 0 && enrollStatus === "ACTIVE" ? (
+                                  <Link href={`/classes/${cls.id}?tab=quizzes`} className="text-xs font-semibold text-kd-primary hover:underline">
+                                    {t("studentClassUi.viewAll")}
+                                  </Link>
+                                ) : null}
                               </div>
-
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kd-border pt-2 text-xs">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-kd-text-muted text-[11px]">{t("classes.dashboard.latestQuizResultLabel")}</span>
-                                  <span className="rounded-md bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                                    {qz.latestAttempt?.finalScore !== undefined ? `${qz.latestAttempt.finalScore}%` : "85%"}
-                                  </span>
+                              {qz.latestAttempt ? (
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-kd-border pt-2 text-xs">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-kd-text-muted">{t("classes.dashboard.latestQuizResultLabel")}</span>
+                                    <span className="rounded-md bg-kd-surface-alt px-2 py-0.5 font-bold text-kd-text">
+                                      {qz.latestAttempt.finalScore}%
+                                    </span>
+                                  </div>
+                                  {qz.latestAttempt.resultToken ? (
+                                    <Link href={`/results/${qz.latestAttempt.resultToken}`} className="inline-flex items-center gap-1 text-[11px] font-semibold text-kd-primary hover:underline">
+                                      <Sparkles className="size-3" aria-hidden="true" />
+                                      {t("classes.dashboard.aiExplanationLink")}
+                                    </Link>
+                                  ) : null}
                                 </div>
-                                {qz.latestAttempt?.resultToken ? (
-                                  <Link
-                                    href={`/results/${qz.latestAttempt.resultToken}`}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-kd-primary hover:underline"
-                                  >
-                                    <Sparkles className="size-3 text-kd-primary" />
-                                    <span>{t("classes.dashboard.aiExplanationLink")}</span>
-                                  </Link>
-                                ) : (
-                                  <Link
-                                    href="/quiz/my-attempts"
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-kd-primary hover:underline"
-                                  >
-                                    <Sparkles className="size-3 text-kd-primary" />
-                                    <span>{t("classes.dashboard.aiExplanationLink")}</span>
-                                  </Link>
-                                )}
-                              </div>
+                              ) : null}
+                              {qz.totalAssigned === 0 ? (
+                                <p className="text-xs text-kd-text-muted">{t("classes.quizzes.noAssignments")}</p>
+                              ) : null}
                             </div>
 
                             {/* Bottom Row with 2 Mini-cards: Attendance Rate & Tuition (Image 1) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               {/* Mini-card 1: Attendance Rate */}
-                              <div className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
-                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                              <div className="flex items-center gap-2.5 rounded-xl border border-kd-border bg-kd-bg p-3">
+                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-kd-success/10 text-kd-success">
                                   <CheckCircle2 className="size-4" />
                                 </div>
                                 <div>
                                   <span className="block text-[10px] font-medium text-kd-text-muted">{t("classes.attendance.attendanceRate")}</span>
-                                  <span className="block text-xs font-bold text-emerald-700">
-                                    {att.attendancePercentage !== null ? `${att.attendancePercentage}%` : "100%"}
+                                  <span className="block text-xs font-bold text-kd-success">
+                                    {att.attendancePercentage !== null ? `${att.attendancePercentage}%` : t("studentClassUi.noAttendanceRecorded")}
                                   </span>
                                 </div>
                               </div>
 
                               {/* Mini-card 2: Tuition Status */}
-                              <div className="flex items-center gap-2.5 rounded-xl border border-amber-100 bg-amber-50/60 p-3">
-                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                              <div className="flex items-center gap-2.5 rounded-xl border border-kd-border bg-kd-bg p-3">
+                                <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-kd-surface-alt text-kd-primary">
                                   <Wallet className="size-4" />
                                 </div>
                                 <div>
-                                  <span className="block text-[10px] font-medium text-kd-text-muted">
-                                    {tui.currentInvoice ? `${tui.currentInvoice.periodYyyyMm}: ${formatMoneyMinor(tui.currentInvoice.balanceMinor, tui.currentInvoice.currency)}` : "2026-10: LKR 2,500.00"}
+                                  <span className="block text-xs font-semibold text-kd-text">
+                                    {feeLabel ?? t("studentClassUi.classFeesAndReceipts")}
                                   </span>
-                                  <span className={`block text-[10px] font-bold ${tui.currentInvoice?.status === "OVERDUE" ? "text-rose-600" : "text-amber-700"}`}>
-                                    {tui.currentInvoice?.status === "PAID" ? t("studentClassUi.paid") : "1 overdue"}
-                                  </span>
+                                  {hasBalance ? (
+                                    <Link href="/classes?tab=tuition" className="block text-[11px] font-semibold text-kd-live hover:underline">
+                                      {t("classes.billing.outstandingBalance")}
+                                      {invoice && invoice.balanceMinor > 0 ? ` · ${formatMoneyMinor(invoice.balanceMinor, invoice.currency)}` : ""}
+                                    </Link>
+                                  ) : (
+                                    <span className="block text-[11px] text-kd-text-muted">{invoiceLabel}</span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -753,7 +749,7 @@ export function StudentClassesView() {
 
             {/* TAB 2: ATTENDANCE SUMMARY PER CLASS WITH EXPLICIT COUNTING POLICY */}
             <TabsContent value="attendance" className="space-y-4">
-              <div className="rounded-2xl border border-slate-200/90 bg-kd-surface p-5 shadow-sm">
+              <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-sm">
                 <h2 className="flex items-center gap-2 font-bold text-base text-kd-text">
                   <CheckCircle2 className="size-5 text-[#1563b8]" />
                   {t("classes.attendance.myAttendanceTitle")}
@@ -867,11 +863,11 @@ export function StudentClassesView() {
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="flex items-center gap-2 font-bold text-base text-kd-text">
-                      <CreditCard className="size-5 text-[#1563b8]" />
-                      {t("classes.billing.myTuitionTitle")}
+                      <CreditCard className="size-5 text-kd-primary" />
+                      {t("studentClassUi.classFeesAndReceipts")}
                     </h2>
                     <p className="mt-1 text-kd-text-muted text-xs">
-                      {t("classes.billing.separateAccountingNote")}
+                      {t("studentClassUi.classFeesDescription")}
                     </p>
                   </div>
 
@@ -881,7 +877,7 @@ export function StudentClassesView() {
                         <span className="text-kd-text-muted">
                           {t("classes.billing.outstandingBalance")}:{" "}
                         </span>
-                        <strong className="text-rose-600">
+                        <strong className="text-kd-live">
                           {formatMoneyMinor(
                             kpis.totalTuitionDueMinor,
                             kpis.currency,
@@ -893,7 +889,7 @@ export function StudentClassesView() {
                         <span className="text-kd-text-muted">
                           {t("classes.billing.confirmedPaid")}:{" "}
                         </span>
-                        <strong className="text-emerald-700">
+                        <strong className="text-kd-success">
                           {formatMoneyMinor(
                             kpis.totalTuitionPaidMinor,
                             kpis.currency,
@@ -906,12 +902,13 @@ export function StudentClassesView() {
 
                 {invoices.length === 0 ? (
                   <p className="mt-4 text-kd-text-muted text-sm">
-                    {t("classes.billing.noStudentInvoices")}
+                    {t("studentClassUi.noClassInvoices")}
                   </p>
                 ) : (
                   <div className="mt-4 space-y-3">
                     {invoices.map((inv) => {
-                      const isCurrentMonth = inv.periodYyyyMm === currentYm;
+                      const isOneTime = inv.feeFrequency === "ONE_TIME";
+                      const isCurrentMonth = !isOneTime && inv.periodYyyyMm === currentYm;
                       const canPay =
                         inv.status !== "PAID" &&
                         inv.status !== "WAIVED" &&
@@ -923,17 +920,17 @@ export function StudentClassesView() {
                           key={inv.id}
                           className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
                             isCurrentMonth
-                              ? "border-[#1563b8]/40 bg-[#eef6ff]/50"
-                              : "border-slate-200/80 bg-kd-bg"
+                              ? "border-kd-primary/40 bg-kd-bg"
+                              : "border-kd-border bg-kd-bg"
                           }`}
                         >
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-kd-text text-sm">
-                                {inv.periodYyyyMm}
+                                {isOneTime ? t("studentClassUi.oneTimeFee") : inv.periodYyyyMm}
                               </span>
                               {isCurrentMonth ? (
-                                <Badge className="bg-[#1563b8] text-white text-[10px]">
+                                <Badge variant="secondary" className="text-[10px]">
                                   {t("classes.dashboard.currentMonthBadge")}
                                 </Badge>
                               ) : null}
@@ -964,15 +961,7 @@ export function StudentClassesView() {
                                 ) : (
                                   <Clock className="size-3" />
                                 )}
-                                {inv.status === "PAID"
-                                  ? t("classes.billing.statusPaid")
-                                  : inv.status === "PARTIALLY_PAID"
-                                    ? t("classes.billing.statusPartiallyPaid")
-                                    : inv.status === "OVERDUE"
-                                      ? t("classes.billing.statusOverdue")
-                                      : inv.status === "WAIVED"
-                                        ? t("classes.billing.statusWaived")
-                                        : t("classes.billing.statusIssued")}
+                                {t(studentInvoiceStatusLabels[inv.status])}
                               </Badge>
                               {inv.pendingMinor > 0 ? (
                                 <Badge

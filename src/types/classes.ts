@@ -60,6 +60,7 @@ export interface ClassBatch {
   schedules: ClassSchedule[];
   activeEnrollmentCount: number;
   scheduleCount: number;
+  feePlan?: StudentClassFeePlan | null;
   createdAt: string;
   updatedAt: string;
   myEnrollment?: {
@@ -512,6 +513,11 @@ export interface StudentAttendanceResponse {
 // ============================================================================
 
 export type ClassFeeFrequency = "MONTHLY" | "ONE_TIME";
+export interface StudentClassFeePlan {
+  amountMinor: number;
+  currency: string;
+  frequency: ClassFeeFrequency;
+}
 export type ClassProrationPolicy = "FULL_MONTH" | "PRORATE_BY_DAYS";
 export type ClassOverdueAccessPolicy =
   | "ALLOW_WITH_WARNING"
@@ -967,6 +973,7 @@ export interface StudentDashboardInvoiceItem {
   classTitle: LocalizedText;
   invoiceNumber: string;
   periodYyyyMm: string;
+  feeFrequency?: ClassFeeFrequency | null;
   status: TuitionInvoiceStatus;
   currency: string;
   subtotalMinor: number;

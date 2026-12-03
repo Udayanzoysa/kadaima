@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/page-seo";
 import { StudentTimetableView } from "./_components/student-timetable-view";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "My Class Timetable",
+  title: "My Sessions",
   description: "View upcoming class sessions across your enrolled classes.",
   path: "/timetable",
   noIndex: true,

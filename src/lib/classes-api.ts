@@ -34,6 +34,7 @@ import type {
   SessionAttendanceDetailResponse,
   SlipSubmissionStatus,
   StudentAttendanceResponse,
+  StudentClassFeePlan,
   StudentClassSummary,
   StudentSessionJoinResponse,
   StudentTimetableResponse,
@@ -223,7 +224,7 @@ export async function fetchMyStudentTimetable(
     headers: getAuthHeaders(),
     signal: options.signal,
   });
-  return parseApiResponse<StudentTimetableResponse>(res, "Failed to load your timetable");
+  return parseApiResponse<StudentTimetableResponse>(res, "Could not load sessions.");
 }
 
 export async function joinStudentSession(
@@ -1340,12 +1341,9 @@ export interface PublicClassOverview {
     timezone: string;
     locationType: string;
   }>;
-  feePlans: Array<{
+  feePlans: Array<StudentClassFeePlan & {
     id: string;
     name?: LocalizedText | string | null;
-    amountMinor: number;
-    currency: string;
-    frequency: string;
   }>;
   course: {
     id: string;

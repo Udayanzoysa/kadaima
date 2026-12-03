@@ -85,6 +85,7 @@ export function StudentTimetableView() {
                   key={d}
                   type="button"
                   onClick={() => setDaysWindow(d)}
+                  aria-pressed={daysWindow === d}
                   className={cn(
                     "rounded-xl px-4 py-2 text-xs font-semibold transition-all shadow-2xs cursor-pointer",
                     daysWindow === d
@@ -145,10 +146,11 @@ export function StudentTimetableView() {
           </div>
         </div>
 
-        {/* Section Header: Upcoming Classes & Sort Dropdown */}
+        {/* Upcoming sessions and sort order */}
         <div className="flex items-center justify-between border-b border-kd-border pb-3 pt-2">
           <div className="flex items-center gap-2.5">
-            <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">{t("studentClassUi.upcomingClasses")}
+            <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
+              {t("studentClassUi.upcomingSessions")}
             </h2>
             <span className="rounded-full border border-kd-border bg-kd-surface-alt px-2.5 py-0.5 text-xs font-bold text-kd-primary">
               {t("studentClassUi.sessionCount", { count: occurrences.length })}
@@ -168,7 +170,7 @@ export function StudentTimetableView() {
         {loading ? (
           <PublicContentSkeleton variant="cards" />
         ) : error !== null ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 text-sm">
+          <div className="rounded-xl border border-kd-live/30 bg-kd-live/10 p-4 text-kd-live text-sm" role="alert">
             {error || t("studentClassUi.loadTimetableFailed")}
           </div>
         ) : occurrences.length === 0 ? (
@@ -210,8 +212,8 @@ export function StudentTimetableView() {
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         {idx === 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                            <Zap className="size-3 text-emerald-600 fill-emerald-600" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-kd-success/30 bg-kd-success/10 px-2.5 py-0.5 text-xs font-semibold text-kd-success">
+                            <Zap className="size-3 fill-current" aria-hidden="true" />
                             <span>{t("classes.studentPortal.nextSessionLabel")}</span>
                           </span>
                         ) : null}
@@ -247,11 +249,11 @@ export function StudentTimetableView() {
                   {/* Right Actions & Relative Badge Column (Image 2) */}
                   <div className="flex w-full md:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     {/* Relative Badge */}
-                    <div className="flex items-center gap-1.5 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800">
-                      <CalendarDays className="size-3.5 text-emerald-600" />
+                    <div className="flex items-center gap-1.5 rounded-xl border border-kd-success/30 bg-kd-success/10 px-3 py-2 text-xs font-semibold text-kd-success">
+                      <CalendarDays className="size-3.5" aria-hidden="true" />
                       <div>
                         <span>{relative}</span>
-                        <span className="block text-[10px] font-normal text-emerald-700/80">
+                        <span className="block text-[10px] font-normal">
                           {formats.date.format(start)}
                         </span>
                       </div>

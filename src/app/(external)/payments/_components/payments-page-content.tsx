@@ -157,8 +157,8 @@ function PaymentsPageInner() {
                 <GraduationCap className="size-5" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-kd-text">{t("classes.payments.studentTitle")}</h2>
-                <p className="mt-0.5 text-xs text-kd-text-muted">{t("classes.payments.studentSubtitle")}</p>
+                <h2 className="text-sm font-semibold text-kd-text">{t("public.paymentsPage.classTuitionTitle")}</h2>
+                <p className="mt-0.5 text-xs text-kd-text-muted">{t("public.paymentsPage.classTuitionSubtitle")}</p>
               </div>
             </div>
             <Button
@@ -167,7 +167,7 @@ function PaymentsPageInner() {
               className="h-11 shrink-0 border-kd-border bg-kd-surface px-4 text-kd-text hover:border-kd-primary/40 hover:bg-kd-surface-alt hover:text-kd-primary dark:border-kd-border dark:bg-kd-surface dark:hover:bg-kd-surface-alt"
             >
               <Link href="/classes?tab=tuition">
-                {t("classes.dashboard.student.tabTuition")}
+                {t("classes.dashboard.tabTuition")}
                 <ArrowRight className="ml-1.5 size-3.5" />
               </Link>
             </Button>
