@@ -60,6 +60,7 @@ export function ClassDetailView({ classId }: { classId: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("overview");
+  const [recurringScheduleInitiallyOpen, setRecurringScheduleInitiallyOpen] = useState(false);
 
   // Settings tab inline form state
   const [settingsLang, setSettingsLang] = useState<SupportedLocale>("en");
@@ -92,14 +93,16 @@ export function ClassDetailView({ classId }: { classId: string }) {
       const validTabs = [
         "overview",
         "students",
-        "timetable",
+        "sessions",
         "lessons",
         "quizzes",
-        "attendance",
         "payments",
         "settings",
       ];
-      if (tabParam && validTabs.includes(tabParam)) {
+      if (tabParam === "timetable" || tabParam === "attendance") {
+        setRecurringScheduleInitiallyOpen(tabParam === "timetable");
+        setActiveTab("sessions");
+      } else if (tabParam && validTabs.includes(tabParam)) {
         setActiveTab(tabParam);
       }
     }
@@ -391,10 +394,9 @@ export function ClassDetailView({ classId }: { classId: string }) {
         <TabsList className="flex h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="overview">{t("classes.tabs.overview")}</TabsTrigger>
           <TabsTrigger value="students">{t("classes.tabs.students")}</TabsTrigger>
-          <TabsTrigger value="timetable">{t("classes.tabs.timetable")}</TabsTrigger>
+          <TabsTrigger value="sessions">{t("classes.sessions.title")}</TabsTrigger>
           <TabsTrigger value="lessons">{t("classes.tabs.lessons")}</TabsTrigger>
           <TabsTrigger value="quizzes">{t("classes.tabs.quizzes")}</TabsTrigger>
-          <TabsTrigger value="attendance">{t("classes.tabs.attendance")}</TabsTrigger>
           <TabsTrigger value="payments">{t("classes.tabs.payments")}</TabsTrigger>
           <TabsTrigger value="settings">{t("classes.tabs.settings")}</TabsTrigger>
         </TabsList>
@@ -448,186 +450,191 @@ export function ClassDetailView({ classId }: { classId: string }) {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="timetable" className="space-y-4">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CalendarClock className="size-5" />
-                  {t("classes.schedule.title")}
-                </CardTitle>
-                <CardDescription>{t("classes.schedule.subtitle")}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {batch.schedules.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground text-sm">
-                    {t("classes.schedule.noSlots")}
-                  </p>
-                ) : (
-                  batch.schedules.map((slot) => (
-                    <div
-                      key={slot.id}
-                      className="flex flex-col justify-between gap-3 rounded-lg border p-3.5 sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm">
-                            {t(`classes.schedule.days.${slot.weekday}`)}
-                          </span>
-                          <Badge variant="secondary">
-                            {slot.localStartTime} – {slot.localEndTime}
-                          </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            <Globe className="mr-1 size-3" />
-                            {slot.timezone}
-                          </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            {slot.locationType === "ONLINE" ? (
-                              <Video className="mr-1 size-3" />
-                            ) : (
-                              <MapPin className="mr-1 size-3" />
-                            )}
-                            {slot.locationType === "ONLINE"
-                              ? t("classes.schedule.online")
-                              : slot.locationType === "PHYSICAL"
-                                ? t("classes.schedule.physical")
-                                : t("classes.schedule.hybrid")}
-                          </Badge>
-                        </div>
-                        {slot.locationValue ? (
-                          <p className="truncate text-muted-foreground text-xs">{slot.locationValue}</p>
-                        ) : null}
-                      </div>
-
-                      {!isArchived ? (
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="sm" onClick={() => startEditSlot(slot)}>
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive"
-                            onClick={() => handleDeleteSlot(slot.id)}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            {!isArchived ? (
-              <Card>
+        <TabsContent value="sessions" className="space-y-4">
+          <ClassAttendanceTab
+            classId={batch.id}
+            recurringScheduleInitiallyOpen={recurringScheduleInitiallyOpen}
+          >
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
                 <CardHeader>
-                  <CardTitle className="text-base">
-                    {editingSlotId ? t("classes.schedule.editSlot") : t("classes.schedule.addSlot")}
+                  <CardTitle className="flex items-center gap-2">
+                    <CalendarClock className="size-5" />
+                    {t("classes.schedule.title")}
                   </CardTitle>
+                  <CardDescription>{t("classes.schedule.subtitle")}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Field>
-                    <FieldLabel>{t("classes.schedule.weekday")}</FieldLabel>
-                    <Select value={String(weekday)} onValueChange={(v) => setWeekday(Number(v))}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                          <SelectItem key={d} value={String(d)}>
-                            {t(`classes.schedule.days.${d}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
+                  {batch.schedules.length === 0 ? (
+                    <p className="py-6 text-center text-muted-foreground text-sm">
+                      {t("classes.schedule.noSlots")}
+                    </p>
+                  ) : (
+                    batch.schedules.map((slot) => (
+                      <div
+                        key={slot.id}
+                        className="flex flex-col justify-between gap-3 rounded-lg border p-3.5 sm:flex-row sm:items-center"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm">
+                              {t(`classes.schedule.days.${slot.weekday}`)}
+                            </span>
+                            <Badge variant="secondary">
+                              {slot.localStartTime} – {slot.localEndTime}
+                            </Badge>
+                            <Badge variant="outline" className="text-xs">
+                              <Globe className="mr-1 size-3" />
+                              {slot.timezone}
+                            </Badge>
+                            <Badge variant="outline" className="text-xs">
+                              {slot.locationType === "ONLINE" ? (
+                                <Video className="mr-1 size-3" />
+                              ) : (
+                                <MapPin className="mr-1 size-3" />
+                              )}
+                              {slot.locationType === "ONLINE"
+                                ? t("classes.schedule.online")
+                                : slot.locationType === "PHYSICAL"
+                                  ? t("classes.schedule.physical")
+                                  : t("classes.schedule.hybrid")}
+                            </Badge>
+                          </div>
+                          {slot.locationValue ? (
+                            <p className="truncate text-muted-foreground text-xs">{slot.locationValue}</p>
+                          ) : null}
+                        </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field>
-                      <FieldLabel>{t("classes.schedule.startTime")}</FieldLabel>
-                      <Input
-                        type="time"
-                        value={localStartTime}
-                        onChange={(e) => setLocalStartTime(e.target.value)}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("classes.schedule.endTime")}</FieldLabel>
-                      <Input
-                        type="time"
-                        value={localEndTime}
-                        onChange={(e) => setLocalEndTime(e.target.value)}
-                      />
-                    </Field>
-                  </div>
-
-                  <Field>
-                    <FieldLabel>{t("classes.schedule.locationType")}</FieldLabel>
-                    <Select
-                      value={locationType}
-                      onValueChange={(v) => setLocationType(v as ClassLocationType)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ONLINE">{t("classes.schedule.online")}</SelectItem>
-                        <SelectItem value="PHYSICAL">{t("classes.schedule.physical")}</SelectItem>
-                        <SelectItem value="HYBRID">{t("classes.schedule.hybrid")}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>{t("classes.schedule.locationValue")}</FieldLabel>
-                    <Input
-                      value={locationValue}
-                      onChange={(e) => setLocationValue(e.target.value)}
-                      placeholder={t("classes.schedule.locationPlaceholder")}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>{t("classes.schedule.timezone")}</FieldLabel>
-                    <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} />
-                  </Field>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field>
-                      <FieldLabel>{t("classes.schedule.effectiveFrom")}</FieldLabel>
-                      <Input
-                        type="date"
-                        value={effectiveFrom}
-                        onChange={(e) => setEffectiveFrom(e.target.value)}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel>{t("classes.schedule.effectiveTo")}</FieldLabel>
-                      <Input
-                        type="date"
-                        value={effectiveTo}
-                        onChange={(e) => setEffectiveTo(e.target.value)}
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2">
-                    {editingSlotId ? (
-                      <Button variant="ghost" size="sm" onClick={resetScheduleForm}>
-                        Cancel
-                      </Button>
-                    ) : null}
-                    <Button size="sm" disabled={slotSaving} onClick={handleSaveSlot}>
-                      <Plus className="mr-1 size-4" />
-                      {editingSlotId ? t("classes.schedule.editSlot") : t("classes.schedule.addSlot")}
-                    </Button>
-                  </div>
+                        {!isArchived ? (
+                          <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => startEditSlot(slot)}>
+                              <Pencil className="size-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive"
+                              onClick={() => handleDeleteSlot(slot.id)}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))
+                  )}
                 </CardContent>
               </Card>
-            ) : null}
-          </div>
+
+              {!isArchived ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      {editingSlotId ? t("classes.schedule.editSlot") : t("classes.schedule.addSlot")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Field>
+                      <FieldLabel>{t("classes.schedule.weekday")}</FieldLabel>
+                      <Select value={String(weekday)} onValueChange={(v) => setWeekday(Number(v))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                            <SelectItem key={d} value={String(d)}>
+                              {t(`classes.schedule.days.${d}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field>
+                        <FieldLabel>{t("classes.schedule.startTime")}</FieldLabel>
+                        <Input
+                          type="time"
+                          value={localStartTime}
+                          onChange={(e) => setLocalStartTime(e.target.value)}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel>{t("classes.schedule.endTime")}</FieldLabel>
+                        <Input
+                          type="time"
+                          value={localEndTime}
+                          onChange={(e) => setLocalEndTime(e.target.value)}
+                        />
+                      </Field>
+                    </div>
+
+                    <Field>
+                      <FieldLabel>{t("classes.schedule.locationType")}</FieldLabel>
+                      <Select
+                        value={locationType}
+                        onValueChange={(v) => setLocationType(v as ClassLocationType)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ONLINE">{t("classes.schedule.online")}</SelectItem>
+                          <SelectItem value="PHYSICAL">{t("classes.schedule.physical")}</SelectItem>
+                          <SelectItem value="HYBRID">{t("classes.schedule.hybrid")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel>{t("classes.schedule.locationValue")}</FieldLabel>
+                      <Input
+                        value={locationValue}
+                        onChange={(e) => setLocationValue(e.target.value)}
+                        placeholder={t("classes.schedule.locationPlaceholder")}
+                      />
+                    </Field>
+
+                    <Field>
+                      <FieldLabel>{t("classes.schedule.timezone")}</FieldLabel>
+                      <Input value={timezone} onChange={(e) => setTimezone(e.target.value)} />
+                    </Field>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field>
+                        <FieldLabel>{t("classes.schedule.effectiveFrom")}</FieldLabel>
+                        <Input
+                          type="date"
+                          value={effectiveFrom}
+                          onChange={(e) => setEffectiveFrom(e.target.value)}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel>{t("classes.schedule.effectiveTo")}</FieldLabel>
+                        <Input
+                          type="date"
+                          value={effectiveTo}
+                          onChange={(e) => setEffectiveTo(e.target.value)}
+                        />
+                      </Field>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-2">
+                      {editingSlotId ? (
+                        <Button variant="ghost" size="sm" onClick={resetScheduleForm}>
+                          Cancel
+                        </Button>
+                      ) : null}
+                      <Button size="sm" disabled={slotSaving} onClick={handleSaveSlot}>
+                        <Plus className="mr-1 size-4" />
+                        {editingSlotId ? t("classes.schedule.editSlot") : t("classes.schedule.addSlot")}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
+          </ClassAttendanceTab>
         </TabsContent>
 
         <TabsContent value="students">
@@ -644,10 +651,6 @@ export function ClassDetailView({ classId }: { classId: string }) {
             courseId={batch.courseId}
             isArchived={isArchived}
           />
-        </TabsContent>
-
-        <TabsContent value="attendance">
-          <ClassAttendanceTab classId={batch.id} />
         </TabsContent>
 
         <TabsContent value="payments">

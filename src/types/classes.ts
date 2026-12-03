@@ -79,7 +79,8 @@ export interface PaginatedClassBatches {
 
 export interface TimetableOccurrence {
   occurrenceKey: string;
-  scheduleId: string;
+  scheduleId: string | null;
+  sessionId?: string | null;
   classId: string;
   classTitle: LocalizedText;
   courseId: string;
@@ -95,6 +96,14 @@ export interface TimetableOccurrence {
   timezone: string;
   startsAtUtc: string;
   endsAtUtc: string;
+  title?: LocalizedText | null;
+  mode?: ClassLocationType;
+  canJoinOnline?: boolean;
+  joinOpensAtUtc?: string;
+  attendanceStatus?: AttendanceStatus;
+  markedSource?: AttendanceMarkedSource;
+  meetingUrl?: string | null;
+  location?: string | null;
   locationType: ClassLocationType;
   locationValue: string | null;
 }
@@ -113,6 +122,16 @@ export interface StudentTimetableResponse {
   from: string;
   to: string;
   occurrences: TimetableOccurrence[];
+}
+
+export type AttendanceMarkedSource = "MANUAL" | "AUTO_JOIN_LINK";
+
+export interface StudentSessionJoinResponse {
+  sessionId: string;
+  meetingUrl: string;
+  attendanceStatus: AttendanceStatus;
+  joinedAt: string | null;
+  markedSource: AttendanceMarkedSource | null;
 }
 
 export interface ClassInvitation {
@@ -330,6 +349,9 @@ export interface ClassSessionItem {
   timezone: string;
   status: ClassSessionStatus;
   title: LocalizedText | null;
+  mode?: ClassLocationType | null;
+  meetingUrl?: string | null;
+  location?: string | null;
   cancellationReason: string | null;
   isLocked: boolean;
   createdAt: string;
@@ -405,6 +427,9 @@ export interface SessionAttendanceDetailResponse {
     timezone: string;
     status: ClassSessionStatus;
     title: LocalizedText | null;
+    mode?: ClassLocationType | null;
+    meetingUrl?: string | null;
+    location?: string | null;
     cancellationReason: string | null;
     isLocked: boolean;
   };
@@ -458,6 +483,10 @@ export interface StudentSessionAttendanceHistoryItem {
   attendanceStatus: AttendanceStatus;
   note: string | null;
   markedAt: string | null;
+  joinedAt?: string | null;
+  markedSource?: AttendanceMarkedSource | null;
+  replayLessonId?: string | null;
+  replayResourceId?: string | null;
 }
 
 export interface StudentClassAttendanceItem {

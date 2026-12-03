@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -78,6 +78,7 @@ import {
   fetchMyClassEnrollmentStatus,
   fetchMyStudentAttendance,
   fetchMyStudentInvoices,
+  fetchMyStudentTimetable,
   fetchProtectedResourceBlobUrl,
   fetchPublicClassOverview,
   formatMoneyMinor,
@@ -104,11 +105,14 @@ import type {
   LessonResourceType,
   StudentClassAttendanceItem,
   StudentTuitionInvoicesResponse,
+  TimetableOccurrence,
   TuitionCheckoutResponse,
   TuitionInvoiceItem,
   TuitionPaymentChannel,
 } from "@/types/classes";
 import { localize, mediaUrl } from "@/types/quiz";
+
+import { ClassSchedulePreview, StudentClassNextSession, StudentClassSessions } from "./student-class-sessions";
 
 const RESOURCE_UI_META: Record<
   LessonResourceType,
@@ -185,13 +189,20 @@ function formatFileSize(sizeBytes: number | null | undefined): string | null {
   return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/**
- * Modern Student Class Detail Hub — matches Image 4 high-fidelity design.
- * Features Class Banner card, 6-Tab navigation (Overview, Lessons & Materials,
- * Quizzes, Timetable, Attendance, Payments), 2-column Overview layout with
- * Continue Learning, Module Tree, Assigned Quizzes, Recent Activities timeline,
- * Weekly Schedule sidebar, Attendance Donut Chart (100%), Tuition cards, and Kadaima AI Help card.
- */
+const studentTabs = ["overview", "lessons", "quizzes", "sessions", "payments"] as const;
+type StudentTab = (typeof studentTabs)[number];
+
+type TimetablePageRequest = { classId: string; from: string };
+type TimetableState = {
+  classId: string;
+  request: TimetablePageRequest | null;
+  sessions: TimetableOccurrence[];
+  through: string;
+  failed: boolean;
+};
+
+const TIMETABLE_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+
 export function StudentClassDetail({
   classId,
   initialPublicOverview = null,
@@ -208,16 +219,59 @@ export function StudentClassDetail({
   );
   const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [learning, setLearning] = useState<ClassLearningResponse | null>(null);
-  const [attendance, setAttendance] = useState<StudentClassAttendanceItem | null>(null);
+  const [attendanceResult, setAttendance] = useState<StudentClassAttendanceItem | null>(null);
   const [billing, setBilling] = useState<StudentTuitionInvoicesResponse | null>(null);
+  const [timetable, setTimetable] = useState<TimetableState | null>(null);
+  const [timetableRequest, setTimetableRequest] = useState<TimetablePageRequest | null>(null);
+  const attendanceRequest = useRef<{ classId: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyLessonId, setBusyLessonId] = useState<string | null>(null);
   const [busyResourceId, setBusyResourceId] = useState<string | null>(null);
 
-  // Active hub tab: "overview" | "lessons" | "quizzes" | "timetable" | "attendance" | "payments"
-  const [activeTab, setActiveTab] = useState<
-    "overview" | "lessons" | "quizzes" | "timetable" | "attendance" | "payments"
-  >("overview");
+  const [activeTab, setTab] = useState<StudentTab>("overview");
+  const [replayFocus, setReplayFocus] = useState<string | null>(null);
+  const setActiveTab = useCallback((tab: StudentTab) => {
+    setTab(tab);
+    const url = new URL(window.location.href);
+    if (tab === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab);
+    if (tab !== "lessons" && url.hash.startsWith("#class-lesson-resource-")) url.hash = "";
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  useEffect(() => {
+    const syncTab = () => {
+      const query = new URLSearchParams(window.location.search).get("tab");
+      if (query === "timetable" || query === "attendance") {
+        setTab("sessions");
+      } else {
+        setTab(studentTabs.find((tab) => tab === query) ?? "overview");
+      }
+      if (query === "lessons" && window.location.hash.startsWith("#class-lesson-resource-")) {
+        setReplayFocus(window.location.hash.slice(1));
+      }
+    };
+    syncTab();
+    window.addEventListener("popstate", syncTab);
+    return () => window.removeEventListener("popstate", syncTab);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "lessons" || !replayFocus || !learning) return;
+    const target = document.getElementById(replayFocus);
+    target?.focus();
+    setReplayFocus(null);
+  }, [activeTab, learning, replayFocus]);
+
+  const openReplayLesson = (resourceId: string) => {
+    const id = `class-lesson-resource-${resourceId}`;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", "lessons");
+    url.hash = id;
+    window.history.replaceState(null, "", url);
+    setReplayFocus(id);
+    setTab("lessons");
+  };
 
   // Collapsible module accordion state
   const [openModuleIds, setOpenModuleIds] = useState<Set<string>>(new Set());
@@ -271,6 +325,66 @@ export function StudentClassDetail({
   const [guestSubmitting, setGuestSubmitting] = useState(false);
   const [guestResending, setGuestResending] = useState(false);
 
+  const enrolledClassId = myEnrollmentStatus === "ACTIVE" && batch?.id === classId ? classId : null;
+  const classTimetable = timetable?.classId === enrolledClassId ? timetable : null;
+  const request = timetableRequest?.classId === enrolledClassId ? timetableRequest : null;
+  const timetableBusy = !classTimetable || classTimetable.request !== request;
+  const classTimetableMessage = timetableBusy
+    ? "studentClassUi.loadingSessions"
+    : classTimetable?.failed
+      ? "studentClassUi.loadTimetableFailed"
+      : "classes.studentPortal.noSessionsInWindow";
+  const attendance = attendanceResult?.classId === enrolledClassId ? attendanceResult : null;
+
+  useEffect(() => {
+    if (!enrolledClassId) return;
+    const controller = new AbortController();
+    const from = request ? new Date(request.from) : new Date();
+    const to = new Date(from.getTime() + TIMETABLE_WINDOW_MS);
+
+    void fetchMyStudentTimetable(from.toISOString(), to.toISOString(), {
+      classId: enrolledClassId,
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const filtered = result.occurrences.filter((session) => session.classId === enrolledClassId);
+        setTimetable((previous) => {
+          const sessions = request && previous?.classId === enrolledClassId ? previous.sessions : [];
+          const byKey = new Map([...sessions, ...filtered].map((session) => [session.occurrenceKey, session]));
+          return { classId: enrolledClassId, request, sessions: [...byKey.values()], through: result.to, failed: false };
+        });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setTimetable((previous) => ({
+          classId: enrolledClassId,
+          request,
+          sessions: previous?.classId === enrolledClassId ? previous.sessions : [],
+          through: from.toISOString(),
+          failed: true,
+        }));
+      });
+
+    return () => controller.abort();
+  }, [enrolledClassId, request]);
+
+  useEffect(() => () => {
+    if (attendanceRequest.current?.classId === classId) attendanceRequest.current = null;
+  }, [classId]);
+
+  const refreshAttendance = useCallback(() => {
+    const currentRequest = { classId };
+    attendanceRequest.current = currentRequest;
+    void fetchMyStudentAttendance(classId)
+      .then((result) => {
+        if (attendanceRequest.current === currentRequest) {
+          setAttendance(result.classes.find((entry) => entry.classId === classId) ?? null);
+        }
+      })
+      .catch(() => undefined);
+  }, [classId]);
+
   const loadData = useCallback(async () => {
     const token = getClientCookie("session_token");
     setHasSessionToken(Boolean(token));
@@ -290,17 +404,22 @@ export function StudentClassDetail({
     }
 
     try {
-      const [batchData, learningData, attendanceData, billingData] = await Promise.all([
+      const [batchData, learningData] = await Promise.all([
         fetchClassBatchById(classId),
         fetchClassLearning(classId),
-        fetchMyStudentAttendance(classId).catch(() => null),
-        fetchMyStudentInvoices(classId).catch(() => null),
       ]);
+      const enrollment = batchData.myEnrollment ?? (await fetchMyClassEnrollmentStatus(classId)).enrollment;
+      const [attendanceData, billingData] = enrollment?.status === "ACTIVE"
+        ? await Promise.all([
+          fetchMyStudentAttendance(classId).catch(() => null),
+          fetchMyStudentInvoices(classId).catch(() => null),
+        ])
+        : [null, null];
       setBatch(batchData);
       setLearning(learningData);
-      setAttendance(attendanceData?.classes?.[0] ?? null);
+      setAttendance(attendanceData?.classes?.find((entry) => entry.classId === classId) ?? null);
       setBilling(billingData);
-      setMyEnrollmentStatus("ACTIVE");
+      setMyEnrollmentStatus(enrollment?.status ?? null);
       setPublicOverview(null);
       setError(null);
 
@@ -1203,6 +1322,15 @@ export function StudentClassDetail({
   const modules = learning?.modules ?? [];
   const quizAssignments = learning?.quizAssignments ?? [];
   const attendanceRate = attendance?.summary.attendancePercentage ?? 0;
+  const replayResources = new Set(modules.flatMap((module) =>
+    module.lessons.flatMap((lesson) => lesson.resources.map((resource) => `${lesson.id}:${resource.id}`)),
+  ));
+  const timetableCanContinue = enrolledClassId && classTimetable &&
+    (classTimetable.failed || !batch.endDate || Date.parse(classTimetable.through) < Date.parse(batch.endDate));
+  const timetableNext = timetableCanContinue ? () => setTimetableRequest({
+    classId: enrolledClassId,
+    from: classTimetable.through,
+  }) : null;
 
   // Primary continue lesson (defaults to first module's lesson or continueLessonId)
   const continueLesson =
@@ -1324,7 +1452,7 @@ export function StudentClassDetail({
               </p>
 
               {/* 3 Stat Chips */}
-              <div className="grid grid-cols-3 gap-1 border-t border-kd-border pt-2.5 text-center">
+              <div className={cn("grid gap-1 border-t border-kd-border pt-2.5 text-center", enrolledClassId ? "grid-cols-3" : "grid-cols-2")}>
                 <div>
                   <span className="block text-xs font-bold text-kd-text">
                     {prog.totalPublishedLessons}
@@ -1337,34 +1465,36 @@ export function StudentClassDetail({
                   </span>
                   <span className="block text-[9px] text-kd-text-muted">{t("studentClassUi.quizzesAssigned")}</span>
                 </div>
-                <div>
-                  <span className="block text-xs font-bold text-kd-text">
-                    {attendanceRate}%
-                  </span>
-                  <span className="block text-[9px] text-kd-text-muted">{t("classes.tabs.attendance")}</span>
-                </div>
+                {enrolledClassId ? (
+                  <div>
+                    <span className="block text-xs font-bold text-kd-text">
+                      {attendanceRate}%
+                    </span>
+                    <span className="block text-[9px] text-kd-text-muted">{t("classes.tabs.attendance")}</span>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
         </div>
 
-        {/* 6 Tabs Navigation (Image 4) */}
+        {/* Class navigation */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-kd-border no-scrollbar">
-          {[
+          {([
             { id: "overview", label: t("classes.tabs.overview"), icon: Home },
-            { id: "lessons", label: "Lessons & Materials", icon: BookOpen },
+            { id: "lessons", label: t("studentClassUi.lessonsMaterials"), icon: BookOpen },
             { id: "quizzes", label: t("classes.tabs.quizzes"), icon: ClipboardList },
-            { id: "timetable", label: t("classes.tabs.timetable"), icon: CalendarDays },
-            { id: "attendance", label: t("classes.tabs.attendance"), icon: CheckCircle2 },
+            { id: "sessions", label: t("classes.sessions.title"), icon: CalendarDays },
             { id: "payments", label: t("classes.tabs.payments"), icon: CreditCard },
-          ].map((tabItem) => {
+          ] as const).map((tabItem) => {
             const Icon = tabItem.icon;
             const isActive = activeTab === tabItem.id;
             return (
               <button
                 key={tabItem.id}
                 type="button"
-                onClick={() => setActiveTab(tabItem.id as any)}
+                onClick={() => setActiveTab(tabItem.id)}
+                aria-pressed={isActive}
                 className={cn(
                   "inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap",
                   isActive
@@ -1669,55 +1799,34 @@ export function StudentClassDetail({
 
             {/* RIGHT SIDEBAR COLUMN (~35% width) */}
             <div className="lg:col-span-5 xl:col-span-4 space-y-6">
-              {/* Widget 1: Weekly Schedule (Image 4) */}
+              {/* Next session */}
               <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3.5">
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <CalendarDays className="size-4 text-kd-primary" />
-                    <span>{t("classes.schedule.title")}</span>
+                    <span>{t("studentClassUi.nextLiveSession")}</span>
                   </h3>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("timetable")}
+                    onClick={() => setActiveTab("sessions")}
                     className="text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
                   >{t("studentClassUi.viewAll")}
                   </button>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-kd-border bg-kd-bg p-3">
-                    <div>
-                      <span className="block font-bold text-xs text-kd-text">Wed, Oct 29</span>
-                      <span className="block text-[11px] text-kd-text-muted mt-0.5">
-                        ⏱ 04:30 PM - 06:00 PM • Online (Zoom)
-                      </span>
-                    </div>
-                    <Button
-                      size="sm"
-                      className="h-7.5 rounded-lg bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-[11px] font-semibold px-3 shadow-2xs"
-                    >{t("classes.studentPortal.joinClassBtn")}
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-kd-border bg-kd-bg p-3">
-                    <div>
-                      <span className="block font-bold text-xs text-kd-text">Sat, Nov 01</span>
-                      <span className="block text-[11px] text-kd-text-muted mt-0.5">
-                        ⏱ 09:00 AM - 11:00 AM • Online (Zoom)
-                      </span>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7.5 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40"
-                    >{t("classes.studentPortal.joinOnline")}
-                    </Button>
-                  </div>
-                </div>
+                {enrolledClassId ? (
+                  <StudentClassNextSession
+                    sessions={classTimetable?.sessions ?? []}
+                    message={classTimetableMessage}
+                    onJoined={refreshAttendance}
+                  />
+                ) : (
+                  <p className="text-kd-text-muted text-xs">{t("studentClassUi.staffSchedulePreview")}</p>
+                )}
               </div>
 
               {/* Widget 2: Attendance Summary Donut Chart (Image 4) */}
-              <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3.5">
+              <div hidden={!enrolledClassId} className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3.5">
                 <div className="flex items-center justify-between border-b border-kd-border pb-2.5">
                   <h3 className="font-[family-name:var(--font-jakarta)] font-bold text-sm text-kd-text flex items-center gap-1.5">
                     <Clock className="size-4 text-kd-primary" />
@@ -1725,7 +1834,7 @@ export function StudentClassDetail({
                   </h3>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("attendance")}
+                    onClick={() => setActiveTab("sessions")}
                     className="text-xs font-semibold text-kd-primary hover:underline cursor-pointer"
                   >{t("studentClassUi.viewAll")}
                   </button>
@@ -2012,6 +2121,8 @@ export function StudentClassDetail({
                                   return (
                                     <div
                                       key={res.id}
+                                      id={`class-lesson-resource-${res.id}`}
+                                      tabIndex={-1}
                                       className="rounded-lg border border-kd-border bg-kd-surface px-3 py-2.5 text-xs space-y-2"
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2147,133 +2258,41 @@ export function StudentClassDetail({
           </div>
         )}
 
-        {/* TAB 4: TIMETABLE */}
-        {activeTab === "timetable" && (
-          <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-2xs space-y-4">
-            <h2 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
-              <CalendarClock className="size-5 text-kd-primary" />
-              <span>{t("classes.schedule.title")}</span>
-            </h2>
-
-            {batch.schedules.length === 0 ? (
-              <p className="text-kd-text-muted text-sm">{t("classes.schedule.noSlots")}</p>
+        {activeTab === "sessions" ? (
+          <div className="space-y-5">
+            {enrolledClassId ? (
+              <StudentClassSessions
+                sessions={classTimetable?.sessions ?? []}
+                timetableMessage={classTimetableMessage}
+                attendance={attendance}
+                timetableNext={timetableNext}
+                timetableBusy={timetableBusy}
+                onJoined={refreshAttendance}
+                replayResources={replayResources}
+                onWatchReplay={openReplayLesson}
+              />
             ) : (
-              <div className="space-y-3">
-                {batch.schedules.map((slot) => {
-                  const isUrl =
-                    slot.locationValue?.startsWith("http://") || slot.locationValue?.startsWith("https://");
-                  return (
-                    <div
-                      key={slot.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-kd-border bg-kd-bg p-4 sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-kd-text text-sm">
-                            {t(`classes.schedule.days.${slot.weekday}`)}
-                          </span>
-                          <Badge variant="secondary">
-                            {slot.localStartTime} – {slot.localEndTime}
-                          </Badge>
-                          <Badge variant="outline">{slot.timezone}</Badge>
-                          <Badge variant="outline">{slot.locationType}</Badge>
-                        </div>
-                        {slot.locationValue && !isUrl ? (
-                          <p className="text-kd-text-muted text-xs">{slot.locationValue}</p>
-                        ) : null}
-                      </div>
-
-                      {isUrl && slot.locationValue ? (
-                        <Button asChild size="sm" variant="outline" className="bg-kd-surface">
-                          <a href={slot.locationValue} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="mr-1.5 size-3.5" />
-                            <span>{t("classes.studentPortal.joinOnline")}</span>
-                          </a>
-                        </Button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
+              <ClassSchedulePreview key={classId} classId={classId} windowMs={TIMETABLE_WINDOW_MS} />
             )}
-          </div>
-        )}
-
-        {/* TAB 5: ATTENDANCE */}
-        {activeTab === "attendance" && (
-          <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">
-                  <CheckCircle2 className="size-5 text-kd-primary" />
-                  <span>{t("classes.attendance.myAttendanceTitle")}</span>
-                </h2>
-                <p className="text-xs text-kd-text-muted mt-0.5">{t("classes.attendance.formulaHint")}</p>
-              </div>
-              <Badge className="bg-emerald-600 text-white text-sm">{t("studentClassUi.rate")} {attendanceRate}%
-              </Badge>
-            </div>
-
-            {attendance ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-center">
-                  <div className="text-xs text-emerald-700">{t("classes.attendance.statusPresent")}</div>
-                  <div className="mt-1 font-bold text-lg text-emerald-800">{attendance.summary.present}</div>
-                </div>
-                <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-center">
-                  <div className="text-xs text-amber-700">{t("classes.attendance.statusLate")}</div>
-                  <div className="mt-1 font-bold text-lg text-amber-800">{attendance.summary.late}</div>
-                </div>
-                <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 text-center">
-                  <div className="text-xs text-rose-700">{t("classes.attendance.statusAbsent")}</div>
-                  <div className="mt-1 font-bold text-lg text-rose-800">{attendance.summary.absent}</div>
-                </div>
-                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 text-center">
-                  <div className="text-xs text-blue-700">{t("classes.attendance.statusExcused")}</div>
-                  <div className="mt-1 font-bold text-lg text-blue-800">{attendance.summary.excused}</div>
-                </div>
-                <div className="rounded-xl border border-kd-border bg-kd-surface-alt p-3 text-center">
-                  <div className="text-xs text-kd-text-muted">{t("classes.attendance.statusUnmarked")}</div>
-                  <div className="mt-1 font-bold text-lg text-kd-text">{attendance.summary.unmarked}</div>
-                </div>
-              </div>
+            {batch.schedules.length > 0 ? (
+              <details className="rounded-xl border border-kd-border bg-kd-surface p-4">
+                <summary className="cursor-pointer text-sm font-semibold text-kd-text">
+                  {t("classes.schedule.title")}
+                </summary>
+                <ul className="mt-3 space-y-2">
+                  {batch.schedules.map((slot) => (
+                    <li key={slot.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-kd-text">
+                      <span className="font-semibold">{t(`classes.schedule.days.${slot.weekday}`)}</span>
+                      <span>{slot.localStartTime} – {slot.localEndTime}</span>
+                      <span className="text-xs text-kd-text-muted">{slot.timezone}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
-
-            {attendance && attendance.sessions.length > 0 ? (
-              <div className="space-y-2 pt-2">
-                {attendance.sessions.map((sess) => (
-                  <div
-                    key={sess.sessionId}
-                    className="flex items-center justify-between rounded-xl border border-kd-border bg-kd-bg px-4 py-2.5 text-xs"
-                  >
-                    <div>
-                      <span className="font-bold text-kd-text">{sess.localDate}</span>
-                      <span className="text-kd-text-muted ml-2">
-                        {new Date(sess.startsAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                    </div>
-                    <Badge
-                      variant="outline"
-                      className={
-                        sess.attendanceStatus === "PRESENT"
-                          ? "border-emerald-300 text-emerald-700"
-                          : sess.attendanceStatus === "LATE"
-                            ? "border-amber-300 text-amber-700"
-                            : "border-rose-300 text-rose-700"
-                      }
-                    >
-                      {sess.attendanceStatus}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-kd-text-muted text-xs">{t("studentClassUi.noAttendance")}</p>
-            )}
           </div>
-        )}
+        ) : null}
 
-        {/* TAB 6: PAYMENTS */}
         {activeTab === "payments" && (
           <div className="rounded-2xl border border-kd-border bg-kd-surface p-6 shadow-2xs space-y-4">
             <h2 className="flex items-center gap-2 font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">

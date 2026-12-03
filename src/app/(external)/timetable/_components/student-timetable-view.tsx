@@ -1,67 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import {
-  CalendarDays,
-  ChevronRight,
-  Clock,
-  ExternalLink,
-  GraduationCap,
-  MapPin,
-  Sparkles,
-  User,
-  Video,
-  Zap,
-} from "lucide-react";
+import { CalendarDays, Clock, GraduationCap, User, Zap } from "lucide-react";
 
 import { PublicQuizShell } from "@/app/quiz/_components/public-quiz-shell";
 import { PublicContentSkeleton } from "@/components/site/public-content-skeleton";
 import { PublicEmptyState } from "@/components/site/public-feedback";
+import { StudentSessionDelivery } from "@/components/site/student-session-delivery";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { fetchMyStudentTimetable } from "@/lib/classes-api";
 import { getClientCookie } from "@/lib/cookie.client";
+import { STUDENT_SESSION_TIME_ZONE, createStudentSessionFormatters, getColomboDateKey } from "@/lib/student-session-time";
 import { cn } from "@/lib/utils";
 import type { TimetableOccurrence } from "@/types/classes";
 import { localize } from "@/types/quiz";
 
-function parseDateBlocks(dateStr: string) {
-  try {
-    const d = new Date(`${dateStr}T12:00:00Z`);
-    if (Number.isNaN(d.getTime())) {
-      return { month: "NOV", day: "04", weekday: "Wed", fullFormatted: dateStr };
-    }
-    const month = d.toLocaleString("en-US", { month: "short" }).toUpperCase();
-    const day = String(d.getUTCDate()).padStart(2, "0");
-    const weekday = d.toLocaleString("en-US", { weekday: "short" });
-    const fullFormatted = d.toLocaleDateString("en-US", {
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-    return { month, day, weekday, fullFormatted };
-  } catch {
-    return { month: "NOV", day: "04", weekday: "Wed", fullFormatted: dateStr };
-  }
-}
-
-function getRelativeDays(dateStr: string) {
-  try {
-    const target = new Date(`${dateStr}T12:00:00Z`);
-    const now = new Date();
-    const diffDays = Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays <= 0) return "Today";
-    if (diffDays === 1) return "Starts tomorrow";
-    return `Starts in ${diffDays} days`;
-  } catch {
-    return "Upcoming";
-  }
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Modern Student Timetable View — matches high-fidelity Image 2 design.
@@ -75,55 +34,36 @@ export function StudentTimetableView() {
   const [loading, setLoading] = useState(true);
   const [occurrences, setOccurrences] = useState<TimetableOccurrence[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const formats = useMemo(() => createStudentSessionFormatters(locale), [locale]);
 
-  const loadTimetable = useCallback(
-    async (days: number) => {
-      const token = getClientCookie("session_token");
-      if (!token) {
-        router.push("/login");
-        return;
-      }
+  useEffect(() => {
+    if (!getClientCookie("session_token")) {
+      router.push("/login");
+      return;
+    }
+    const request = new AbortController();
+    const loadTimetable = async () => {
       setLoading(true);
       setError(null);
       try {
         const from = new Date();
-        const to = new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
-        const res = await fetchMyStudentTimetable(from.toISOString(), to.toISOString());
-        setOccurrences(res.occurrences ?? []);
+        const to = new Date(from.getTime() + daysWindow * DAY_MS);
+        const res = await fetchMyStudentTimetable(from.toISOString(), to.toISOString(), { signal: request.signal });
+        if (!request.signal.aborted) setOccurrences(res.occurrences);
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("studentClassUi.loadTimetableFailed"));
+        if (!request.signal.aborted) setError(err instanceof Error ? err.message : "");
       } finally {
-        setLoading(false);
+        if (!request.signal.aborted) setLoading(false);
       }
-    },
-    [router],
-  );
+    };
+    void loadTimetable();
+    return () => request.abort();
+  }, [daysWindow, router]);
 
-  useEffect(() => {
-    void loadTimetable(daysWindow);
-  }, [daysWindow, loadTimetable]);
-
-  // Mini-calendar date strip: generate current 7 days
-  const calendarWeek = useMemo(() => {
-    const today = new Date();
-    const days = [];
-    const dayOfWeek = today.getDay(); // 0 is Sunday
-    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + mondayOffset);
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      days.push({
-        weekdayShort: d.toLocaleString("en-US", { weekday: "short" }),
-        dayNum: d.getDate(),
-        isToday: d.toDateString() === today.toDateString(),
-        isHighlight: i === 2, // Highlight Wednesday as shown in Image 2
-      });
-    }
-    return days;
-  }, []);
+  const todayKey = getColomboDateKey(new Date());
+  const today = new Date(`${todayKey}T12:00:00Z`);
+  const mondayOffset = (today.getUTCDay() + 6) % 7;
+  const calendarWeek = Array.from({ length: 7 }, (_, i) => new Date(today.getTime() + (i - mondayOffset) * DAY_MS));
 
   return (
     <PublicQuizShell activeNav="timetable">
@@ -176,28 +116,30 @@ export function StudentTimetableView() {
               <div className="flex items-center justify-between pb-2.5 border-b border-kd-border text-xs">
                 <span className="font-bold text-kd-text flex items-center gap-1.5">
                   <CalendarDays className="size-3.5 text-kd-primary" />
-                  <span>November 2026</span>
+                  <span>{formats.monthYear.format(today)}</span>
                 </span>
-                <ChevronRight className="size-3.5 text-kd-text-muted cursor-pointer hover:text-kd-text" />
               </div>
               <div className="mt-2.5 grid grid-cols-7 gap-1 text-center">
-                {calendarWeek.map((day, idx) => (
-                  <div key={idx} className="flex flex-col items-center">
-                    <span className="text-[10px] font-medium text-kd-text-muted uppercase">
-                      {day.weekdayShort}
-                    </span>
-                    <span
-                      className={cn(
-                        "mt-1 flex size-7 items-center justify-center rounded-full text-xs font-semibold transition",
-                        day.isHighlight
-                          ? "bg-kd-primary text-kd-primary-fg shadow-xs font-bold"
-                          : "text-kd-text hover:bg-kd-surface-alt",
-                      )}
-                    >
-                      {day.dayNum}
-                    </span>
-                  </div>
-                ))}
+                {calendarWeek.map((day) => {
+                  const isToday = day.getTime() === today.getTime();
+                  return (
+                    <div key={day.toISOString()} className="flex flex-col items-center">
+                      <span className="text-[10px] font-medium text-kd-text-muted uppercase">
+                        {formats.weekday.format(day)}
+                      </span>
+                      <span
+                        className={cn(
+                          "mt-1 flex size-7 items-center justify-center rounded-full text-xs font-semibold transition",
+                          isToday
+                            ? "bg-kd-primary font-bold text-kd-primary-fg shadow-xs"
+                            : "text-kd-text hover:bg-kd-surface-alt",
+                        )}
+                      >
+                        {formats.day.format(day)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -209,7 +151,7 @@ export function StudentTimetableView() {
             <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-lg text-kd-text">{t("studentClassUi.upcomingClasses")}
             </h2>
             <span className="rounded-full border border-kd-border bg-kd-surface-alt px-2.5 py-0.5 text-xs font-bold text-kd-primary">
-              {occurrences.length} sessions
+              {t("studentClassUi.sessionCount", { count: occurrences.length })}
             </span>
           </div>
 
@@ -225,8 +167,10 @@ export function StudentTimetableView() {
         {/* Loading / Error / Empty / List */}
         {loading ? (
           <PublicContentSkeleton variant="cards" />
-        ) : error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 text-sm">{error}</div>
+        ) : error !== null ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 text-sm">
+            {error || t("studentClassUi.loadTimetableFailed")}
+          </div>
         ) : occurrences.length === 0 ? (
           <PublicEmptyState
             icon={CalendarDays}
@@ -235,34 +179,35 @@ export function StudentTimetableView() {
         ) : (
           <div className="space-y-4">
             {occurrences.map((occ, idx) => {
-              const classTitle = localize(occ.classTitle, locale) || "Grade 10 Mathematics — Theory & Revision 2026 (Batch A)";
-              const courseTitle = localize(occ.courseTitle, locale) || "G.C.E. O/L Mathematics";
-              const isUrl =
-                occ.locationValue?.startsWith("http://") || occ.locationValue?.startsWith("https://");
-              const dateInfo = parseDateBlocks(occ.localDate);
-              const relative = getRelativeDays(occ.localDate);
+              const classTitle = localize(occ.classTitle, locale) || t("studentClassUi.class");
+              const courseTitle = localize(occ.courseTitle, locale);
+              const sessionTitle = localize(occ.title, locale);
+              const start = new Date(occ.startsAtUtc);
+              const end = new Date(occ.endsAtUtc);
+              const sessionDay = new Date(`${getColomboDateKey(start)}T12:00:00Z`);
+              const relative = formats.relativeDate.format((sessionDay.getTime() - today.getTime()) / DAY_MS, "day");
 
               return (
-                <div
+                <article
                   key={occ.occurrenceKey}
                   className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs transition hover:border-kd-primary/40 hover:shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
                 >
                   {/* Left Column: Date Block (Image 2) */}
-                  <div className="flex items-center gap-4">
+                  <div className="flex min-w-0 items-start gap-4">
                     <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-kd-surface-alt border border-kd-border text-center">
                       <span className="text-[10px] font-bold text-kd-text-muted uppercase tracking-wider">
-                        {dateInfo.month}
+                        {formats.month.format(start)}
                       </span>
                       <span className="font-[family-name:var(--font-jakarta)] font-extrabold text-2xl text-kd-text leading-tight">
-                        {dateInfo.day}
+                        {formats.day.format(start)}
                       </span>
                       <span className="text-[10px] font-medium text-kd-text-muted">
-                        {dateInfo.weekday}
+                        {formats.weekday.format(start)}
                       </span>
                     </div>
 
                     {/* Middle Info Column */}
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         {idx === 0 ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -273,12 +218,14 @@ export function StudentTimetableView() {
 
                         <span className="inline-flex items-center gap-1 text-xs text-kd-text-muted font-medium">
                           <Clock className="size-3 text-kd-text-muted" />
-                          <span>{occ.localStartTime} – {occ.localEndTime} ({occ.timezone})</span>
+                          <span>{formats.timeRange(start, end)} ({STUDENT_SESSION_TIME_ZONE})</span>
                         </span>
 
-                        <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text font-medium">
-                          {courseTitle}
-                        </span>
+                        {courseTitle ? (
+                          <span className="rounded-full bg-kd-surface-alt px-2.5 py-0.5 text-xs text-kd-text font-medium">
+                            {courseTitle}
+                          </span>
+                        ) : null}
                       </div>
 
                       <Link
@@ -288,20 +235,12 @@ export function StudentTimetableView() {
                         {classTitle}
                       </Link>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-kd-text-muted">
-                        <span className="inline-flex items-center gap-1">
-                          <User className="size-3.5 text-kd-text-muted" />
-                          <span>{occ.teacher.name}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          {occ.locationType === "ONLINE" ? (
-                            <Video className="size-3.5 text-kd-primary" />
-                          ) : (
-                            <MapPin className="size-3.5 text-kd-text-muted" />
-                          )}
-                          <span>{occ.locationType}</span>
-                        </span>
+                      {sessionTitle ? <p className="break-words text-sm font-medium text-kd-text">{sessionTitle}</p> : null}
+                      <div className="flex items-center gap-1 text-xs text-kd-text-muted">
+                        <User className="size-3.5 text-kd-text-muted" aria-hidden="true" />
+                        <span>{occ.teacher.name}</span>
                       </div>
+                      <StudentSessionDelivery session={occ} />
                     </div>
                   </div>
 
@@ -313,27 +252,13 @@ export function StudentTimetableView() {
                       <div>
                         <span>{relative}</span>
                         <span className="block text-[10px] font-normal text-emerald-700/80">
-                          {dateInfo.fullFormatted}
+                          {formats.date.format(start)}
                         </span>
                       </div>
                     </div>
 
                     {/* Action Buttons */}
                     <div className="flex items-center gap-2">
-                      {isUrl && occ.locationValue ? (
-                        <Button
-                          asChild
-                          size="sm"
-                          variant="outline"
-                          className="rounded-xl border-kd-border bg-kd-surface text-xs font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary h-9 px-3.5"
-                        >
-                          <a href={occ.locationValue} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink className="mr-1.5 size-3.5 text-kd-primary" />
-                            <span>{t("classes.studentPortal.joinOnline")}</span>
-                          </a>
-                        </Button>
-                      ) : null}
-
                       <Button
                         asChild
                         size="sm"
@@ -346,7 +271,7 @@ export function StudentTimetableView() {
                       </Button>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

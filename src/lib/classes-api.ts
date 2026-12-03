@@ -35,6 +35,7 @@ import type {
   SlipSubmissionStatus,
   StudentAttendanceResponse,
   StudentClassSummary,
+  StudentSessionJoinResponse,
   StudentTimetableResponse,
   StudentTuitionInvoicesResponse,
   TuitionAdjustmentType,
@@ -209,14 +210,33 @@ export async function fetchMyStudentClasses(): Promise<StudentClassSummary[]> {
   return parseApiResponse<StudentClassSummary[]>(res, "Failed to load your classes");
 }
 
-export async function fetchMyStudentTimetable(from?: string, to?: string): Promise<StudentTimetableResponse> {
+export async function fetchMyStudentTimetable(
+  from?: string,
+  to?: string,
+  options: { classId?: string; signal?: AbortSignal } = {},
+): Promise<StudentTimetableResponse> {
   const sp = new URLSearchParams();
   if (from) sp.set("from", from);
   if (to) sp.set("to", to);
+  if (options.classId) sp.set("classId", options.classId);
   const res = await fetch(`${APP_CONFIG.apiUrl}/students/me/timetable?${sp.toString()}`, {
     headers: getAuthHeaders(),
+    signal: options.signal,
   });
   return parseApiResponse<StudentTimetableResponse>(res, "Failed to load your timetable");
+}
+
+export async function joinStudentSession(
+  classId: string,
+  occurrence: { sessionId: string } | { scheduleId: string; localDate: string },
+): Promise<StudentSessionJoinResponse> {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/students/me/classes/${encodeURIComponent(classId)}/sessions/join`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    cache: "no-store",
+    body: JSON.stringify(occurrence),
+  });
+  return parseApiResponse<StudentSessionJoinResponse>(res, "Could not join this session");
 }
 
 // ============================================================================
@@ -612,6 +632,7 @@ export interface ListClassSessionsParams {
   to?: string;
   status?: ClassSessionStatus | "";
   autoGenerate?: boolean;
+  signal?: AbortSignal;
 }
 
 export async function fetchClassSessions(
@@ -627,6 +648,7 @@ export async function fetchClassSessions(
 
   const res = await fetch(`${APP_CONFIG.apiUrl}/classes/${classId}/sessions${queryStr}`, {
     headers: getAuthHeaders(),
+    signal: params.signal,
   });
   return parseApiResponse<ClassSessionsListResponse>(res, "Failed to load class sessions");
 }
@@ -651,13 +673,22 @@ export async function generateClassSessionsFromSchedule(
   );
 }
 
-export interface CreateManualClassSessionPayload {
-  startsAtUtc: string;
-  endsAtUtc: string;
-  localDate?: string;
+interface ClassSessionDetailsPayload {
+  date?: string;
+  startTime?: string;
+  endTime?: string;
   timezone?: string;
   title?: LocalizedText | null;
+  mode?: ClassLocationType;
+  meetingUrl?: string | null;
+  location?: string | null;
 }
+
+export type CreateManualClassSessionPayload = ClassSessionDetailsPayload &
+  (
+    | { startsAtUtc: string; endsAtUtc: string; localDate?: string }
+    | { date: string; startTime: string; endTime: string }
+  );
 
 export async function createManualClassSession(
   classId: string,
@@ -671,9 +702,8 @@ export async function createManualClassSession(
   return parseApiResponse<ClassSessionItem>(res, "Failed to create class session");
 }
 
-export interface UpdateClassSessionPayload {
+export interface UpdateClassSessionPayload extends ClassSessionDetailsPayload {
   status?: ClassSessionStatus;
-  title?: LocalizedText | null;
   cancellationReason?: string | null;
   startsAtUtc?: string;
   endsAtUtc?: string;

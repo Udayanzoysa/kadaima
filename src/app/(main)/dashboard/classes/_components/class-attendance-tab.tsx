@@ -1,21 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   AlertCircle,
   Ban,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Clock,
+  Copy,
   Download,
+  ExternalLink,
   History,
   Loader2,
+  MapPin,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
   ShieldCheck,
   Users,
+  Video,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,6 +34,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +45,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   createManualClassSession,
@@ -52,14 +60,41 @@ import {
 import type {
   AttendanceStatus,
   ClassAttendanceSummaryResponse,
+  ClassLocationType,
   ClassSessionItem,
   SessionAttendanceDetailResponse,
 } from "@/types/classes";
-import { localize, type SupportedLocale } from "@/types/quiz";
+import { emptyLocalizedText, localize, type SupportedLocale } from "@/types/quiz";
 
 interface ClassAttendanceTabProps {
   classId: string;
+  recurringScheduleInitiallyOpen?: boolean;
+  children: ReactNode;
 }
+
+type SessionDetails = SessionAttendanceDetailResponse["session"];
+
+interface SessionEditor {
+  original: SessionDetails | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  topic: string;
+  topicLocale: SupportedLocale;
+  timezone: string;
+  mode: ClassLocationType;
+  meetingUrl: string;
+  location: string;
+}
+
+const CLASSROOM_TIMEZONE = "Asia/Colombo";
+const DELIVERY_MODES: ClassLocationType[] = ["ONLINE", "PHYSICAL", "HYBRID"];
+const TOPIC_LOCALES: SupportedLocale[] = ["en", "si", "ta"];
+const MODE_LABEL: Record<ClassLocationType, string> = {
+  ONLINE: "classes.schedule.online",
+  PHYSICAL: "classes.schedule.physical",
+  HYBRID: "classes.schedule.hybrid",
+};
 
 const ATTENDANCE_STATUS_OPTIONS: AttendanceStatus[] = [
   "PRESENT",
@@ -69,12 +104,19 @@ const ATTENDANCE_STATUS_OPTIONS: AttendanceStatus[] = [
   "UNMARKED",
 ];
 
+function getColomboDate() {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: CLASSROOM_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 function getMonthBounds(yyyyMm: string): { from: string; to: string } {
   const [y, m] = yyyyMm.split("-").map(Number);
   if (!y || !m) {
-    const now = new Date();
-    const ym = now.toISOString().slice(0, 7);
-    return getMonthBounds(ym);
+    return getMonthBounds(getColomboDate().slice(0, 7));
   }
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const mm = String(m).padStart(2, "0");
@@ -85,7 +127,7 @@ function getMonthBounds(yyyyMm: string): { from: string; to: string } {
   };
 }
 
-function formatTimeRange(startsAtUtc: string, endsAtUtc: string, tz = "Asia/Colombo") {
+function formatTimeRange(startsAtUtc: string, endsAtUtc: string, tz = CLASSROOM_TIMEZONE) {
   try {
     const fmt = new Intl.DateTimeFormat("en-US", {
       timeZone: tz,
@@ -99,22 +141,59 @@ function formatTimeRange(startsAtUtc: string, endsAtUtc: string, tz = "Asia/Colo
   }
 }
 
-export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
+function toLocalTime(timestamp: string, timezone: string) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(timestamp));
+  } catch {
+    return timestamp.slice(11, 16);
+  }
+}
+
+function httpMeetingUrl(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function getDelivery(session: Pick<SessionDetails, "mode" | "meetingUrl" | "location" | "schedule">) {
+  const mode = session.mode ?? session.schedule?.locationType ?? null;
+  const scheduleValue = session.schedule?.locationValue;
+  const scheduleUrl = mode !== "PHYSICAL" ? httpMeetingUrl(scheduleValue) : null;
+  const meetingUrl = session.meetingUrl === undefined ? scheduleUrl : httpMeetingUrl(session.meetingUrl);
+  const location = session.location === undefined && mode !== "ONLINE" && !scheduleUrl
+    ? scheduleValue
+    : session.location;
+  return { mode, meetingUrl, location };
+}
+
+export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, children }: ClassAttendanceTabProps) {
   const { t, locale } = useI18n();
   const activeLocale = (locale as SupportedLocale) || "en";
 
-  const currentMonth = useMemo(() => new Date().toISOString().slice(0, 7), []);
+  const currentMonth = useMemo(() => getColomboDate().slice(0, 7), []);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
   const [viewMode, setViewMode] = useState<"rollcall" | "summary">("rollcall");
 
   const [sessions, setSessions] = useState<ClassSessionItem[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [syncingSchedule, setSyncingSchedule] = useState(false);
+  const sessionListRequestId = useRef(0);
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [sessionDetail, setSessionDetail] =
     useState<SessionAttendanceDetailResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailLoadFailed, setDetailLoadFailed] = useState(false);
+  const detailRequestId = useRef(0);
 
   // Editable draft state for selected session
   const [draftStatuses, setDraftStatuses] = useState<Record<string, AttendanceStatus>>({});
@@ -128,13 +207,10 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
 
-  // Manual session modal
-  const [manualOpen, setManualOpen] = useState(false);
-  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [manualStartTime, setManualStartTime] = useState("09:00");
-  const [manualEndTime, setManualEndTime] = useState("11:00");
-  const [manualTitleEn, setManualTitleEn] = useState("");
-  const [creatingManual, setCreatingManual] = useState(false);
+  const sessionEditorId = useId();
+  const sessionEditorTrigger = useRef<HTMLElement | null>(null);
+  const [sessionEditor, setSessionEditor] = useState<SessionEditor | null>(null);
+  const [savingSession, setSavingSession] = useState(false);
 
   // Cancel session modal
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -159,7 +235,8 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
     [t],
   );
 
-  const loadSessions = useCallback(async () => {
+  const loadSessions = useCallback(async (preferredSessionId?: string) => {
+    const requestId = ++sessionListRequestId.current;
     setLoadingSessions(true);
     try {
       const { from, to } = getMonthBounds(selectedMonth);
@@ -168,28 +245,33 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
         to,
         autoGenerate: true,
       });
+      if (requestId !== sessionListRequestId.current) return;
       setSessions(res.sessions);
       if (res.sessions.length > 0) {
-        setSelectedSessionId((prev) =>
-          prev && res.sessions.some((s) => s.id === prev)
-            ? prev
-            : res.sessions[0].id,
-        );
+        setSelectedSessionId((prev) => {
+          const desiredId = preferredSessionId ?? prev;
+          return res.sessions.some((session) => session.id === desiredId) ? desiredId : res.sessions[0].id;
+        });
       } else {
         setSelectedSessionId(null);
         setSessionDetail(null);
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to load class sessions");
+    } catch (err) {
+      if (requestId === sessionListRequestId.current) {
+        toast.error(err instanceof Error ? err.message : "Failed to load class sessions");
+      }
     } finally {
-      setLoadingSessions(false);
+      if (requestId === sessionListRequestId.current) setLoadingSessions(false);
     }
   }, [classId, selectedMonth]);
 
   const loadSessionDetail = useCallback(async (sessionId: string) => {
+    const requestId = ++detailRequestId.current;
     setLoadingDetail(true);
+    setDetailLoadFailed(false);
     try {
       const detail = await fetchSessionAttendance(sessionId);
+      if (requestId !== detailRequestId.current) return;
       setSessionDetail(detail);
       const nextStatuses: Record<string, AttendanceStatus> = {};
       const nextNotes: Record<string, string> = {};
@@ -200,10 +282,13 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
       setDraftStatuses(nextStatuses);
       setDraftNotes(nextNotes);
       setCorrectionReason("");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to load session attendance");
+    } catch (err) {
+      if (requestId === detailRequestId.current) {
+        setDetailLoadFailed(true);
+        toast.error(err instanceof Error ? err.message : "Failed to load session attendance");
+      }
     } finally {
-      setLoadingDetail(false);
+      if (requestId === detailRequestId.current) setLoadingDetail(false);
     }
   }, []);
 
@@ -221,12 +306,18 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
 
   useEffect(() => {
     void loadSessions();
+    return () => {
+      sessionListRequestId.current += 1;
+    };
   }, [loadSessions]);
 
   useEffect(() => {
     if (selectedSessionId && viewMode === "rollcall") {
       void loadSessionDetail(selectedSessionId);
     }
+    return () => {
+      detailRequestId.current += 1;
+    };
   }, [selectedSessionId, viewMode, loadSessionDetail]);
 
   useEffect(() => {
@@ -236,50 +327,127 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
   }, [viewMode, loadSummary]);
 
   const handleSyncFromSchedule = async () => {
+    const requestId = ++sessionListRequestId.current;
     setSyncingSchedule(true);
     try {
       const { from, to } = getMonthBounds(selectedMonth);
       const res = await generateClassSessionsFromSchedule(classId, from, to);
-      setSessions(res.sessions);
-      if (res.sessions.length > 0 && !selectedSessionId) {
-        setSelectedSessionId(res.sessions[0].id);
+      if (requestId === sessionListRequestId.current) {
+        setSessions(res.sessions);
+        setSelectedSessionId((current) =>
+          res.sessions.some((session) => session.id === current) ? current : (res.sessions[0]?.id ?? null),
+        );
       }
       toast.success(
         `Synced ${res.generatedCount ?? res.sessions.length} session(s) from recurring schedule`,
       );
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to sync sessions from schedule");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to sync sessions from schedule");
     } finally {
+      if (requestId === sessionListRequestId.current) setLoadingSessions(false);
       setSyncingSchedule(false);
     }
   };
 
-  const handleCreateManualSession = async () => {
-    if (!manualDate || !manualStartTime || !manualEndTime) return;
-    setCreatingManual(true);
-    try {
-      // Asia/Colombo is UTC+05:30
-      const startsAtUtc = new Date(`${manualDate}T${manualStartTime}:00+05:30`).toISOString();
-      const endsAtUtc = new Date(`${manualDate}T${manualEndTime}:00+05:30`).toISOString();
+  const openSessionEditor = (session: SessionDetails | null) => {
+    sessionEditorTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const today = getColomboDate();
+    const timezone = session?.timezone ?? CLASSROOM_TIMEZONE;
+    const delivery = session ? getDelivery(session) : null;
+    const topicLocale = session?.title?.[activeLocale]?.trim()
+      ? activeLocale
+      : (TOPIC_LOCALES.find((language) => session?.title?.[language]?.trim()) ?? activeLocale);
+    setSessionEditor({
+      original: session,
+      date: session?.localDate ?? (selectedMonth === today.slice(0, 7) ? today : `${selectedMonth}-01`),
+      startTime: session ? toLocalTime(session.startsAtUtc, timezone) : "09:00",
+      endTime: session ? toLocalTime(session.endsAtUtc, timezone) : "11:00",
+      topic: session?.title?.[topicLocale] ?? "",
+      topicLocale,
+      timezone,
+      mode: delivery?.mode ?? "ONLINE",
+      meetingUrl: delivery?.meetingUrl ?? "",
+      location: delivery?.location ?? "",
+    });
+  };
 
-      const created = await createManualClassSession(classId, {
-        startsAtUtc,
-        endsAtUtc,
-        localDate: manualDate,
-        timezone: "Asia/Colombo",
-        title: manualTitleEn.trim()
-          ? { en: manualTitleEn.trim(), si: "", ta: "" }
-          : null,
-      });
-      toast.success("Manual class session created");
-      setManualOpen(false);
-      setManualTitleEn("");
-      await loadSessions();
-      setSelectedSessionId(created.id);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to create manual session");
+  function updateEditorField<K extends keyof SessionEditor>(field: K, value: SessionEditor[K]) {
+    setSessionEditor((current) => (current ? { ...current, [field]: value } : current));
+  }
+
+  const handleSaveSession = async () => {
+    if (!sessionEditor || savingSession) return;
+    const { original, date, startTime, endTime, topic, topicLocale, timezone, mode } = sessionEditor;
+    const localTimesChanged = !original || date !== original.localDate ||
+      startTime !== toLocalTime(original.startsAtUtc, timezone) ||
+      endTime !== toLocalTime(original.endsAtUtc, timezone);
+
+    if (!date || !startTime || !endTime || (localTimesChanged && startTime >= endTime)) {
+      toast.error(t("classes.sessions.invalidTimeRange"));
+      return;
+    }
+
+    const rawMeetingUrl = mode === "PHYSICAL" ? "" : sessionEditor.meetingUrl.trim();
+    const meetingUrl = httpMeetingUrl(rawMeetingUrl);
+    if (rawMeetingUrl && !meetingUrl) {
+      toast.error(t("classes.sessions.invalidMeetingUrl"));
+      return;
+    }
+
+    const title = { ...emptyLocalizedText(), ...original?.title, [topicLocale]: topic.trim() };
+    const details = {
+      title: Object.values(title).some(Boolean) ? title : null,
+      mode,
+      meetingUrl,
+      location: mode === "ONLINE" ? null : sessionEditor.location.trim() || null,
+    };
+    const localTimes = { date, startTime, endTime, timezone };
+
+    setSavingSession(true);
+    try {
+      const saved = original
+        ? await updateClassSession(classId, original.id, { ...details, ...(localTimesChanged ? localTimes : {}) })
+        : await createManualClassSession(classId, { ...details, ...localTimes });
+      if (original) {
+        setSessionDetail((current) =>
+          current?.session.id === saved.id
+            ? {
+                ...current,
+                session: {
+                  ...current.session,
+                  ...details,
+                  startsAtUtc: saved.startsAtUtc,
+                  endsAtUtc: saved.endsAtUtc,
+                  localDate: saved.localDate,
+                  timezone: saved.timezone,
+                },
+              }
+            : current,
+        );
+      }
+      setSessionEditor(null);
+      setViewMode("rollcall");
+      toast.success(t(original ? "classes.sessions.sessionUpdated" : "classes.sessions.sessionAdded"));
+      const savedMonth = saved.localDate.slice(0, 7);
+      if (savedMonth === selectedMonth) {
+        await loadSessions(saved.id);
+      } else {
+        setSelectedSessionId(saved.id);
+        setSelectedMonth(savedMonth);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("classes.sessions.saveFailed"));
     } finally {
-      setCreatingManual(false);
+      setSavingSession(false);
+    }
+  };
+
+  const handleCopyMeetingLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t("classes.sessions.linkCopied"));
+    } catch {
+      toast.error(t("classes.sessions.copyFailed"));
     }
   };
 
@@ -293,7 +461,8 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
   };
 
   const handleSaveAttendance = async () => {
-    if (!selectedSessionId || !sessionDetail) return;
+    if (!selectedSessionId || sessionDetail?.session.id !== selectedSessionId) return;
+    const detailVersion = detailRequestId.current;
     setSavingAttendance(true);
     try {
       const records = sessionDetail.roster.map((r) => ({
@@ -306,8 +475,10 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
         reason: correctionReason.trim() || null,
         markSessionCompleted: true,
       });
-      setSessionDetail(updated);
-      setCorrectionReason("");
+      if (detailVersion === detailRequestId.current) {
+        setSessionDetail(updated);
+        setCorrectionReason("");
+      }
       await loadSessions();
       toast.success("Session attendance saved");
     } catch (err: any) {
@@ -352,14 +523,17 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
     }
   };
 
+  const selectedDelivery = sessionDetail ? getDelivery(sessionDetail.session) : null;
+  const selectedMeetingUrl = selectedDelivery?.meetingUrl;
+
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h3 className="text-lg font-semibold">{t("classes.attendance.title")}</h3>
+          <h3 className="text-lg font-semibold">{t("classes.sessions.title")}</h3>
           <p className="text-muted-foreground text-sm">
-            {t("classes.attendance.subtitle")}
+            {t("classes.sessions.subtitle")}
           </p>
         </div>
 
@@ -367,7 +541,8 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
           <Input
             type="month"
             value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
+            onChange={(e) => setSelectedMonth(e.target.value || currentMonth)}
+            aria-label={t("classes.sessions.sessionMonth")}
             className="w-44"
           />
 
@@ -392,32 +567,7 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
             </Button>
           </div>
 
-          {viewMode === "rollcall" ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSyncFromSchedule}
-                disabled={syncingSchedule}
-              >
-                {syncingSchedule ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-1.5 h-4 w-4" />
-                )}
-                {t("classes.attendance.generateFromSchedule")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setManualOpen(true)}
-              >
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t("classes.attendance.newManualSession")}
-              </Button>
-            </>
-          ) : (
+          {viewMode === "summary" ? (
             <Button
               type="button"
               variant="outline"
@@ -432,9 +582,39 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
               )}
               {t("classes.attendance.exportCsv")}
             </Button>
-          )}
+          ) : null}
+          <Button type="button" size="sm" onClick={() => openSessionEditor(null)}>
+            <Plus className="mr-1.5 size-4" />
+            {t("classes.sessions.addSession")}
+          </Button>
         </div>
       </div>
+
+      <Collapsible defaultOpen={recurringScheduleInitiallyOpen} className="group/recurring rounded-xl border">
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="ghost" className="h-auto w-full justify-between rounded-xl px-4 py-3 text-left">
+            <span className="flex items-center gap-2">
+              <Calendar className="size-4" />
+              {t("classes.sessions.recurringSchedule")}
+            </span>
+            <ChevronDown className="size-4 transition-transform group-data-[state=open]/recurring:rotate-180" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="space-y-4 border-t p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-muted-foreground text-sm">{t("classes.sessions.recurringDescription")}</p>
+            <Button type="button" variant="outline" size="sm" onClick={handleSyncFromSchedule} disabled={syncingSchedule}>
+              {syncingSchedule ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-1.5 size-4" />
+              )}
+              {t("classes.attendance.generateFromSchedule")}
+            </Button>
+          </div>
+          {children}
+        </CollapsibleContent>
+      </Collapsible>
 
       {/* Consistent Formula Explanation Note */}
       <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
@@ -463,6 +643,7 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
               ) : (
                 sessions.map((sess) => {
                   const isSelected = sess.id === selectedSessionId;
+                  const delivery = getDelivery(sess);
                   const titleText = sess.title
                     ? localize(sess.title, activeLocale)
                     : null;
@@ -471,6 +652,7 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                       key={sess.id}
                       type="button"
                       onClick={() => setSelectedSessionId(sess.id)}
+                      aria-pressed={isSelected}
                       className={`w-full rounded-lg border p-3 text-left transition-colors ${
                         isSelected
                           ? "border-primary bg-primary/5 ring-1 ring-primary"
@@ -508,10 +690,27 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                         )}
                       </div>
                       {titleText && (
-                        <p className="mt-1 truncate text-xs font-medium">
+                        <p className="mt-1 break-words text-sm font-medium">
                           {titleText}
                         </p>
                       )}
+                      <div className="mt-2">
+                        <Badge variant="outline">
+                          {t(delivery.mode ? MODE_LABEL[delivery.mode] : "classes.sessions.modeUnspecified")}
+                        </Badge>
+                      </div>
+                      {delivery.meetingUrl ? (
+                        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          <Video className="size-3 shrink-0" />
+                          <span className="truncate" title={delivery.meetingUrl}>{delivery.meetingUrl}</span>
+                        </div>
+                      ) : null}
+                      {delivery.location ? (
+                        <div className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="mt-0.5 size-3 shrink-0" />
+                          <span className="min-w-0 break-words">{delivery.location}</span>
+                        </div>
+                      ) : null}
                       {sess.status !== "CANCELLED" && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                           <span className="text-emerald-600 font-medium">
@@ -542,7 +741,16 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                   {t("classes.attendance.selectSessionPrompt")}
                 </CardContent>
               </Card>
-            ) : loadingDetail || !sessionDetail ? (
+            ) : detailLoadFailed && !loadingDetail ? (
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">{t("classes.sessions.detailLoadFailed")}</p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void loadSessionDetail(selectedSessionId)}>
+                    {t("classes.sessions.retry")}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : loadingDetail || sessionDetail?.session.id !== selectedSessionId ? (
               <Card>
                 <CardContent className="flex items-center justify-center py-16">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -554,13 +762,8 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                   <CardHeader className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <CardTitle className="text-base">
-                          {sessionDetail.session.localDate} •{" "}
-                          {formatTimeRange(
-                            sessionDetail.session.startsAtUtc,
-                            sessionDetail.session.endsAtUtc,
-                            sessionDetail.session.timezone,
-                          )}
+                        <CardTitle className="break-words text-base">
+                          {localize(sessionDetail.session.title, activeLocale) || t("classes.sessions.detailsTitle")}
                         </CardTitle>
                         <Badge
                           variant={
@@ -571,9 +774,23 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                                 : "secondary"
                           }
                         >
-                          {sessionDetail.session.status}
+                          {t(
+                            sessionDetail.session.status === "COMPLETED"
+                              ? "classes.attendance.sessionCompleted"
+                              : sessionDetail.session.status === "CANCELLED"
+                                ? "classes.attendance.sessionCancelled"
+                                : "classes.attendance.sessionScheduled",
+                          )}
                         </Badge>
                       </div>
+                      <CardDescription className="mt-1">
+                        {sessionDetail.session.localDate} ·{" "}
+                        {formatTimeRange(
+                          sessionDetail.session.startsAtUtc,
+                          sessionDetail.session.endsAtUtc,
+                          sessionDetail.session.timezone,
+                        )} · {sessionDetail.session.timezone}
+                      </CardDescription>
                       {sessionDetail.session.cancellationReason && (
                         <p className="mt-1 text-xs text-destructive flex items-center gap-1">
                           <AlertCircle className="h-3.5 w-3.5" />
@@ -582,7 +799,47 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                       )}
                     </div>
 
-                    {sessionDetail.session.status !== "CANCELLED" && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => openSessionEditor(sessionDetail.session)}>
+                      <Pencil className="mr-1.5 size-4" />
+                      {t("classes.sessions.editSession")}
+                    </Button>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4 pt-4">
+                    <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+                      <Badge variant="outline">
+                        {t(selectedDelivery?.mode ? MODE_LABEL[selectedDelivery.mode] : "classes.sessions.modeUnspecified")}
+                      </Badge>
+                      {selectedDelivery?.location ? (
+                        <p className="flex items-start gap-2 text-sm">
+                          <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 break-words">{selectedDelivery.location}</span>
+                        </p>
+                      ) : null}
+                      {sessionDetail.session.status !== "CANCELLED" && selectedMeetingUrl ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button asChild size="sm">
+                            <a href={selectedMeetingUrl} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink className="mr-1.5 size-4" />
+                              {t("classes.sessions.joinSession")}
+                            </a>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleCopyMeetingLink(selectedMeetingUrl)}
+                          >
+                            <Copy className="mr-1.5 size-4" />
+                            {t("classes.sessions.copyLink")}
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-semibold text-sm">{t("classes.sessions.rollCall")}</h4>
+                      {sessionDetail.session.status !== "CANCELLED" && (
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
@@ -603,10 +860,8 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
                           {t("classes.attendance.cancelSession")}
                         </Button>
                       </div>
-                    )}
-                  </CardHeader>
-
-                  <CardContent className="space-y-4 pt-4">
+                      )}
+                    </div>
                     {sessionDetail.roster.length === 0 ? (
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         No active students enrolled in this class batch yet.
@@ -923,63 +1178,130 @@ export function ClassAttendanceTab({ classId }: ClassAttendanceTabProps) {
         </Card>
       )}
 
-      {/* Manual Session Dialog */}
-      <Dialog open={manualOpen} onOpenChange={setManualOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("classes.attendance.newManualSession")}</DialogTitle>
-            <DialogDescription>
-              Create an extra or makeup class session in Asia/Colombo time.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>Date (YYYY-MM-DD)</Label>
-              <Input
-                type="date"
-                value={manualDate}
-                onChange={(e) => setManualDate(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Start Time (HH:mm)</Label>
-                <Input
-                  type="time"
-                  value={manualStartTime}
-                  onChange={(e) => setManualStartTime(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>End Time (HH:mm)</Label>
-                <Input
-                  type="time"
-                  value={manualEndTime}
-                  onChange={(e) => setManualEndTime(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Session Topic / Title (optional)</Label>
-              <Input
-                value={manualTitleEn}
-                onChange={(e) => setManualTitleEn(e.target.value)}
-                placeholder="e.g. Revision Paper Discussion"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setManualOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreateManualSession} disabled={creatingManual}>
-              {creatingManual && (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-              )}
-              Create Session
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+      <Dialog
+        open={sessionEditor !== null}
+        onOpenChange={(open) => {
+          if (!open && !savingSession) setSessionEditor(null);
+        }}
+      >
+        {sessionEditor ? (
+          <DialogContent
+            className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+            onCloseAutoFocus={(event) => {
+              if (sessionEditorTrigger.current?.isConnected) {
+                event.preventDefault();
+                sessionEditorTrigger.current.focus();
+              }
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {t(sessionEditor.original ? "classes.sessions.editSession" : "classes.sessions.addSession")}
+              </DialogTitle>
+              <DialogDescription>
+                {t("classes.sessions.sessionTimezone", { timezone: sessionEditor.timezone })}
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleSaveSession();
+              }}
+            >
+              <fieldset className="space-y-4" disabled={savingSession}>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${sessionEditorId}-date`}>{t("classes.sessions.date")}</Label>
+                  <Input
+                    id={`${sessionEditorId}-date`}
+                    type="date"
+                    value={sessionEditor.date}
+                    required
+                    onChange={(event) => updateEditorField("date", event.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${sessionEditorId}-start`}>{t("classes.schedule.startTime")}</Label>
+                    <Input
+                      id={`${sessionEditorId}-start`}
+                      type="time"
+                      value={sessionEditor.startTime}
+                      required
+                      onChange={(event) => updateEditorField("startTime", event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${sessionEditorId}-end`}>{t("classes.schedule.endTime")}</Label>
+                    <Input
+                      id={`${sessionEditorId}-end`}
+                      type="time"
+                      value={sessionEditor.endTime}
+                      required
+                      onChange={(event) => updateEditorField("endTime", event.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${sessionEditorId}-topic`}>{t("classes.sessions.topic")}</Label>
+                  <Input
+                    id={`${sessionEditorId}-topic`}
+                    value={sessionEditor.topic}
+                    onChange={(event) => updateEditorField("topic", event.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${sessionEditorId}-mode`}>{t("classes.sessions.deliveryMode")}</Label>
+                  <Select
+                    value={sessionEditor.mode}
+                    onValueChange={(mode: ClassLocationType) => updateEditorField("mode", mode)}
+                    disabled={savingSession}
+                  >
+                    <SelectTrigger id={`${sessionEditorId}-mode`} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DELIVERY_MODES.map((mode) => (
+                        <SelectItem key={mode} value={mode}>{t(MODE_LABEL[mode])}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {sessionEditor.mode !== "PHYSICAL" ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${sessionEditorId}-link`}>{t("classes.sessions.meetingLink")}</Label>
+                    <Input
+                      id={`${sessionEditorId}-link`}
+                      type="url"
+                      placeholder="https://"
+                      value={sessionEditor.meetingUrl}
+                      onChange={(event) => updateEditorField("meetingUrl", event.target.value)}
+                    />
+                  </div>
+                ) : null}
+                {sessionEditor.mode !== "ONLINE" ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${sessionEditorId}-location`}>{t("classes.sessions.venue")}</Label>
+                    <Input
+                      id={`${sessionEditorId}-location`}
+                      value={sessionEditor.location}
+                      onChange={(event) => updateEditorField("location", event.target.value)}
+                    />
+                  </div>
+                ) : null}
+              </fieldset>
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={savingSession} onClick={() => setSessionEditor(null)}>
+                  {t("classes.sessions.cancel")}
+                </Button>
+                <Button type="submit" disabled={savingSession}>
+                  {savingSession ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}
+                  {t(sessionEditor.original ? "classes.sessions.saveSession" : "classes.sessions.addSession")}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        ) : null}
       </Dialog>
 
       {/* Cancel Session Dialog */}
