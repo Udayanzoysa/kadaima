@@ -454,6 +454,7 @@ export function ClassDetailView({ classId }: { classId: string }) {
           <ClassAttendanceTab
             classId={batch.id}
             recurringScheduleInitiallyOpen={recurringScheduleInitiallyOpen}
+            isArchived={isArchived}
           >
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <Card className="lg:col-span-2">

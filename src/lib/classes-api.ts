@@ -497,18 +497,14 @@ export async function requestResourceAccessUrl(
   );
 }
 
-/**
- * Authorizes access and fetches a protected file resource as a temporary object URL.
- * Caller is responsible for revoking the returned `blobUrl` when done.
- */
-export async function fetchProtectedResourceBlobUrl(
+export async function fetchProtectedLessonResource(
   lessonId: string,
   resourceId: string,
   classId?: string,
-): Promise<{ access: ResourceAccessUrlResponse; blobUrl: string | null }> {
+): Promise<{ access: ResourceAccessUrlResponse; file: Blob | null }> {
   const access = await requestResourceAccessUrl(lessonId, resourceId, classId);
   if (!access.streamPath) {
-    return { access, blobUrl: null };
+    return { access, file: null };
   }
 
   const token = getClientCookie("session_token");
@@ -519,22 +515,12 @@ export async function fetchProtectedResourceBlobUrl(
     const err = await streamRes.json().catch(() => ({}));
     throw new Error(err?.message || "Access denied to private resource file");
   }
-  const blob = await streamRes.blob();
-  return { access, blobUrl: URL.createObjectURL(blob) };
+  return { access, file: await streamRes.blob() };
 }
 
-/**
- * Fetches a private lesson file using the short-lived user-bound signed token
- * and opens or downloads it via an object URL.
- */
-export async function openProtectedLessonResource(
-  lessonId: string,
-  resourceId: string,
-  classId?: string,
-): Promise<ResourceAccessUrlResponse> {
-  const { access, blobUrl } = await fetchProtectedResourceBlobUrl(lessonId, resourceId, classId);
-
-  if (blobUrl) {
+export function openAuthorizedLessonResource(access: ResourceAccessUrlResponse, file: Blob | null) {
+  if (file) {
+    const blobUrl = URL.createObjectURL(file);
     if (access.accessPolicy === "DOWNLOADABLE" && access.fileName) {
       const a = document.createElement("a");
       a.href = blobUrl;
@@ -549,7 +535,16 @@ export async function openProtectedLessonResource(
   } else if (access.externalUrl) {
     window.open(access.externalUrl, "_blank", "noopener,noreferrer");
   }
+}
 
+/** Fetches a lesson resource for authoring tools and opens its preview or download. */
+export async function openProtectedLessonResource(
+  lessonId: string,
+  resourceId: string,
+  classId?: string,
+): Promise<ResourceAccessUrlResponse> {
+  const { access, file } = await fetchProtectedLessonResource(lessonId, resourceId, classId);
+  openAuthorizedLessonResource(access, file);
   return access;
 }
 
@@ -633,6 +628,7 @@ export interface ListClassSessionsParams {
   to?: string;
   status?: ClassSessionStatus | "";
   autoGenerate?: boolean;
+  deletedOnly?: boolean;
   signal?: AbortSignal;
 }
 
@@ -645,6 +641,7 @@ export async function fetchClassSessions(
   if (params.to) qs.set("to", params.to);
   if (params.status) qs.set("status", params.status);
   if (params.autoGenerate !== undefined) qs.set("autoGenerate", String(params.autoGenerate));
+  if (params.deletedOnly) qs.set("deletedOnly", "true");
   const queryStr = qs.toString() ? `?${qs.toString()}` : "";
 
   const res = await fetch(`${APP_CONFIG.apiUrl}/classes/${classId}/sessions${queryStr}`, {
@@ -725,6 +722,22 @@ export async function updateClassSession(
     },
   );
   return parseApiResponse<ClassSessionItem>(res, "Failed to update class session");
+}
+
+export async function deleteClassSession(classId: string, sessionId: string) {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/classes/${classId}/sessions/${sessionId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  return parseApiResponse<{ id: string; deletedAt: string }>(res, "Failed to delete class session");
+}
+
+export async function restoreClassSession(classId: string, sessionId: string) {
+  const res = await fetch(`${APP_CONFIG.apiUrl}/classes/${classId}/sessions/${sessionId}/restore`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  return parseApiResponse<{ id: string; deletedAt: null }>(res, "Failed to restore class session");
 }
 
 export async function fetchSessionAttendance(

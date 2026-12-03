@@ -246,6 +246,8 @@ export interface ClassQuizAssignmentItem {
     isPassed: boolean;
     latestAttemptId: string | null;
     latestResultToken: string | null;
+    latestSubmittedAt?: string | null;
+    latestSubmittedScore?: number | null;
   };
   createdAt: string;
   updatedAt: string;
@@ -357,6 +359,7 @@ export interface ClassSessionItem {
   isLocked: boolean;
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string | null;
   counts: ComputedAttendanceMetrics;
 }
 

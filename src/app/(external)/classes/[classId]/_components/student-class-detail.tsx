@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -41,7 +42,6 @@ import {
   ShieldAlert,
   Sparkles,
   StickyNote,
-  Trophy,
   User,
   Users,
   Video,
@@ -79,28 +79,29 @@ import {
   fetchMyStudentAttendance,
   fetchMyStudentInvoices,
   fetchMyStudentTimetable,
-  fetchProtectedResourceBlobUrl,
+  fetchProtectedLessonResource,
   fetchPublicClassOverview,
   formatMoneyMinor,
   initiateInvoiceCheckout,
   markLessonProgress,
   openPrintableReceipt,
-  openProtectedLessonResource,
+  openAuthorizedLessonResource,
   requestMyClassEnrollment,
   requestPublicClassEnrollment,
-  requestResourceAccessUrl,
   resendPublicClassEnrollmentOtp,
   respondToMyClassEnrollment,
   submitManualTuitionPayment,
   type PublicClassOverview,
 } from "@/lib/classes-api";
 import { getClientCookie, setClientCookie } from "@/lib/cookie.client";
+import { getLessonHttpsUrl, getLessonVideoEmbed } from "@/lib/lesson-media";
 import { describeStudentClassFee, isStudentClassFree, studentInvoiceStatusLabels } from "@/lib/student-class-billing";
 import { cn } from "@/lib/utils";
 import type {
   ClassBatch,
   ClassEnrollmentStatus,
   ClassLearningResponse,
+  ClassQuizAssignmentItem,
   LessonItem,
   LessonResourceItem,
   LessonResourceType,
@@ -113,7 +114,74 @@ import type {
 } from "@/types/classes";
 import { localize, mediaUrl } from "@/types/quiz";
 
+import { StudentClassActivity } from "./student-class-activity";
 import { ClassSchedulePreview, StudentClassNextSession, StudentClassSessions } from "./student-class-sessions";
+
+const StudentLessonPdf = dynamic(() => import("./student-lesson-pdf").then((module) => module.StudentLessonPdf), {
+  ssr: false,
+});
+
+const QUIZ_AVAILABILITY_LABELS = {
+  OPEN: "classes.quizzes.statusOpen",
+  UPCOMING: "classes.quizzes.statusUpcoming",
+  PAST_DUE: "classes.quizzes.statusPastDue",
+};
+
+const RESOURCE_TYPE_LABELS: Record<LessonResourceType, string> = {
+  PDF: "studentClassUi.pdf",
+  DOCUMENT: "studentClassUi.document",
+  IMAGE: "studentClassUi.image",
+  VIDEO_EMBED: "studentClassUi.video",
+  EXTERNAL_LINK: "studentClassUi.link",
+  TEACHER_NOTE: "studentClassUi.notes",
+};
+
+function AssignedQuizCard({ assignment }: { assignment: ClassQuizAssignmentItem }) {
+  const { locale, t } = useI18n();
+  const { availabilityState, displayTitle, quiz, quizId, studentAttemptSummary } = assignment;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-kd-border bg-kd-bg p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
+          <ClipboardList className="size-4.5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="break-words text-sm font-semibold text-kd-text">
+              {localize(displayTitle, locale) || t("studentClassUi.classQuiz")}
+            </p>
+            <Badge variant="secondary">{t(QUIZ_AVAILABILITY_LABELS[availabilityState])}</Badge>
+            {studentAttemptSummary.bestScore !== null ? (
+              <Badge variant="outline">{t("classes.quizzes.bestScore", { score: studentAttemptSummary.bestScore })}</Badge>
+            ) : null}
+          </div>
+          <p className="text-xs text-kd-text-muted">
+            {[
+              t("classes.quizzes.attemptsCount", { count: studentAttemptSummary.attemptCount }),
+              ...(quiz ? [
+                t("studentClassUi.minutes", { count: quiz.durationMinutes }),
+                t("studentClassUi.quizPassMark", { score: quiz.passingScorePercentage }),
+              ] : []),
+            ].join(" · ")}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {studentAttemptSummary.latestResultToken ? (
+          <Button asChild size="sm" variant="outline" className="bg-kd-surface">
+            <Link href={`/results/${studentAttemptSummary.latestResultToken}`}>{t("student.viewResult")}</Link>
+          </Button>
+        ) : null}
+        {availabilityState === "OPEN" && quiz?.status === "Published" ? (
+          <Button asChild size="sm" className="bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover">
+            <Link href={`/quiz/${quizId}`}>{t("classes.quizzes.takeQuiz")}</Link>
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 const RESOURCE_UI_META: Record<
   LessonResourceType,
@@ -162,27 +230,6 @@ const RESOURCE_UI_META: Record<
   },
 };
 
-function toEmbeddableVideoUrl(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.hostname.includes("youtube.com")) {
-      const vid = parsed.searchParams.get("v");
-      if (vid) return `https://www.youtube.com/embed/${vid}`;
-    }
-    if (parsed.hostname === "youtu.be") {
-      const vid = parsed.pathname.replace("/", "").trim();
-      if (vid) return `https://www.youtube.com/embed/${vid}`;
-    }
-    if (parsed.hostname.includes("vimeo.com") && !parsed.pathname.includes("/video/")) {
-      const vid = parsed.pathname.split("/").filter(Boolean)[0];
-      if (vid && /^\d+$/.test(vid)) return `https://player.vimeo.com/video/${vid}`;
-    }
-    return rawUrl;
-  } catch {
-    return rawUrl;
-  }
-}
-
 function formatFileSize(sizeBytes: number | null | undefined): string | null {
   if (!sizeBytes || sizeBytes <= 0) return null;
   if (sizeBytes < 1024) return `${sizeBytes} B`;
@@ -228,15 +275,16 @@ export function StudentClassDetail({
   const [error, setError] = useState<string | null>(null);
   const [busyLessonId, setBusyLessonId] = useState<string | null>(null);
   const [busyResourceId, setBusyResourceId] = useState<string | null>(null);
+  const resourceTrigger = useRef<HTMLButtonElement | null>(null);
 
   const [activeTab, setTab] = useState<StudentTab>("overview");
-  const [replayFocus, setReplayFocus] = useState<string | null>(null);
+  const [lessonFocus, setLessonFocus] = useState<string | null>(null);
   const setActiveTab = useCallback((tab: StudentTab) => {
     setTab(tab);
     const url = new URL(window.location.href);
     if (tab === "overview") url.searchParams.delete("tab");
     else url.searchParams.set("tab", tab);
-    if (tab !== "lessons" && url.hash.startsWith("#class-lesson-resource-")) url.hash = "";
+    if (tab !== "lessons" && url.hash.startsWith("#class-lesson-")) url.hash = "";
     window.history.replaceState(null, "", url);
   }, []);
 
@@ -248,8 +296,8 @@ export function StudentClassDetail({
       } else {
         setTab(studentTabs.find((tab) => tab === query) ?? "overview");
       }
-      if (query === "lessons" && window.location.hash.startsWith("#class-lesson-resource-")) {
-        setReplayFocus(window.location.hash.slice(1));
+      if (query === "lessons" && window.location.hash.startsWith("#class-lesson-")) {
+        setLessonFocus(window.location.hash.slice(1));
       }
     };
     syncTab();
@@ -258,21 +306,23 @@ export function StudentClassDetail({
   }, []);
 
   useEffect(() => {
-    if (activeTab !== "lessons" || !replayFocus || !learning) return;
-    const target = document.getElementById(replayFocus);
+    if (activeTab !== "lessons" || !lessonFocus || !learning) return;
+    const target = document.getElementById(lessonFocus);
     target?.focus();
-    setReplayFocus(null);
-  }, [activeTab, learning, replayFocus]);
+    setLessonFocus(null);
+  }, [activeTab, learning, lessonFocus]);
 
-  const openReplayLesson = (resourceId: string) => {
-    const id = `class-lesson-resource-${resourceId}`;
+  const openLessonContent = (id: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set("tab", "lessons");
     url.hash = id;
     window.history.replaceState(null, "", url);
-    setReplayFocus(id);
+    setLessonFocus(id);
     setTab("lessons");
   };
+
+  const openLesson = (lessonId: string) => openLessonContent(`class-lesson-${lessonId}`);
+  const openReplayLesson = (resourceId: string) => openLessonContent(`class-lesson-resource-${resourceId}`);
 
   // Collapsible module accordion state
   const [openModuleIds, setOpenModuleIds] = useState<Set<string>>(new Set());
@@ -296,8 +346,14 @@ export function StudentClassDetail({
   const [noteViewer, setNoteViewer] = useState<{ title: string; body: string } | null>(null);
   const [videoViewer, setVideoViewer] = useState<{
     title: string;
-    embedUrl: string;
-    externalUrl: string;
+    embedUrl: string | null;
+    externalUrl: string | null;
+  } | null>(null);
+  const [documentViewer, setDocumentViewer] = useState<{
+    id: string;
+    title: string;
+    content: { pdf: Blob } | { text: string };
+    download: { url: string; fileName: string } | null;
   } | null>(null);
   const [imageViewer, setImageViewer] = useState<{
     title: string;
@@ -305,6 +361,16 @@ export function StudentClassDetail({
     fileName: string | null;
     canDownload: boolean;
   } | null>(null);
+  const imageBlob = imageViewer?.blobUrl;
+  const documentBlob = documentViewer?.download?.url;
+  useEffect(() => () => { if (imageBlob) URL.revokeObjectURL(imageBlob); }, [imageBlob]);
+  useEffect(() => () => { if (documentBlob) URL.revokeObjectURL(documentBlob); }, [documentBlob]);
+
+  const restoreResourceFocus = (event: Event) => {
+    if (!resourceTrigger.current?.isConnected) return;
+    event.preventDefault();
+    resourceTrigger.current.focus();
+  };
 
   // Public Class Enrollment Request & Approval state
   const [hasSessionToken, setHasSessionToken] = useState(false);
@@ -634,53 +700,53 @@ export function StudentClassDetail({
     setBusyResourceId(resource.id);
     const rTitle = localize(resource.title, locale) || t("studentClassUi.classMaterial");
     try {
-      if (resource.type === "TEACHER_NOTE") {
-        const access = await requestResourceAccessUrl(lessonId, resource.id, classId);
-        const noteContent =
-          localize(access.noteText ?? resource.noteText, locale) ||
-          t("studentClassUi.noteUnavailable");
-        setNoteViewer({ title: rTitle, body: noteContent });
+      const { access, file } = await fetchProtectedLessonResource(lessonId, resource.id, classId);
+      const canDownload = access.accessPolicy === "DOWNLOADABLE";
+      if (access.type === "TEACHER_NOTE") {
+        const body = localize(access.noteText ?? resource.noteText, locale) || t("studentClassUi.noteUnavailable");
+        setNoteViewer({ title: rTitle, body });
         return;
       }
 
-      if (resource.type === "VIDEO_EMBED") {
-        const access = await requestResourceAccessUrl(lessonId, resource.id, classId);
-        const rawUrl = access.externalUrl || resource.externalUrl;
-        if (!rawUrl) {
-          toast.error(t("studentClassUi.videoUnavailable"));
-          return;
-        }
-        setVideoViewer({
+      const externalUrl = getLessonHttpsUrl(access.externalUrl);
+      const embedUrl = externalUrl ? getLessonVideoEmbed(externalUrl) : null;
+      if (embedUrl || (externalUrl && canDownload && !file)) {
+        setVideoViewer({ title: rTitle, embedUrl, externalUrl: canDownload ? externalUrl?.href ?? null : null });
+        return;
+      }
+
+      if (file && access.type === "IMAGE") {
+        setImageViewer({
           title: rTitle,
-          embedUrl: toEmbeddableVideoUrl(rawUrl),
-          externalUrl: rawUrl,
+          blobUrl: URL.createObjectURL(file),
+          fileName: access.fileName,
+          canDownload,
         });
         return;
       }
 
-      if (resource.type === "IMAGE") {
-        const { access, blobUrl } = await fetchProtectedResourceBlobUrl(
-          lessonId,
-          resource.id,
-          classId,
-        );
-        if (!blobUrl) {
-          toast.error(t("studentClassUi.previewUnavailable"));
-          return;
-        }
-        setImageViewer((prev) => {
-          if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
-          return {
-            title: rTitle,
-            blobUrl,
-            fileName: access.fileName ?? resource.fileName,
-            canDownload: access.accessPolicy === "DOWNLOADABLE",
-          };
+      const mime = (access.mimeType || file?.type || "").split(";")[0];
+      if (file && (access.type === "PDF" || mime === "application/pdf")) {
+        setDocumentViewer({
+          id: access.resourceId,
+          title: rTitle,
+          content: { pdf: file },
+          download: canDownload ? { url: URL.createObjectURL(file), fileName: access.fileName || "lesson.pdf" } : null,
         });
         return;
       }
 
-      await openProtectedLessonResource(lessonId, resource.id, classId);
+      if (file && !canDownload && mime === "text/plain") {
+        setDocumentViewer({ id: access.resourceId, title: rTitle, content: { text: await file.text() }, download: null });
+        return;
+      }
+
+      if (canDownload && file) {
+        openAuthorizedLessonResource(access, file);
+        return;
+      }
+
+      toast.error(t(canDownload ? "studentClassUi.resourceUnavailable" : "studentClassUi.inlinePreviewUnavailable"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("studentClassUi.resourceUnavailable"));
     } finally {
@@ -1335,11 +1401,10 @@ export function StudentClassDetail({
     from: classTimetable.through,
   }) : null;
 
-  // Primary continue lesson (defaults to first module's lesson or continueLessonId)
+  const lessons = modules.flatMap((module) => module.lessons);
   const continueLesson =
-    modules.flatMap((m) => m.lessons).find((l) => l.id === prog.continueLessonId) ??
-    modules[0]?.lessons[0] ??
-    null;
+    lessons.find((lesson) => lesson.id === prog.continueLessonId) ?? lessons[0];
+  const overviewQuiz = quizAssignments.find((assignment) => assignment.availabilityState === "OPEN") ?? quizAssignments[0];
 
   return (
     <PublicQuizShell>
@@ -1516,29 +1581,26 @@ export function StudentClassDetail({
                   <p className="text-xs text-kd-text-muted">{t("studentClassUi.continueLearningHint")}</p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-kd-bg p-4">
+                {continueLesson ? <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-kd-bg p-4">
                   <div className="flex items-center gap-3.5">
                     {/* Video preview thumbnail */}
                     <div className="relative size-16 shrink-0 rounded-xl bg-gradient-to-tr from-slate-900 to-blue-900 flex items-center justify-center text-white overflow-hidden shadow-xs">
                       <PlayCircle className="size-6 text-white/90" />
-                      <span className="absolute bottom-1 right-1 rounded-sm bg-black/70 px-1 text-[8px] font-semibold text-white">
-                        45m
-                      </span>
                     </div>
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-xs text-kd-text">
-                          {continueLesson ? localize(continueLesson.title, locale) : "Unit 1 • Lesson 1: Introduction to Quadratic Equations"}
+                          {localize(continueLesson.title, locale) || t("studentClassUi.untitledLesson")}
                         </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.learning.completed")}
-                        </span>
+                        {continueLesson.isCompleted ? <Badge variant="secondary">{t("classes.learning.completed")}</Badge> : null}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-kd-text-muted line-clamp-2">
-                        {continueLesson?.summary
-                          ? localize(continueLesson.summary, locale)
-                          : "Identify ax² + bx + c = 0 and determine roots. Learn the standard form, examples and step-by-step solution methods."}
-                      </p>
+                      {continueLesson.summary ? (
+                        <p className="text-[11px] leading-relaxed text-kd-text-muted line-clamp-2">{localize(continueLesson.summary, locale)}</p>
+                      ) : null}
+                      {continueLesson.estimatedMinutes ? (
+                        <p className="text-xs text-kd-text-muted">{t("studentClassUi.minutes", { count: continueLesson.estimatedMinutes })}</p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -1546,15 +1608,12 @@ export function StudentClassDetail({
                     size="sm"
                     variant="outline"
                     className="shrink-0 rounded-xl border-kd-border bg-kd-surface text-xs font-semibold text-kd-primary hover:bg-kd-surface-alt h-9 px-4 cursor-pointer"
-                    onClick={() => {
-                      if (continueLesson) void handleToggleComplete(continueLesson);
-                      else toast.info(t("studentClassUi.lessonReviewOpening"));
-                    }}
+                    onClick={() => openLesson(continueLesson.id)}
                   >
-                    <RotateCcw className="mr-1.5 size-3.5" />
-                    <span>{t("studentClassUi.review")}</span>
+                    <BookOpen className="mr-1.5 size-3.5" aria-hidden="true" />
+                    {t(continueLesson.isCompleted ? "studentClassUi.review" : "studentClassUi.openLesson")}
                   </Button>
-                </div>
+                </div> : <p className="text-sm text-kd-text-muted">{t("studentClassUi.noLessons")}</p>}
               </div>
 
               {/* Card 2: Modules, Lessons & Materials Accordion (Image 4) */}
@@ -1567,11 +1626,11 @@ export function StudentClassDetail({
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-xs text-emerald-600">
-                      {prog.completedLessons}/{prog.totalPublishedLessons || 2}{t("classes.learning.completed")}
+                    <span className="font-bold text-xs text-kd-success">
+                      {t("studentClassUi.lessonsCompleted", { completed: prog.completedLessons, total: prog.totalPublishedLessons })}
                     </span>
-                    <div className="mt-1 h-1.5 w-24 rounded-full bg-kd-surface-alt overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: "100%" }} />
+                    <div className="ml-auto mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-kd-surface-alt" aria-hidden="true">
+                      <div className="h-full rounded-full bg-kd-success" style={{ width: `${prog.completionPercentage}%` }} />
                     </div>
                   </div>
                 </div>
@@ -1586,17 +1645,18 @@ export function StudentClassDetail({
                         <button
                           type="button"
                           onClick={() => toggleModuleAccordion(mod.id)}
+                          aria-expanded={isExpanded}
                           className="w-full flex items-center justify-between bg-kd-bg px-4 py-3 text-left transition hover:bg-kd-surface-alt cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5">
                             <span className="rounded-lg bg-kd-surface-alt text-kd-primary font-bold text-[10px] px-2 py-0.5">{t("studentClassUi.module")} {mIdx + 1}
                             </span>
                             <span className="font-bold text-xs text-kd-text">
-                              {localize(mod.title, locale) || "Unit 1: Quadratic Equations & Functions"}
+                              {localize(mod.title, locale) || t("studentClassUi.untitledModule")}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 text-xs text-kd-text-muted">
-                            <span>{mod.lessons.length} lessons</span>
+                            <span>{t("studentClassUi.lessonCount", { count: mod.lessons.length })}</span>
                             {isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                           </div>
                         </button>
@@ -1605,52 +1665,48 @@ export function StudentClassDetail({
                         {isExpanded && (
                           <div className="divide-y divide-kd-border bg-kd-surface">
                             {mod.lessons.map((lesson, lIdx) => {
-                              const isBusy = busyLessonId === lesson.id;
+                              const resourceTypes = [...new Set(lesson.resources.map((resource) => resource.type))];
                               return (
                                 <div
                                   key={lesson.id}
                                   className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 hover:bg-kd-bg transition"
                                 >
                                   <div className="flex items-center gap-3">
-                                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                                      <Check className="size-3.5 stroke-[2.5]" />
+                                    <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-kd-surface-alt">
+                                      {lesson.isCompleted ? <Check className="size-3.5 text-kd-success" aria-hidden="true" /> : <Circle className="size-3.5 text-kd-text-muted" aria-hidden="true" />}
                                     </div>
                                     <div>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-bold text-xs text-kd-text">{t("studentClassUi.lesson")} {lIdx + 1}: {localize(lesson.title, locale)}
+                                        <span className="font-bold text-xs text-kd-text">{t("studentClassUi.lesson")} {lIdx + 1}: {localize(lesson.title, locale) || t("studentClassUi.untitledLesson")}
                                         </span>
                                       </div>
                                       <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-kd-text-muted">
-                                        <span className="flex items-center gap-1">
-                                          <Clock className="size-3" />
-                                          <span>{lesson.estimatedMinutes || 45} min</span>
-                                        </span>
-                                        <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <Video className="size-3 text-kd-primary" />{t("studentClassUi.video")}
-                                        </span>
-                                        <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <FileText className="size-3 text-purple-600" />{t("studentClassUi.notes")}
-                                        </span>
-                                        <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <Download className="size-3 text-emerald-600" /> PDF
-                                        </span>
-                                        <span className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.2">
-                                          <ClipboardList className="size-3 text-amber-600" />{t("studentClassUi.worksheet")}
-                                        </span>
+                                        {lesson.estimatedMinutes ? (
+                                          <span className="flex items-center gap-1">
+                                            <Clock className="size-3" aria-hidden="true" />
+                                            {t("studentClassUi.minutes", { count: lesson.estimatedMinutes })}
+                                          </span>
+                                        ) : null}
+                                        {resourceTypes.map((type) => {
+                                          const Icon = RESOURCE_UI_META[type].icon;
+                                          return (
+                                            <span key={type} className="flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.5">
+                                              <Icon className="size-3 text-kd-primary" aria-hidden="true" />{t(RESOURCE_TYPE_LABELS[type])}
+                                            </span>
+                                          );
+                                        })}
                                       </div>
                                     </div>
                                   </div>
 
                                   <div className="flex items-center gap-2.5">
-                                    <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.learning.completed")}
-                                    </span>
+                                    {lesson.isCompleted ? <Badge variant="secondary">{t("classes.learning.completed")}</Badge> : null}
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      disabled={isBusy}
-                                      onClick={() => handleToggleComplete(lesson)}
+                                      onClick={() => openLesson(lesson.id)}
                                       className="h-7 rounded-lg border-kd-border bg-kd-surface text-[11px] font-semibold text-kd-text hover:border-kd-primary/40 hover:text-kd-primary cursor-pointer"
-                                    >{t("studentClassUi.review")}
+                                    >{t(lesson.isCompleted ? "studentClassUi.review" : "studentClassUi.openLesson")}
                                     </Button>
                                   </div>
                                 </div>
@@ -1672,123 +1728,22 @@ export function StudentClassDetail({
                   <p className="text-xs text-kd-text-muted">{t("studentClassUi.assignedQuizzesHint")}</p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-kd-bg p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
-                      <ClipboardList className="size-4.5" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-xs text-kd-text">
-                          {quizAssignments[0]
-                            ? localize(quizAssignments[0].displayTitle, locale)
-                            : "Unit 1 Diagnostic Assessment"}
-                        </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">{t("classes.quizzes.statusOpen")}
-                        </span>
-                        <span className="rounded-full bg-kd-surface-alt px-2 py-0.2 text-[9px] text-kd-text-muted">
-                          ⏱ 30 min
-                        </span>
-                        <span className="rounded-full bg-kd-surface-alt px-2 py-0.2 text-[9px] text-kd-text-muted">
-                          Pass 60%
-                        </span>
-                        <span className="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.2 text-[9px] font-bold text-emerald-700">
-                          Best Score: 85%
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-kd-text-muted">
-                        1 attempt • 20 questions
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:items-end gap-1.5">
-                    {quizAssignments[0] ? (
-                      <Button
-                        asChild
-                        size="sm"
-                        className="rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-9 px-4.5 shadow-xs"
-                      >
-                        <Link href={`/quiz/${quizAssignments[0].quizId}`} className="flex items-center gap-1.5">
-                          <Play className="size-3 fill-current" />
-                          <span>{t("classes.quizzes.takeQuiz")}</span>
-                        </Link>
-                      </Button>
-                    ) : (
-                      <Button
-                        asChild
-                        size="sm"
-                        className="rounded-xl bg-kd-primary hover:bg-kd-primary-hover text-kd-primary-fg text-xs font-semibold h-9 px-4.5 shadow-xs"
-                      >
-                        <Link href="/quiz" className="flex items-center gap-1.5">
-                          <Play className="size-3 fill-current" />
-                          <span>{t("classes.quizzes.takeQuiz")}</span>
-                        </Link>
-                      </Button>
-                    )}
-
-                    <Link
-                      href="/quiz/my-attempts"
-                      className="text-[11px] font-semibold text-kd-primary hover:underline"
-                    >{t("student.viewResult")}
-                    </Link>
-                  </div>
-                </div>
+                {overviewQuiz ? (
+                  <AssignedQuizCard assignment={overviewQuiz} />
+                ) : (
+                  <p className="text-sm text-kd-text-muted">{t("classes.quizzes.noAssignments")}</p>
+                )}
               </div>
 
-              {/* Card 4: Recent Lessons & Activities Timeline (Image 4) */}
-              <div className="rounded-2xl border border-kd-border bg-kd-surface p-5 shadow-2xs space-y-3">
-                <div>
-                  <h2 className="font-[family-name:var(--font-jakarta)] font-bold text-base text-kd-text">{t("studentClassUi.recentActivity")}
-                  </h2>
-                  <p className="text-xs text-kd-text-muted">{t("studentClassUi.recentActivityHint")}</p>
-                </div>
-
-                <div className="space-y-3">
-                  {[
-                    {
-                      icon: CheckCircle2,
-                      color: "text-emerald-600 bg-emerald-50",
-                      title: "Completed Lesson 1: Introduction to Quadratic Form",
-                      date: "Today, 10:30 AM",
-                    },
-                    {
-                      icon: Trophy,
-                      color: "text-amber-600 bg-amber-50",
-                      title: "Score 85% in Unit 1 Diagnostic Assessment",
-                      date: "Yesterday, 04:20 PM",
-                    },
-                    {
-                      icon: Download,
-                      color: "text-blue-600 bg-blue-50",
-                      title: "Downloaded Class Handout: Quadratic Formula Worksheet",
-                      date: "Oct 28, 2026",
-                    },
-                    {
-                      icon: CalendarDays,
-                      color: "text-rose-600 bg-rose-50",
-                      title: "Marked Present in October 25 Session",
-                      date: "Oct 25, 2026",
-                    },
-                  ].map((act, i) => {
-                    const Icon = act.icon;
-                    return (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-kd-border p-3 hover:bg-kd-bg transition"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", act.color)}>
-                            <Icon className="size-4" />
-                          </div>
-                          <span className="text-xs font-medium text-kd-text">{act.title}</span>
-                        </div>
-                        <span className="shrink-0 text-[10px] text-kd-text-muted">{act.date}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              {enrolledClassId ? (
+                <StudentClassActivity
+                  learning={learning}
+                  attendance={attendance}
+                  onOpenLesson={openLesson}
+                  onOpenQuizzes={() => setActiveTab("quizzes")}
+                  onOpenSessions={() => setActiveTab("sessions")}
+                />
+              ) : null}
             </div>
 
             {/* RIGHT SIDEBAR COLUMN (~35% width) */}
@@ -2046,7 +2001,9 @@ export function StudentClassDetail({
                         return (
                           <div
                             key={lesson.id}
-                            className={`space-y-3 rounded-xl border p-4 transition ${
+                            id={`class-lesson-${lesson.id}`}
+                            tabIndex={-1}
+                            className={`scroll-mt-24 space-y-3 rounded-xl border p-4 transition focus-visible:outline-2 focus-visible:outline-kd-primary ${
                               lesson.isCompleted ? "border-kd-success/30 bg-kd-success/10" : "border-kd-border bg-kd-bg"
                             }`}
                           >
@@ -2082,7 +2039,7 @@ export function StudentClassDetail({
                                 disabled={isBusy}
                                 className={
                                   lesson.isCompleted
-                                    ? "bg-kd-surface text-kd-success"
+                                  ? "bg-kd-surface text-kd-success"
                                     : "bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover"
                                 }
                                 onClick={() => handleToggleComplete(lesson)}
@@ -2111,6 +2068,7 @@ export function StudentClassDetail({
                                       : null;
                                   const isDownloadableFile =
                                     res.hasPrivateFile && res.accessPolicy === "DOWNLOADABLE";
+                                  const isPdf = res.type === "PDF" || res.mimeType === "application/pdf";
 
                                   return (
                                     <div
@@ -2136,7 +2094,9 @@ export function StudentClassDetail({
                                               ({res.fileName}{sizeLabel ? ` • ${sizeLabel}` : ""})
                                             </span>
                                           ) : null}
-                                          {isDownloadableFile && res.type !== "IMAGE" ? (
+                                          {res.accessPolicy === "VIEW_ONLY" ? (
+                                            <Badge variant="outline">{t("classes.learning.viewOnly")}</Badge>
+                                          ) : res.accessPolicy === "DOWNLOADABLE" && res.type !== "TEACHER_NOTE" ? (
                                             <span className="inline-flex items-center gap-1 rounded bg-kd-surface-alt px-1.5 py-0.5 text-[10px] text-kd-text-muted">
                                               <Download className="size-2.5" />{t("classes.learning.downloadable")}
                                             </span>
@@ -2147,14 +2107,19 @@ export function StudentClassDetail({
                                           size="sm"
                                           variant="outline"
                                           className="h-7 bg-kd-surface text-xs cursor-pointer"
-                                          disabled={resBusy}
-                                          onClick={() => handleOpenResource(lesson.id, res)}
+                                          disabled={busyResourceId !== null}
+                                          onClick={(event) => {
+                                            resourceTrigger.current = event.currentTarget;
+                                            void handleOpenResource(lesson.id, res);
+                                          }}
                                         >
                                           {resBusy ? (
                                             <Loader2 className="mr-1 size-3 animate-spin" />
                                           ) : res.type === "VIDEO_EMBED" ? (
                                             <Play className="mr-1 size-3" />
-                                          ) : res.type === "IMAGE" ? (
+                                          ) : isPdf ? (
+                                            <FileText className="mr-1 size-3" />
+                                          ) : res.type === "IMAGE" || res.accessPolicy === "VIEW_ONLY" ? (
                                             <Eye className="mr-1 size-3" />
                                           ) : isDownloadableFile ? (
                                             <Download className="mr-1 size-3" />
@@ -2162,7 +2127,7 @@ export function StudentClassDetail({
                                             <ExternalLink className="mr-1 size-3" />
                                           )}
                                           <span>
-                                            {isDownloadableFile && res.type !== "IMAGE"
+                                            {isDownloadableFile && res.type !== "IMAGE" && !isPdf
                                               ? t("classes.learning.downloadResource")
                                               : meta.actionLabel}
                                           </span>
@@ -2202,51 +2167,9 @@ export function StudentClassDetail({
               <p className="text-kd-text-muted text-sm">{t("classes.quizzes.noAssignments")}</p>
             ) : (
               <div className="space-y-3">
-                {quizAssignments.map((qa) => {
-                  const qTitle = localize(qa.displayTitle, locale) || t("studentClassUi.classQuiz");
-                  const summary = qa.studentAttemptSummary;
-                  const canTake = qa.availabilityState === "OPEN";
-
-                  return (
-                    <div
-                      key={qa.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-kd-border bg-kd-bg p-4 sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-kd-text text-sm">{qTitle}</span>
-                          <Badge variant="default" className="bg-kd-primary">
-                            {qa.availabilityState}
-                          </Badge>
-                          {summary.bestScore !== null ? (
-                            <Badge variant="secondary" className="text-xs">
-                              Best Score: {summary.bestScore}%
-                            </Badge>
-                          ) : null}
-                        </div>
-                        <p className="text-xs text-kd-text-muted">
-                          {summary.attemptCount} attempt(s) recorded
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {summary.latestResultToken ? (
-                          <Button asChild size="sm" variant="outline" className="bg-kd-surface">
-                            <Link href={`/results/${summary.latestResultToken}`}>
-                              <Sparkles className="mr-1.5 size-3.5 text-kd-primary" />
-                              <span>{t("student.viewResult")}</span>
-                            </Link>
-                          </Button>
-                        ) : null}
-                        {canTake ? (
-                          <Button asChild size="sm" className="bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover">
-                            <Link href={`/quiz/${qa.quizId}`}>{t("classes.quizzes.takeQuiz")}</Link>
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
+                {quizAssignments.map((assignment) => (
+                  <AssignedQuizCard key={assignment.id} assignment={assignment} />
+                ))}
               </div>
             )}
           </div>
@@ -2545,20 +2468,25 @@ export function StudentClassDetail({
 
         {/* Video Lesson Embed Dialog */}
         <Dialog open={Boolean(videoViewer)} onOpenChange={(open) => !open && setVideoViewer(null)}>
-          <DialogContent className="sm:max-w-3xl">
+          <DialogContent onCloseAutoFocus={restoreResourceFocus} className="max-h-[95dvh] overflow-y-auto sm:max-w-3xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Video className="size-4 text-violet-600" />
                 <span>{videoViewer?.title}</span>
               </DialogTitle>
+              <DialogDescription className={videoViewer?.embedUrl ? "sr-only" : undefined}>
+                {t(videoViewer?.embedUrl ? "studentClassUi.lessonVideoPreview" : "studentClassUi.lessonExternalPreview")}
+              </DialogDescription>
             </DialogHeader>
-            {videoViewer ? (
-              <div className="aspect-video w-full overflow-hidden rounded-xl border border-kd-border bg-black">
+            {videoViewer?.embedUrl ? (
+              <div className="relative aspect-video min-h-[202px] w-full overflow-hidden rounded-xl border border-kd-border bg-black">
                 <iframe
                   src={videoViewer.embedUrl}
                   title={videoViewer.title}
-                  className="size-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  className="absolute inset-0 size-full"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  sandbox="allow-scripts allow-same-origin allow-presentation"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                   allowFullScreen
                 />
               </div>
@@ -2577,22 +2505,54 @@ export function StudentClassDetail({
           </DialogContent>
         </Dialog>
 
+        <Dialog open={Boolean(documentViewer)} onOpenChange={(open) => !open && setDocumentViewer(null)}>
+          <DialogContent onCloseAutoFocus={restoreResourceFocus} className="max-h-[95dvh] overflow-y-auto sm:max-w-5xl">
+            <DialogHeader>
+              <DialogTitle className="flex min-w-0 items-center gap-2 pr-7">
+                <FileText className="size-4 shrink-0 text-kd-primary" aria-hidden="true" />
+                <span className="break-words">{documentViewer?.title}</span>
+              </DialogTitle>
+              <DialogDescription className="sr-only">{t("studentClassUi.lessonDocumentPreview")}</DialogDescription>
+            </DialogHeader>
+            {documentViewer ? (
+              "pdf" in documentViewer.content ? (
+                <StudentLessonPdf key={documentViewer.id} file={documentViewer.content.pdf} />
+              ) : (
+                <pre className="max-h-[62dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-kd-border bg-kd-bg p-4 text-sm text-kd-text">{documentViewer.content.text}</pre>
+              )
+            ) : null}
+            <DialogFooter>
+              {documentViewer?.download ? (
+                <>
+                  <Button asChild variant="outline">
+                    <a href={documentViewer.download.url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="size-4" aria-hidden="true" />{t("studentClassUi.openNewTab")}
+                    </a>
+                  </Button>
+                  <Button asChild>
+                    <a href={documentViewer.download.url} download={documentViewer.download.fileName}>
+                      <Download className="size-4" aria-hidden="true" />{t("classes.learning.downloadResource")}
+                    </a>
+                  </Button>
+                </>
+              ) : null}
+              <Button variant="outline" onClick={() => setDocumentViewer(null)}>{t("studentClassUi.close")}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         {/* Image Preview Lightbox Dialog */}
         <Dialog
           open={Boolean(imageViewer)}
-          onOpenChange={(open) => {
-            if (!open) {
-              if (imageViewer?.blobUrl) URL.revokeObjectURL(imageViewer.blobUrl);
-              setImageViewer(null);
-            }
-          }}
+          onOpenChange={(open) => !open && setImageViewer(null)}
         >
-          <DialogContent className="sm:max-w-3xl">
+          <DialogContent onCloseAutoFocus={restoreResourceFocus} className="sm:max-w-3xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ImageIcon className="size-4 text-sky-600" />
                 <span>{imageViewer?.title}</span>
               </DialogTitle>
+              <DialogDescription className="sr-only">{t("studentClassUi.lessonDocumentPreview")}</DialogDescription>
             </DialogHeader>
             {imageViewer ? (
               <div className="flex max-h-[65vh] items-center justify-center overflow-auto rounded-xl border border-kd-border bg-kd-surface-alt p-2">
@@ -2614,14 +2574,7 @@ export function StudentClassDetail({
                   </a>
                 </Button>
               ) : null}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (imageViewer?.blobUrl) URL.revokeObjectURL(imageViewer.blobUrl);
-                  setImageViewer(null);
-                }}
-              >{t("studentClassUi.close")}
-              </Button>
+              <Button variant="outline" onClick={() => setImageViewer(null)}>{t("studentClassUi.close")}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

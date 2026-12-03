@@ -1,16 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import { BriefcaseBusiness, ShieldCheck, SquareUserRound, UserCog, UserRound } from "lucide-react";
 
+export { isRootPlatformOwner, PLATFORM_OWNER_EMAIL } from "@/lib/platform-owner";
+
 export type UserStatus = "Active" | "Pending invite" | "Deactivated" | "Locked" | "Suspended";
-
-/** Matches API root owner — immutable, alone can grant SUPER_ADMIN. */
-export const PLATFORM_OWNER_EMAIL = "unzoysa.un@gmail.com";
-
 export type SystemRole = "SUPER_ADMIN" | "CUSTOMER_ADMIN" | "USER";
-
-export function isRootPlatformOwner(email?: string | null): boolean {
-  return (email ?? "").toLowerCase() === PLATFORM_OWNER_EMAIL.toLowerCase();
-}
 
 /** Workspace account teams used with custom roles (Owner/Teacher/Student). */
 export const ACCOUNT_TEAMS = ["Student", "Teacher", "Executive", "Platform"] as const;

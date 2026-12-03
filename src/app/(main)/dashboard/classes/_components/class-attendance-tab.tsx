@@ -20,11 +20,21 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  Trash2,
   Users,
   Video,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,14 +59,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useI18n } from "@/hooks/use-i18n";
 import {
   createManualClassSession,
+  deleteClassSession,
   downloadClassAttendanceCsv,
   fetchClassAttendanceSummary,
   fetchClassSessions,
   fetchSessionAttendance,
   generateClassSessionsFromSchedule,
+  restoreClassSession,
   saveSessionAttendance,
   updateClassSession,
 } from "@/lib/classes-api";
+import { AUTH_CHANGED_EVENT, decodeJwtPayload } from "@/lib/auth-redirect";
+import { getClientCookie } from "@/lib/cookie.client";
+import { isPlatformOwner } from "@/lib/platform-owner";
 import type {
   AttendanceStatus,
   ClassAttendanceSummaryResponse,
@@ -69,6 +84,7 @@ import { emptyLocalizedText, localize, type SupportedLocale } from "@/types/quiz
 interface ClassAttendanceTabProps {
   classId: string;
   recurringScheduleInitiallyOpen?: boolean;
+  isArchived?: boolean;
   children: ReactNode;
 }
 
@@ -175,13 +191,42 @@ function getDelivery(session: Pick<SessionDetails, "mode" | "meetingUrl" | "loca
   return { mode, meetingUrl, location };
 }
 
-export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, children }: ClassAttendanceTabProps) {
+export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, isArchived = false, children }: ClassAttendanceTabProps) {
   const { t, locale } = useI18n();
+  const [canRestoreSessions, setCanRestoreSessions] = useState(false);
+  useEffect(() => {
+    const updateRestorePermission = () => {
+      const token = getClientCookie("session_token");
+      setCanRestoreSessions(isPlatformOwner(token ? decodeJwtPayload(token) : null));
+    };
+    updateRestorePermission();
+    window.addEventListener(AUTH_CHANGED_EVENT, updateRestorePermission);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, updateRestorePermission);
+  }, []);
   const activeLocale = (locale as SupportedLocale) || "en";
 
   const currentMonth = useMemo(() => getColomboDate().slice(0, 7), []);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
-  const [viewMode, setViewMode] = useState<"rollcall" | "summary">("rollcall");
+  const [viewMode, setViewMode] = useState<"rollcall" | "summary" | "deleted">("rollcall");
+  const showDeleted = viewMode === "deleted" && canRestoreSessions;
+  const showRollCall = viewMode === "rollcall" || (viewMode === "deleted" && !canRestoreSessions);
+  const [deletedList, setDeletedList] = useState<{
+    classId: string;
+    month: string;
+    sessions: ClassSessionItem[] | null;
+  } | null>(null);
+  const [deletedRefresh, setDeletedRefresh] = useState(0);
+  const displayedDeletedList = deletedList?.classId === classId && deletedList.month === selectedMonth ? deletedList : null;
+  const rollCallTrigger = useRef<HTMLButtonElement>(null);
+  const deletedViewTrigger = useRef<HTMLButtonElement>(null);
+  const sessionActionTrigger = useRef<HTMLButtonElement>(null);
+  const [sessionAction, setSessionAction] = useState<{
+    type: "delete" | "restore";
+    session: SessionDetails | ClassSessionItem;
+  } | null>(null);
+  const [sessionActionBusy, setSessionActionBusy] = useState(false);
+  const sessionActionInFlight = useRef(false);
+  const isRestoreAction = sessionAction?.type === "restore";
 
   const [sessions, setSessions] = useState<ClassSessionItem[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
@@ -312,19 +357,34 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
   }, [loadSessions]);
 
   useEffect(() => {
-    if (selectedSessionId && viewMode === "rollcall") {
+    if (selectedSessionId && showRollCall) {
       void loadSessionDetail(selectedSessionId);
     }
     return () => {
       detailRequestId.current += 1;
     };
-  }, [selectedSessionId, viewMode, loadSessionDetail]);
+  }, [selectedSessionId, showRollCall, loadSessionDetail]);
 
   useEffect(() => {
     if (viewMode === "summary") {
       void loadSummary();
     }
   }, [viewMode, loadSummary]);
+
+  useEffect(() => {
+    if (!showDeleted) return;
+    const request = new AbortController();
+    const { from, to } = getMonthBounds(selectedMonth);
+
+    void fetchClassSessions(classId, { from, to, deletedOnly: true, autoGenerate: false, signal: request.signal })
+      .then(({ sessions: deleted }) => {
+        if (!request.signal.aborted) setDeletedList({ classId, month: selectedMonth, sessions: deleted });
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setDeletedList({ classId, month: selectedMonth, sessions: null });
+      });
+    return () => request.abort();
+  }, [classId, selectedMonth, showDeleted, deletedRefresh]);
 
   const handleSyncFromSchedule = async () => {
     const requestId = ++sessionListRequestId.current;
@@ -523,6 +583,43 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
     }
   };
 
+  const handleSessionAction = async () => {
+    if (!sessionAction || sessionActionInFlight.current) return;
+    const { type, session } = sessionAction;
+    if (isArchived || (type === "restore" && !canRestoreSessions)) return;
+
+    sessionActionInFlight.current = true;
+    setSessionActionBusy(true);
+    try {
+      if (type === "restore") {
+        await restoreClassSession(classId, session.id);
+        setDeletedList((previous) => previous?.sessions
+          ? { ...previous, sessions: previous.sessions.filter((item) => item.id !== session.id) }
+          : previous);
+        setDeletedRefresh((previous) => previous + 1);
+        toast.success(t("classes.sessions.restoreSucceeded"));
+      } else {
+        await deleteClassSession(classId, session.id);
+        sessionListRequestId.current += 1;
+        if (selectedSessionId === session.id) {
+          detailRequestId.current += 1;
+          setSelectedSessionId(null);
+          setSessionDetail(null);
+        }
+        setSessions((previous) => previous.filter((item) => item.id !== session.id));
+        setDeletedList(null);
+        toast.success(t("classes.sessions.deleteSucceeded"));
+      }
+      setSessionAction(null);
+      void loadSessions(type === "restore" ? session.id : undefined);
+    } catch {
+      toast.error(t(type === "restore" ? "classes.sessions.restoreFailed" : "classes.sessions.deleteFailed"));
+    } finally {
+      sessionActionInFlight.current = false;
+      setSessionActionBusy(false);
+    }
+  };
+
   const selectedDelivery = sessionDetail ? getDelivery(sessionDetail.session) : null;
   const selectedMeetingUrl = selectedDelivery?.meetingUrl;
 
@@ -546,11 +643,13 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
             className="w-44"
           />
 
-          <div className="inline-flex rounded-lg border p-1">
+          <div className="inline-flex flex-wrap rounded-lg border p-1">
             <Button
+              ref={rollCallTrigger}
               type="button"
-              variant={viewMode === "rollcall" ? "default" : "ghost"}
+              variant={showRollCall ? "default" : "ghost"}
               size="sm"
+              aria-pressed={showRollCall}
               onClick={() => setViewMode("rollcall")}
             >
               <CheckCircle2 className="mr-1.5 h-4 w-4" />
@@ -560,11 +659,25 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
               type="button"
               variant={viewMode === "summary" ? "default" : "ghost"}
               size="sm"
+              aria-pressed={viewMode === "summary"}
               onClick={() => setViewMode("summary")}
             >
               <Users className="mr-1.5 h-4 w-4" />
               {t("classes.attendance.tabSummary")}
             </Button>
+            {canRestoreSessions ? (
+              <Button
+                ref={deletedViewTrigger}
+                type="button"
+                variant={showDeleted ? "default" : "ghost"}
+                size="sm"
+                aria-pressed={showDeleted}
+                onClick={() => setViewMode("deleted")}
+              >
+                <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
+                {t("classes.sessions.deletedSessions")}
+              </Button>
+            ) : null}
           </div>
 
           {viewMode === "summary" ? (
@@ -622,7 +735,67 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
         <span>{t("classes.attendance.formulaHint")}</span>
       </div>
 
-      {viewMode === "rollcall" ? (
+      {showDeleted ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("classes.sessions.deletedSessions")}</CardTitle>
+            <CardDescription>{t("classes.sessions.deletedSessionsDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!displayedDeletedList ? (
+              <p className="text-muted-foreground text-sm" role="status">
+                {t("classes.sessions.deletedSessionsLoading")}
+              </p>
+            ) : displayedDeletedList.sessions === null ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-destructive text-sm" role="alert">{t("classes.sessions.deletedSessionsFailed")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDeletedList(null);
+                    setDeletedRefresh((previous) => previous + 1);
+                  }}
+                >
+                  {t("classes.sessions.retry")}
+                </Button>
+              </div>
+            ) : displayedDeletedList.sessions.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t("classes.sessions.deletedSessionsEmpty")}</p>
+            ) : (
+              <ul className="space-y-2">
+                {displayedDeletedList.sessions.map((session) => (
+                  <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                    <div className="min-w-0 space-y-1">
+                      <p className="break-words font-semibold text-sm">
+                        {localize(session.title, activeLocale) || t("classes.sessions.detailsTitle")}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {session.localDate} · {formatTimeRange(session.startsAtUtc, session.endsAtUtc, session.timezone)}
+                      </p>
+                    </div>
+                    {!isArchived ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={sessionActionBusy}
+                        onClick={(event) => {
+                          sessionActionTrigger.current = event.currentTarget;
+                          setSessionAction({ type: "restore", session });
+                        }}
+                      >
+                        {t("classes.sessions.restoreSession")}
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : showRollCall ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left column: Session List */}
           <Card className="lg:col-span-4">
@@ -799,10 +972,28 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
                       )}
                     </div>
 
-                    <Button type="button" variant="outline" size="sm" onClick={() => openSessionEditor(sessionDetail.session)}>
-                      <Pencil className="mr-1.5 size-4" />
-                      {t("classes.sessions.editSession")}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => openSessionEditor(sessionDetail.session)}>
+                        <Pencil className="mr-1.5 size-4" />
+                        {t("classes.sessions.editSession")}
+                      </Button>
+                      {!isArchived && (canRestoreSessions || !sessionDetail.session.isLocked) ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive"
+                          disabled={savingAttendance || sessionActionBusy}
+                          onClick={(event) => {
+                            sessionActionTrigger.current = event.currentTarget;
+                            setSessionAction({ type: "delete", session: sessionDetail.session });
+                          }}
+                        >
+                          <Trash2 className="mr-1.5 size-4" aria-hidden="true" />
+                          {t("classes.sessions.deleteSession")}
+                        </Button>
+                      ) : null}
+                    </div>
                   </CardHeader>
 
                   <CardContent className="space-y-4 pt-4">
@@ -1303,6 +1494,43 @@ export function ClassAttendanceTab({ classId, recurringScheduleInitiallyOpen, ch
           </DialogContent>
         ) : null}
       </Dialog>
+
+      <AlertDialog
+        open={sessionAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !sessionActionInFlight.current) setSessionAction(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const trigger = sessionActionTrigger.current;
+            const fallback = showDeleted ? deletedViewTrigger.current : rollCallTrigger.current;
+            (trigger?.isConnected ? trigger : fallback)?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t(isRestoreAction ? "classes.sessions.restoreConfirmationTitle" : "classes.sessions.deleteConfirmationTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(isRestoreAction ? "classes.sessions.restoreConfirmationDescription" : "classes.sessions.deleteConfirmationDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={sessionActionBusy}>{t("classes.sessions.cancel")}</AlertDialogCancel>
+            <Button
+              type="button"
+              variant={isRestoreAction ? "default" : "destructive"}
+              disabled={sessionActionBusy}
+              onClick={() => void handleSessionAction()}
+            >
+              {sessionActionBusy ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" /> : null}
+              {t(isRestoreAction ? "classes.sessions.restoreSession" : "classes.sessions.deleteSession")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Cancel Session Dialog */}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
