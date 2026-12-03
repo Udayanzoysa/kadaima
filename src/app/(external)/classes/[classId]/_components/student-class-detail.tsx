@@ -127,37 +127,37 @@ const RESOURCE_UI_META: Record<
   PDF: {
     label: "PDF Document",
     actionLabel: "Open PDF",
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+    badgeClass: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300",
     icon: FileText,
   },
   DOCUMENT: {
     label: "Study Guide",
     actionLabel: "Open Document",
-    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
+    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300",
     icon: FileText,
   },
   IMAGE: {
     label: "Image / Diagram",
     actionLabel: "Preview Image",
-    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300",
     icon: ImageIcon,
   },
   VIDEO_EMBED: {
     label: "Video Lesson",
     actionLabel: "Watch Video",
-    badgeClass: "border-violet-200 bg-violet-50 text-violet-700",
+    badgeClass: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300",
     icon: Video,
   },
   EXTERNAL_LINK: {
     label: "Reference Link",
     actionLabel: "Open Link",
-    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
     icon: Link2,
   },
   TEACHER_NOTE: {
     label: "Teacher Note",
     actionLabel: "Read Note",
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
     icon: StickyNote,
   },
 };
@@ -1435,7 +1435,7 @@ export function StudentClassDetail({
                 <span className="text-kd-text">{t("studentClassUi.progress")}</span>
                 <span className="font-bold text-kd-primary">{prog.completionPercentage}%</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-kd-surface-alt">
                 <div
                   className="h-full rounded-full bg-kd-primary transition-all duration-300"
                   style={{ width: `${prog.completionPercentage}%` }}
@@ -1516,7 +1516,7 @@ export function StudentClassDetail({
                   <p className="text-xs text-kd-text-muted">{t("studentClassUi.continueLearningHint")}</p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-slate-50/60 p-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-kd-bg p-4">
                   <div className="flex items-center gap-3.5">
                     {/* Video preview thumbnail */}
                     <div className="relative size-16 shrink-0 rounded-xl bg-gradient-to-tr from-slate-900 to-blue-900 flex items-center justify-center text-white overflow-hidden shadow-xs">
@@ -1586,7 +1586,7 @@ export function StudentClassDetail({
                         <button
                           type="button"
                           onClick={() => toggleModuleAccordion(mod.id)}
-                          className="w-full flex items-center justify-between bg-slate-50/80 px-4 py-3 text-left transition hover:bg-slate-100/70 cursor-pointer"
+                          className="w-full flex items-center justify-between bg-kd-bg px-4 py-3 text-left transition hover:bg-kd-surface-alt cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5">
                             <span className="rounded-lg bg-kd-surface-alt text-kd-primary font-bold text-[10px] px-2 py-0.5">{t("studentClassUi.module")} {mIdx + 1}
@@ -1603,7 +1603,7 @@ export function StudentClassDetail({
 
                         {/* Lessons inside Module */}
                         {isExpanded && (
-                          <div className="divide-y divide-slate-100 bg-kd-surface">
+                          <div className="divide-y divide-kd-border bg-kd-surface">
                             {mod.lessons.map((lesson, lIdx) => {
                               const isBusy = busyLessonId === lesson.id;
                               return (
@@ -1672,7 +1672,7 @@ export function StudentClassDetail({
                   <p className="text-xs text-kd-text-muted">{t("studentClassUi.assignedQuizzesHint")}</p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-slate-50/60 p-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-kd-border bg-kd-bg p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-kd-surface-alt text-kd-primary">
                       <ClipboardList className="size-4.5" />
@@ -1839,7 +1839,7 @@ export function StudentClassDetail({
                   <div className="relative flex size-24 shrink-0 items-center justify-center">
                     <svg className="size-full -rotate-90" viewBox="0 0 36 36">
                       <path
-                        className="text-slate-100"
+                        className="text-kd-surface-alt"
                         strokeWidth="3.5"
                         stroke="currentColor"
                         fill="none"
@@ -2047,7 +2047,7 @@ export function StudentClassDetail({
                           <div
                             key={lesson.id}
                             className={`space-y-3 rounded-xl border p-4 transition ${
-                              lesson.isCompleted ? "border-emerald-200 bg-emerald-50/30" : "border-kd-border bg-slate-50/60"
+                              lesson.isCompleted ? "border-kd-success/30 bg-kd-success/10" : "border-kd-border bg-kd-bg"
                             }`}
                           >
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
@@ -2082,13 +2082,13 @@ export function StudentClassDetail({
                                 disabled={isBusy}
                                 className={
                                   lesson.isCompleted
-                                    ? "bg-kd-surface text-emerald-700"
+                                    ? "bg-kd-surface text-kd-success"
                                     : "bg-kd-primary text-kd-primary-fg hover:bg-kd-primary-hover"
                                 }
                                 onClick={() => handleToggleComplete(lesson)}
                               >
                                 {lesson.isCompleted ? (
-                                  <CheckCircle2 className="mr-1.5 size-4 text-emerald-600" />
+                                  <CheckCircle2 className="mr-1.5 size-4 text-kd-success" />
                                 ) : (
                                   <Circle className="mr-1.5 size-4" />
                                 )}
@@ -2170,7 +2170,7 @@ export function StudentClassDetail({
                                       </div>
 
                                       {notePreview ? (
-                                        <div className="rounded-md border border-amber-100 bg-amber-50/50 px-3 py-2 text-[11px] text-kd-text whitespace-pre-wrap line-clamp-3">
+                                        <div className="rounded-md border border-amber-100 bg-amber-50/50 px-3 py-2 text-[11px] text-kd-text whitespace-pre-wrap line-clamp-3 dark:border-amber-900 dark:bg-amber-950/30">
                                           {notePreview}
                                         </div>
                                       ) : null}
@@ -2390,7 +2390,7 @@ export function StudentClassDetail({
             </DialogHeader>
             <div className="space-y-3 py-2 text-sm">
               {checkoutSession?.testModeNotice ? (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 text-xs">
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 text-xs dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
                   {checkoutSession.testModeNotice}
                 </div>
               ) : null}
@@ -2533,7 +2533,7 @@ export function StudentClassDetail({
                 <span>{noteViewer?.title}</span>
               </DialogTitle>
             </DialogHeader>
-            <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-amber-100 bg-amber-50/40 p-4 text-sm text-kd-text whitespace-pre-wrap leading-relaxed">
+            <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-amber-100 bg-amber-50/40 p-4 text-sm text-kd-text whitespace-pre-wrap leading-relaxed dark:border-amber-900 dark:bg-amber-950/30">
               {noteViewer?.body}
             </div>
             <DialogFooter>
