@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -20,6 +23,19 @@ import { plainFromHtml } from "@/lib/public-catalog";
 import type { HomepageFeaturedCourse } from "@/lib/public-quizzes";
 import { cn } from "@/lib/utils";
 import { localize, mediaUrl, type LocalizedText } from "@/types/quiz";
+
+const courseThumbnails: Partial<Record<string, string>> = {
+  "6df67981-e4bb-588c-a226-da327ce32a95": "aat-sri-lanka-financial-accounting",
+  "fad9024c-5487-524b-8a23-0e7cc8235a42": "aat-sri-lanka-management-accounting",
+  "65c8675f-430f-5200-a86e-72d069f8d080": "cima-ba2-management-accounting",
+  "ab8034fb-f949-545c-8615-1caed5d70c97": "cima-ba3-financial-accounting",
+  "568b4874-3442-5fcf-bb7c-963650cf3270": "jlpt-n5-complete-guide",
+  "dc3e48a5-2b13-597f-8850-9025900f88c0": "jlpt-n5-grammar-listening",
+  "b7f07837-26fa-59db-a2f9-431e19f153ce": "jlpt-n5-kana-vocabulary",
+  "6139db4b-2158-553d-a548-1b5a938197b6": "topik-i-korean-foundations",
+  "83830305-02d5-5ac5-a4b7-92e6023acdcd": "topik-i-mini-mock-exam",
+  "1db37b9d-7583-5a76-96c7-c2d7c4fa0827": "topik-i-reading-listening",
+};
 
 function formatStartDate(iso: string | null | undefined, locale: Locale): string | null {
   if (!iso) return null;
@@ -93,6 +109,9 @@ export function CourseMarketplaceCard({
   onToggleWishlist,
 }: CourseMarketplaceCardProps) {
   const { locale, t } = useI18n();
+  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
+  const thumbnail = courseThumbnails[course.id];
+  const showThumbnail = thumbnail && thumbnail !== failedThumbnail;
 
   const title = localize(course.title as LocalizedText, locale) || t("courseUi.course");
   const rawDesc = plainFromHtml(
@@ -165,15 +184,26 @@ export function CourseMarketplaceCard({
           href={detailsHref}
           aria-label={t("courseUi.detailsFor").replace("{title}", () => title)}
           className={cn(
-            "flex size-full flex-col justify-between bg-gradient-to-br p-4 text-white transition-transform duration-300 group-hover:scale-[1.02]",
+            "relative flex size-full flex-col justify-between bg-gradient-to-br p-4 text-white transition-transform duration-300 group-hover:scale-[1.02]",
             artwork.bgClass,
           )}
         >
-          <div className="flex items-center justify-between gap-2">
+          {showThumbnail ? (
+            <Image
+              src={`/media/course-thumbnails/${thumbnail}.webp`}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 353px, (min-width: 1024px) calc(33.33vw - 74px), (min-width: 768px) calc(50vw - 66px), (min-width: 640px) calc(100vw - 82px), calc(100vw - 66px)"
+              className="object-cover"
+              onError={() => setFailedThumbnail(thumbnail)}
+            />
+          ) : null}
+
+          <div className="relative flex items-center justify-between gap-2">
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide uppercase backdrop-blur-xs",
-                learningType === "LIVE"
+                learningType === "LIVE" || showThumbnail
                   ? "bg-black/55 text-white"
                   : "bg-white/15 text-slate-100",
               )}
@@ -185,31 +215,40 @@ export function CourseMarketplaceCard({
             </span>
           </div>
 
-          <div className="my-auto flex items-center gap-3 py-1">
-            <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"
-              style={{ color: artwork.accentHex }}
-            >
-              <ArtworkIcon className="size-6" aria-hidden />
-            </div>
-            <div className="min-w-0">
-              <span
-                className="block font-mono text-[10px] font-semibold tracking-wider uppercase"
+          {!showThumbnail && (
+            <div className="my-auto flex items-center gap-3 py-1">
+              <div
+                className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"
                 style={{ color: artwork.accentHex }}
               >
-                {artwork.tag === null
-                  ? "Python · AI"
-                  : artwork.tag === "courseUi.structuredCourse" && targetClass?.subject
-                    ? targetClass.subject
-                    : t(artwork.tag)}
-              </span>
-              <span className="line-clamp-2 font-[family-name:var(--font-jakarta)] text-sm font-bold leading-snug text-white">
-                {title}
-              </span>
+                <ArtworkIcon className="size-6" aria-hidden />
+              </div>
+              <div className="min-w-0">
+                <span
+                  className="block font-mono text-[10px] font-semibold tracking-wider uppercase"
+                  style={{ color: artwork.accentHex }}
+                >
+                  {artwork.tag === null
+                    ? "Python · AI"
+                    : artwork.tag === "courseUi.structuredCourse" && targetClass?.subject
+                      ? targetClass.subject
+                      : t(artwork.tag)}
+                </span>
+                <span className="line-clamp-2 font-[family-name:var(--font-jakarta)] text-sm font-bold leading-snug text-white">
+                  {title}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex items-center justify-between text-[11px] text-slate-200/90">
+          <div
+            className={cn(
+              "flex items-center justify-between text-[11px]",
+              showThumbnail
+                ? "relative -mx-4 -mb-4 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-6 text-white"
+                : "text-slate-200/90",
+            )}
+          >
             <span>{languages.join(" · ")}</span>
             {course.lessonsCount && course.lessonsCount > 0 ? (
               <span>{course.lessonsCount} {t(course.lessonsCount === 1 ? "courseUi.lesson" : "courseUi.lessons")}</span>
