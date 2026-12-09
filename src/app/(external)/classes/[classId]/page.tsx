@@ -92,6 +92,10 @@ export default async function StudentClassDetailPage({
               : "",
         );
         const plan = overview.feePlans?.[0];
+        const deliveryModes = new Set(overview.schedules.map((schedule) => schedule.locationType));
+        const isOnsite = deliveryModes.has("PHYSICAL");
+        const isBlended = deliveryModes.has("HYBRID") || (isOnsite && deliveryModes.has("ONLINE"));
+        const courseMode = isBlended ? "blended" : isOnsite ? "onsite" : "online";
 
         return {
           "@context": "https://schema.org",
@@ -122,7 +126,7 @@ export default async function StudentClassDetailPage({
               hasCourseInstance: {
                 "@type": "CourseInstance",
                 name: classTitle,
-                courseMode: overview.schedules.length > 0 ? "online" : "onsite",
+                courseMode,
                 ...(overview.startDate ? { startDate: overview.startDate } : {}),
                 instructor: {
                   "@type": "Person",
