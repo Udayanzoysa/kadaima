@@ -1,11 +1,11 @@
 import { Geist, Geist_Mono, Inter, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 
-/** Body UI font — swap without competing for LCP preload bandwidth. */
+/** Preload the default body font so the catalog's first text can render sooner. */
 export const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist",
   display: "swap",
-  preload: false,
+  preload: true,
 });
 
 /** Marketplace body font (Inter) with clean multilingual readability. */
@@ -16,13 +16,12 @@ export const inter = Inter({
   preload: false,
 });
 
-/** Marketplace headings font (Plus Jakarta Sans). */
+/** Marketplace headings font (Plus Jakarta Sans variable font). */
 export const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
   variable: "--font-jakarta",
   display: "swap",
-  preload: true,
+  preload: false,
 });
 
 /** Public quiz headings — preserved for quiz portal routes. */

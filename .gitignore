@@ -39,6 +39,8 @@ read.md
 # whatsapp-web.js local session cache (created by whatsapp-bot.js)
 .wwebjs_auth/
 .wwebjs_cache/
+.vscode/
+.wwebjs_cache/
 
 # typescript
 *.tsbuildinfo

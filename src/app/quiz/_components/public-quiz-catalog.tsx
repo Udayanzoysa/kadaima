@@ -12,7 +12,6 @@ import {
   Car,
   ChevronDown,
   FilterX,
-  Flame,
   Globe,
   GraduationCap,
   type LucideIcon,
@@ -103,6 +102,12 @@ function moduleLabel(mod: CatalogQuiz["module"], locale: string) {
 function courseKind(course: CatalogQuiz["course"]): CourseKind {
   return courseKindFromTitle(course.title);
 }
+function courseCategoryId(group: Pick<CourseGroup, 'courseId' | 'kind' | 'courseTitle'>): string {
+  if (group.kind === 'other') return 'course:' + group.courseId;
+  if (group.kind === 'accounting') return /\baat\b/i.test(group.courseTitle) ? 'aat' : 'cima';
+  return group.kind;
+}
+
 
 function courseSectionSubtitle(kind: CourseKind, t: (key: string) => string): string {
   return t(courseSectionSubtitleKey(kind));
@@ -408,47 +413,40 @@ export function PublicQuizCatalog({
   const [activePill, setActivePill] = useState<string>("all");
 
   const categoryPills = useMemo(() => {
-    const drivingCount = byCourse.find((c) => c.kind === "driving")?.items.length ?? 12;
-    const olCount = byCourse.find((c) => c.kind === "ol")?.items.length ?? 86;
-    const alCount = byCourse.find((c) => c.kind === "al")?.items.length ?? 64;
-    const schoolCount =
-      byCourse
-        .filter((c) => c.kind === "other" || c.kind === "scholarship")
-        .reduce((sum, c) => sum + c.items.length, 0) || 48;
-    const popularCount = Math.min(20, quizzes.length || 20);
-    const newCount = 8;
-
+    const grouped = new Map<string, { label: string; count: number; icon: LucideIcon }>();
+    for (const group of byCourse) {
+      const id = courseCategoryId(group);
+      const label =
+        group.kind === "scholarship" ? "G.C.E. Scholarship" :
+        group.kind === "ol" ? "G.C.E. O/L" :
+        group.kind === "al" ? "G.C.E. A/L" :
+        group.kind === "driving" ? t("public.nav.drivingLicense") :
+        group.kind === "accounting" ? (id === "aat" ? "AAT" : "CIMA") :
+        group.kind === "korean" ? "Korean Exam" :
+        group.kind === "japanese" ? "Japanese Exam" :
+        group.kind === "government" ? "Government Exams" : group.courseTitle;
+      const current = grouped.get(id);
+      grouped.set(id, {
+        label,
+        count: (current?.count ?? 0) + group.items.length,
+        icon: group.kind === "driving" ? Car : group.kind === "scholarship" ? School : group.kind === "ol" || group.kind === "al" ? GraduationCap : group.kind === "korean" || group.kind === "japanese" ? Globe : BookOpen,
+      });
+    }
     return [
-      { id: "driving", label: t("public.nav.drivingLicense"), count: drivingCount, icon: Car },
-      { id: "ol", label: "G.C.E. O/L", count: olCount, icon: GraduationCap },
-      { id: "al", label: "G.C.E. A/L", count: alCount, icon: GraduationCap },
-      { id: "school", label: t("quizUi.school"), count: schoolCount, icon: BookOpen },
-      { id: "popular", label: t("quizUi.popular"), count: popularCount, icon: Star },
-      { id: "new", label: t("public.newBadge"), count: newCount, icon: Flame },
+      { id: "all", label: t("quizUi.allLevels"), count: quizzes.length, icon: BookOpen },
+      ...Array.from(grouped, ([id, item]) => ({ id, ...item })),
     ];
-  }, [byCourse, quizzes.length, t]);
-
+  }, [byCourse, quizzes.length, locale, t]);
   const filteredCourses = useMemo(() => {
     let result = byCourse;
 
-    // Filter by Level
     if (selectedLevel !== "all") {
-      result = result.filter((c) => c.kind === selectedLevel);
+      result = result.filter((group) => group.kind === selectedLevel);
     }
 
-    // Filter by Active Category Pill
     if (activePill !== "all") {
-      if (activePill === "driving") {
-        result = result.filter((c) => c.kind === "driving");
-      } else if (activePill === "ol") {
-        result = result.filter((c) => c.kind === "ol");
-      } else if (activePill === "al") {
-        result = result.filter((c) => c.kind === "al");
-      } else if (activePill === "school") {
-        result = result.filter((c) => c.kind === "other" || c.kind === "scholarship");
-      }
+      result = result.filter((group) => courseCategoryId(group) === activePill);
     }
-
     // Filter by Search Query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -499,23 +497,15 @@ export function PublicQuizCatalog({
           ) : null}
         </div>
         <select
-          value={selectedLevel}
+          value={activePill}
           onChange={(e) => {
-            setSelectedLevel(e.target.value);
-            if (e.target.value !== "all") {
-              setActivePill(e.target.value);
-            } else {
-              setActivePill("all");
-            }
+            setActivePill(e.target.value);
+            setSelectedLevel("all");
           }}
           aria-label={t("quizUi.level")}
           className="h-11 cursor-pointer rounded-lg border border-kd-border bg-kd-bg px-3 text-sm font-medium text-kd-text focus:border-kd-primary focus:outline-hidden"
         >
-          <option value="all">{t("quizUi.allLevels")}</option>
-          <option value="driving">{t("public.nav.drivingLicense")}</option>
-          <option value="ol">G.C.E. O/L</option>
-          <option value="al">G.C.E. A/L</option>
-          <option value="scholarship">{t("public.nav.grade5Scholarship")}</option>
+          {categoryPills.map((pill) => <option key={pill.id} value={pill.id}>{pill.label}</option>)}
         </select>
       </div>
 
@@ -529,13 +519,9 @@ export function PublicQuizCatalog({
               type="button"
               aria-pressed={isActive}
               onClick={() => {
-                const next = isActive ? "all" : pill.id;
+                const next = isActive && pill.id !== "all" ? "all" : pill.id;
                 setActivePill(next);
-                if (next === "driving" || next === "ol" || next === "al") {
-                  setSelectedLevel(next);
-                } else if (next === "all") {
-                  setSelectedLevel("all");
-                }
+                setSelectedLevel("all");
               }}
               className={cn(
                 "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-kd-primary/40",

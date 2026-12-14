@@ -19,7 +19,11 @@ const nextConfig = {
       { protocol: "http", hostname: "localhost", port: "5425", pathname: "/uploads/**" },
       { protocol: "http", hostname: "127.0.0.1", port: "5425", pathname: "/uploads/**" },
       { protocol: "https", hostname: "api.kadaima.com", pathname: "/uploads/**" },
-      // New VPS (temporary HTTP until DNS/SSL for api.kadaima.com points here)
+      { protocol: "https", hostname: "kadaima.com", pathname: "/uploads/**" },
+      { protocol: "http", hostname: "77.216.165.57", pathname: "/uploads/**" },
+      { protocol: "http", hostname: "77.216.165.57", pathname: "/api-backend/uploads/**" },
+      { protocol: "http", hostname: "77.216.165.57", port: "4000", pathname: "/uploads/**" },
+      // Legacy VPS
       { protocol: "http", hostname: "84.247.138.71", port: "4000", pathname: "/uploads/**" },
     ],
   },

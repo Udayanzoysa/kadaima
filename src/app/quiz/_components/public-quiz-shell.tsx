@@ -148,6 +148,7 @@ export function PublicQuizShell({
 
   const isQuizSurface = pathname === "/quiz" || pathname.startsWith("/quiz/") || pathname.startsWith("/results/");
   const coursesActive = pathname === "/" || pathname.startsWith("/courses") || activeNav === "courses";
+  const quizzesActive = pathname === "/quiz" || pathname.startsWith("/quiz/") || pathname.startsWith("/results/") || activeNav === "quiz";
   const teachersActive = pathname === "/teachers" || pathname.startsWith("/t/");
   const learningLinks = [
     { href: "/classes", label: t("public.nav.myClasses"), icon: GraduationCap, id: "classes" },
@@ -226,6 +227,13 @@ export function PublicQuizShell({
                 aria-current={pathname === "/courses" ? "page" : undefined}
               >
                 {t("customer.courses")}
+              </Link>
+              <Link
+                href="/quiz"
+                className={cn(navLinkClass, navStateClass(quizzesActive))}
+                aria-current={quizzesActive ? "page" : undefined}
+              >
+                {t("public.breadcrumbQuizzes") || "Quizzes"}
               </Link>
               <Link
                 href="/teachers"
@@ -340,6 +348,13 @@ export function PublicQuizShell({
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {t("customer.courses")}
+                  </Link>
+                  <Link
+                    href="/quiz"
+                    className={cn(navLinkClass, navStateClass(quizzesActive))}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t("public.breadcrumbQuizzes") || "Quizzes"}
                   </Link>
                   <Link
                     href="/teachers"

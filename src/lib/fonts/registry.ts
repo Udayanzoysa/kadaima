@@ -1,7 +1,6 @@
 import {
   DM_Sans,
   Figtree,
-  Inter,
   JetBrains_Mono,
   Lora,
   Merriweather,
@@ -17,19 +16,12 @@ import {
 
 import { GeistPixelSquare } from "geist/font/pixel";
 
-import { geist, geistMono, outfit } from "./core";
+import { geist, geistMono, inter, outfit } from "./core";
 import type { FontKey } from "./keys";
 
 export type { FontKey } from "./keys";
 export { FONT_KEYS } from "./keys";
 export { coreFontVars } from "./core";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  preload: false,
-});
 
 const notoSans = Noto_Sans({
   subsets: ["latin"],

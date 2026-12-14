@@ -114,7 +114,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-kd-border bg-kd-surface-alt p-1">
         {(["EMAIL", "SMS"] as const).map((value) => (
           <button
             key={value}
@@ -123,7 +123,7 @@ export function ForgotPasswordForm() {
             onClick={() => form.setValue("channel", value, { shouldValidate: true })}
             className={cn(
               "rounded-lg px-3 py-2 text-sm font-medium transition",
-              channel === value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-slate-800",
+              channel === value ? "bg-kd-surface text-kd-text shadow-sm" : "text-kd-text-muted hover:bg-kd-surface hover:text-kd-text",
             )}
           >
             {value === "EMAIL" ? t("customerAuth.email") : "SMS"}

@@ -1,7 +1,7 @@
 import type { LocalizedText } from "@/types/quiz";
 import { localize } from "@/types/quiz";
 
-export type CourseKind = "scholarship" | "ol" | "al" | "driving" | "other";
+export type CourseKind = "scholarship" | "ol" | "al" | "driving" | "accounting" | "korean" | "japanese" | "government" | "other";
 
 const COURSE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -25,21 +25,28 @@ export function courseKindFromTitle(title: LocalizedText | string | null | undef
       ? String((title as LocalizedText).en ?? "")
       : String(title ?? "");
   const t = enTitle.toLowerCase();
-  if (t.includes("scholarship")) return "scholarship";
+  if (t.includes("scholarship") || t.includes("grade 3 english practice")) return "scholarship";
   if (t.includes("ordinary") || t.includes("(o/l)") || /\bo\/l\b/.test(t)) return "ol";
   if (t.includes("advanced") || t.includes("(a/l)") || /\ba\/l\b/.test(t)) return "al";
   if (t.includes("driving") || t.includes("licence") || t.includes("license")) return "driving";
+  if (t.includes("aat") || t.includes("cima")) return "accounting";
+  if (t.includes("topik") || t.includes("korean")) return "korean";
+  if (t.includes("jlpt") || t.includes("japanese") || t.includes("japan exam")) return "japanese";
+  if (t.includes("government competitive") || t.includes("efficiency bar")) return "government";
   return "other";
 }
 
 export function categoryRankFromKind(kind: CourseKind): number {
   // Full catalog (/quiz): keep a stable exam-type order. Home uses admin homepage config instead.
-  if (kind === "ol") return 0;
-  if (kind === "al") return 1;
-  if (kind === "driving") return 2;
-  if (kind === "other") return 3;
-  if (kind === "scholarship") return 4;
-  return 5;
+  if (kind === "scholarship") return 0;
+  if (kind === "ol") return 1;
+  if (kind === "al") return 2;
+  if (kind === "driving") return 3;
+  if (kind === "accounting") return 4;
+  if (kind === "korean") return 5;
+  if (kind === "japanese") return 6;
+  if (kind === "government") return 7;
+  return 8;
 }
 
 export function shortCourseLabel(title: LocalizedText | string | null | undefined, locale: string): string {
@@ -49,6 +56,10 @@ export function shortCourseLabel(title: LocalizedText | string | null | undefine
   }
   if (kind === "ol") return "G.C.E. O/L";
   if (kind === "al") return "G.C.E. A/L";
+  if (kind === "accounting") return /\baat\b/i.test(typeof title === "string" ? title : title?.en ?? "") ? "AAT" : "CIMA";
+  if (kind === "korean") return "Korean Exam";
+  if (kind === "japanese") return "Japanese Exam";
+  if (kind === "government") return "Government Exams";
   if (kind === "driving") {
     return locale === "si" ? "රියදුරු බලපත්‍ර" : locale === "ta" ? "ஓட்டுநர் உரிமம்" : "Driving Licence Exam";
   }

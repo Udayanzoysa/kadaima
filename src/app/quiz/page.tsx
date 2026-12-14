@@ -9,7 +9,7 @@ import { localize, plainTextFromLocalized, type LocalizedText } from "@/types/qu
 import { PublicQuizCatalog } from "./_components/public-quiz-catalog";
 
 const title = "Practice Quizzes";
-const description = `Browse practice quizzes by exam category on ${APP_CONFIG.name} — Scholarship, O/L, A/L, Driving Licence, and more.`;
+const description = `Browse practice quizzes on ${APP_CONFIG.name}: G.C.E. Scholarship, O/L and A/L, Driving Licence, AAT, Korean TOPIK, Japanese JLPT, government exams, and more.`;
 
 export const metadata: Metadata = buildPageMetadata({
   title,
