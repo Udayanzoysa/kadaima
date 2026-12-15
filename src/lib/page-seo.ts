@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { absoluteUrl } from "@/lib/site-url";
+import type { SupportedLocale } from "@/types/quiz";
 
 export type BuildPageMetadataInput = {
   /** Browser / SERP title segment (root template adds `| SiteName` unless `absoluteTitle`). */
@@ -213,6 +214,7 @@ export function jsonLdQuizPage(input: {
   image?: string | null;
   siteName?: string;
   timeRequiredMinutes?: number | null;
+  language?: SupportedLocale;
 }) {
   const url = absoluteUrl(input.path);
   return [
@@ -228,7 +230,7 @@ export function jsonLdQuizPage(input: {
       description: input.description,
       url,
       learningResourceType: "Quiz",
-      inLanguage: ["en", "si", "ta"],
+      inLanguage: input.language ?? ["en", "si", "ta"],
       isAccessibleForFree: true,
       provider: {
         "@type": "Organization",

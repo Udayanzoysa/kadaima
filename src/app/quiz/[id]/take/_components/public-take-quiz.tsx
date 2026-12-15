@@ -40,6 +40,7 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicQuizTranslation } from "@/hooks/use-public-quiz-translation";
 import { useResilientTimer, type HeartbeatResponse } from "@/hooks/use-resilient-timer";
 import { deleteClientCookie, getClientCookie } from "@/lib/cookie.client";
 import {
@@ -56,6 +57,7 @@ import {
 import { type Locale } from "@/lib/i18n";
 import { PUBLIC_BRAND } from "@/lib/public-brand";
 import { courseKindFromTitle } from "@/lib/public-catalog";
+import { CHAUFFEUR_QUIZ_ID, publicQuizLanguageHref } from "@/lib/public-quiz-locales";
 import { safeJson } from "@/lib/safe-json";
 import { cn } from "@/lib/utils";
 import { type AttemptDetail, localize, normalizeQuizLanguages, type SupportedLocale } from "@/types/quiz";
@@ -64,7 +66,13 @@ export function PublicTakeQuiz() {
   const params = useParams<{ id: string }>();
   const quizId = params.id;
   const router = useRouter();
-  const { t, locale, setLocale } = useI18n();
+  const { t: translateSite, locale, setLocale } = useI18n();
+  const isChauffeurQuiz = quizId === CHAUFFEUR_QUIZ_ID;
+  const [contentLocale, setContentLocale] = useState<SupportedLocale>("en");
+  const [requestedLocale, setRequestedLocale] = useState<SupportedLocale>();
+  const t = usePublicQuizTranslation(requestedLocale, translateSite);
+  const siteLocaleRef = useRef(locale);
+  siteLocaleRef.current = locale;
 
   const [attempt, setAttempt] = useState<AttemptDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -241,7 +249,7 @@ export function PublicTakeQuiz() {
     if (startRequestedRef.current) return;
     startRequestedRef.current = true;
 
-    (async () => {
+    void (async () => {
       try {
         const token = getClientCookie("session_token");
         if (token) {
@@ -508,24 +516,34 @@ export function PublicTakeQuiz() {
   const quizLanguagesKey = attempt
     ? normalizeQuizLanguages(attempt.quiz.languages, attempt.quiz.language).join(",")
     : "en";
-  const quizLanguages = quizLanguagesKey.split(",") as SupportedLocale[];
-  const [contentLocale, setContentLocale] = useState<SupportedLocale>("en");
+  const quizLanguages = useMemo(() => quizLanguagesKey.split(",") as SupportedLocale[], [quizLanguagesKey]);
+  const activeAttemptId = attempt?.id;
 
-  // Initialize content language from quiz + UI preference (do not overwrite global locale).
+  // A language-specific quiz page can override the initial content language for this attempt.
   useEffect(() => {
-    if (!attempt) return;
-    const preferred = quizLanguages.includes(locale as SupportedLocale)
-      ? (locale as SupportedLocale)
-      : quizLanguages[0];
+    if (!activeAttemptId) return;
+    const requested = isChauffeurQuiz ? new URLSearchParams(window.location.search).get("lang") : null;
+    const validRequestedLocale = quizLanguages.find((language) => language === requested);
+    const siteLocale = siteLocaleRef.current;
+    const preferred = validRequestedLocale ?? (quizLanguages.includes(siteLocale) ? siteLocale : quizLanguages[0]);
+    setRequestedLocale(validRequestedLocale);
     setContentLocale(preferred);
-  }, [attempt?.id, quizLanguagesKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeAttemptId, isChauffeurQuiz, quizLanguages]);
 
   const handleContentLocaleChange = (next: Locale) => {
     if (!quizLanguages.includes(next)) return;
+    if (isChauffeurQuiz) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", next);
+      window.history.replaceState(null, "", url);
+      setRequestedLocale(next);
+    } else {
+      setLocale(next);
+    }
     setContentLocale(next);
-    setLocale(next);
   };
 
+  const contentLang = isChauffeurQuiz ? contentLocale : undefined;
   const isDriving = courseKindFromTitle(attempt?.quiz.course.title) === "driving";
   const pageClass = isDriving ? "public-legacy-theme text-slate-900" : "public-site-theme bg-kd-bg text-kd-text";
   const pageStyle = isDriving ? { background: PUBLIC_BRAND.pageBg } : undefined;
@@ -650,12 +668,13 @@ export function PublicTakeQuiz() {
             <BrandLogo className="h-7 w-auto shrink-0" priority />
             <div className={cn("min-w-0 border-l pl-4", isDriving ? "border-slate-200" : "border-kd-border")}>
               <h1
+                lang={contentLang}
                 className={cn("truncate text-base font-bold", !isDriving && "font-[family-name:var(--font-jakarta)]")}
                 style={{ color: primaryColor }}
               >
                 {localize(attempt.quiz.title, contentLocale)}
               </h1>
-              <p className={cn("truncate text-xs", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
+              <p lang={contentLang} className={cn("truncate text-xs", isDriving ? "text-slate-500" : "text-kd-text-muted")}>
                 {localize(attempt.quiz.course.title, contentLocale)}
               </p>
             </div>
@@ -731,7 +750,7 @@ export function PublicTakeQuiz() {
         <div className={cn("flex items-center gap-2 py-2.5", isDriving ? "px-3" : "public-container")}>
           <button
             type="button"
-            onClick={() => router.push(`/quiz/${quizId}`)}
+            onClick={() => router.push(publicQuizLanguageHref(quizId, contentLang ?? "en"))}
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full",
               isDriving ? "text-slate-600 hover:bg-slate-100" : "text-kd-text-muted hover:bg-kd-surface-alt",
@@ -863,6 +882,7 @@ export function PublicTakeQuiz() {
                 <section
                   key={question.id}
                   id={`question-${question.id}`}
+                  lang={contentLang}
                   className={cn(
                     "scroll-mt-24 rounded-2xl border border-l-[3px] p-5 transition lg:scroll-mt-28",
                     isDriving
@@ -961,6 +981,7 @@ export function PublicTakeQuiz() {
                           Section {sectionIndex + 1}
                         </p>
                         <p
+                          lang={contentLang}
                           className={cn(
                             "mt-1.5 whitespace-pre-wrap text-sm font-semibold leading-relaxed md:text-[15px]",
                             isDriving ? "text-slate-800" : "text-kd-text",

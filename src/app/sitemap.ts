@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
-import { fetchPublicCourseCatalog } from "@/lib/public-quizzes";
+import { CHAUFFEUR_QUIZ_ID, getPublicQuizLanguageLinks } from "@/lib/public-quiz-locales";
+import { type CatalogQuiz, fetchPublicCourseCatalog } from "@/lib/public-quizzes";
 import { fetchPublicTeachers } from "@/lib/public-teachers";
 import { absoluteUrl } from "@/lib/site-url";
 
-type PublishedQuizRow = {
-  id: string;
+type PublishedQuizRow = Pick<CatalogQuiz, "id" | "language" | "languages" | "title" | "description"> & {
   updatedAt?: string | null;
   course?: { id?: string | null; updatedAt?: string | null } | null;
 };
@@ -76,12 +76,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const quizEntries: MetadataRoute.Sitemap = quizzes
     .filter((q) => typeof q.id === "string" && q.id.length > 0)
-    .map((q) => ({
-      url: absoluteUrl(`/quiz/${q.id}`),
-      lastModified: parseDateOrNow(q.updatedAt, now),
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    }));
+    .flatMap((q) => {
+      const quizEntry = {
+        url: absoluteUrl(`/quiz/${q.id}`),
+        lastModified: parseDateOrNow(q.updatedAt, now),
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+      };
+      if (q.id !== CHAUFFEUR_QUIZ_ID) return [quizEntry];
+
+      const languageLinks = getPublicQuizLanguageLinks(q.id, q);
+      const localizedEntries = [languageLinks.si, languageLinks.ta]
+        .filter((path): path is string => Boolean(path))
+        .map((path) => ({ ...quizEntry, url: absoluteUrl(path) }));
+
+      return [quizEntry, ...localizedEntries];
+    });
 
   const courseIds = new Set<string>();
   for (const q of quizzes) {

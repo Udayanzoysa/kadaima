@@ -19,12 +19,14 @@ import { RichHtml } from "@/components/ui/rich-text-editor";
 import { Spinner } from "@/components/ui/spinner";
 import { APP_CONFIG } from "@/config/app-config";
 import { useI18n } from "@/hooks/use-i18n";
+import { usePublicQuizTranslation } from "@/hooks/use-public-quiz-translation";
 import { deleteClientCookie, getClientCookie } from "@/lib/cookie.client";
 import { clearGuestLead, ensureGuestSessionId, getOrCreateGuestLead, saveGuestLead } from "@/lib/guest-session";
+import { LOCALES } from "@/lib/i18n";
 import { PUBLIC_HERO_GLOW_CLASS, PUBLIC_HERO_GRADIENT_CLASS } from "@/lib/public-brand";
 import { courseKindFromTitle } from "@/lib/public-catalog";
 import { cn } from "@/lib/utils";
-import { type LocalizedText, localize } from "@/types/quiz";
+import { type LocalizedText, localize, type SupportedLocale } from "@/types/quiz";
 
 import { PublicQuizShell } from "../../_components/public-quiz-shell";
 
@@ -34,6 +36,8 @@ const QuizUnlockModal = dynamic(() => import("../../_components/quiz-unlock-moda
 
 export interface PublicQuizDetailData {
   id: string;
+  language?: SupportedLocale;
+  languages?: SupportedLocale[];
   title: LocalizedText;
   description: LocalizedText | null;
   durationMinutes: number;
@@ -57,12 +61,21 @@ interface AuthUser {
 
 const SL_MOBILE = /^07\d{8}$/;
 
-export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQuizDetailData | null } = {}) {
+type PublicQuizDetailProps = {
+  initialQuiz?: PublicQuizDetailData | null;
+  contentLanguage?: SupportedLocale;
+  languageLinks?: Partial<Record<SupportedLocale, string>>;
+};
+
+export function PublicQuizDetail({ initialQuiz = null, contentLanguage, languageLinks }: PublicQuizDetailProps = {}) {
   const params = useParams<{ id: string }>();
   const quizId = params.id;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { locale, t } = useI18n();
+  const { locale, t: translateSite } = useI18n();
+  const t = usePublicQuizTranslation(contentLanguage, translateSite);
+  const quizLocale = contentLanguage ?? locale;
+  const takeHref = `/quiz/${quizId}/take${contentLanguage ? `?lang=${contentLanguage}` : ""}`;
 
   const [quiz, setQuiz] = useState<PublicQuizDetailData | null>(initialQuiz);
   const [loading, setLoading] = useState(!initialQuiz);
@@ -209,7 +222,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
       const attempt = await res.json();
       sessionStorage.setItem(`auth_attempt_${quizId}`, attempt.id);
       sessionStorage.removeItem(`guest_attempt_${quizId}`);
-      router.push(`/quiz/${quizId}/take`);
+      router.push(takeHref);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("public.couldNotStart"));
       setStarting(false);
@@ -261,7 +274,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
       const attempt = await res.json();
       sessionStorage.setItem(`guest_attempt_${quizId}`, attempt.id);
       sessionStorage.removeItem(`auth_attempt_${quizId}`);
-      router.push(`/quiz/${quizId}/take`);
+      router.push(takeHref);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("public.couldNotStart"));
       setStarting(false);
@@ -290,8 +303,9 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
     );
   }
 
-  const courseTitle = localize(quiz.course.title as LocalizedText, locale);
-  const moduleTitle = quiz.module ? localize(quiz.module.title as LocalizedText, locale) : null;
+  const courseTitle = localize(quiz.course.title, quizLocale);
+  const moduleTitle = localize(quiz.module?.title, quizLocale);
+  const description = localize(quiz.description, quizLocale);
   const headingClass = isDriving
     ? "font-[family-name:var(--font-outfit)] text-slate-900"
     : "font-[family-name:var(--font-jakarta)] text-kd-text";
@@ -311,7 +325,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             : "public-container flex-1 py-5 sm:py-7"
         }
       >
-        <p className={cn("mb-4 text-sm", mutedClass)}>
+        <p lang={contentLanguage} className={cn("mb-4 text-sm", mutedClass)}>
           {courseTitle}
           {moduleTitle ? (
             <>
@@ -320,6 +334,31 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             </>
           ) : null}
         </p>
+
+        {languageLinks && (
+          <nav aria-label={t("customer.changeLanguage")} className="mb-4 flex flex-wrap gap-2">
+            {LOCALES.map(({ code, label }) => {
+              const href = languageLinks[code];
+              if (!href) return null;
+              const active = code === contentLanguage;
+              return (
+                <Link
+                  key={code}
+                  href={href}
+                  hrefLang={code}
+                  lang={code}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-9 items-center rounded-lg border border-kd-border px-3 py-1.5 font-medium text-sm focus-visible:outline-2 focus-visible:outline-kd-primary focus-visible:outline-offset-2",
+                    active ? "bg-kd-primary text-kd-primary-fg" : "bg-kd-surface text-kd-text hover:bg-kd-surface-alt",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         <section
           className={
@@ -353,6 +392,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
             </span>
           )}
           <h1
+            lang={contentLanguage}
             className={cn(
               "relative mt-4 text-2xl leading-tight",
               isDriving
@@ -360,7 +400,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
                 : "font-[family-name:var(--font-jakarta)] font-bold tracking-tight text-kd-text sm:text-3xl lg:text-4xl",
             )}
           >
-            {localize(quiz.title, locale)}
+            {localize(quiz.title, quizLocale)}
           </h1>
           <div
             className={cn(
@@ -382,12 +422,12 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
           </div>
         </section>
 
-        {localize(quiz.description, locale) && (
+        {description && (
           <section className={cn("mt-5 rounded-2xl border p-5", surfaceClass)}>
             <h2 className={cn("text-sm font-semibold", headingClass)}>{t("public.description")}</h2>
-            <div className={cn("mt-2 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
+            <div lang={contentLanguage} className={cn("mt-2 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
               <RichHtml
-                html={localize(quiz.description, locale)}
+                html={description}
                 className={
                   isDriving
                     ? "prose-slate prose-headings:text-slate-900"
@@ -565,7 +605,7 @@ export function PublicQuizDetail({ initialQuiz = null }: { initialQuiz?: PublicQ
         onOpenChange={setUnlockOpen}
         quiz={{
           id: quiz.id,
-          title: localize(quiz.title, locale),
+          title: localize(quiz.title, quizLocale),
           priceLkr: quiz.priceLkr ?? null,
           legacyTheme: isDriving,
         }}
