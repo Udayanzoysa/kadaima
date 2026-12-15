@@ -38,6 +38,7 @@ import {
   shortCourseLabel,
 } from "@/lib/public-catalog";
 import type { CatalogQuiz, PublicHomepagePayload } from "@/lib/public-quizzes";
+import { getTouristGuideQuizCover } from "@/lib/tourist-guide-covers";
 import { cn } from "@/lib/utils";
 import { type LocalizedText, localize, mediaUrl } from "@/types/quiz";
 
@@ -603,7 +604,9 @@ export function PublicQuizCatalog({
                       durationMinutes={quiz.durationMinutes}
                       questionCount={quiz._count.questions}
                       viewCount={quiz._count.attempts ?? 0}
-                      coverImageUrl={mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl)}
+                      coverImageUrl={
+                        mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl) ?? getTouristGuideQuizCover(quiz.id)
+                      }
                       coverSizes={embed ? undefined : CATALOG_COVER_SIZES}
                       locked={needsUnlock(quiz)}
                       languages={quiz.languages}

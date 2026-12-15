@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { FilterX, Play } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   plainFromHtml,
 } from "@/lib/public-catalog";
 import type { CatalogQuiz } from "@/lib/public-quizzes";
+import { getTouristGuideCourseCover, getTouristGuideQuizCover } from "@/lib/tourist-guide-covers";
 import { cn } from "@/lib/utils";
 import { type LocalizedText, localize, mediaUrl } from "@/types/quiz";
 
@@ -200,6 +202,28 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
     ? "font-medium text-slate-700 hover:bg-slate-50"
     : "font-medium text-kd-text hover:bg-kd-surface-alt";
 
+  const courseCover = getTouristGuideCourseCover(courseId);
+  const courseHeading = (
+    <>
+      <h1
+        className={cn(
+          "break-words text-xl font-bold leading-[1.2] tracking-tight sm:text-3xl",
+          isDriving
+            ? "font-[family-name:var(--font-outfit)] text-[#123a6b]"
+            : "font-[family-name:var(--font-jakarta)] text-kd-text",
+        )}
+      >
+        {courseTitle}
+      </h1>
+      <p className={cn("mt-1 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
+        {sectionSubtitle(kind, t)}
+      </p>
+      <p className={cn("mt-1 text-xs font-medium", isDriving ? "text-[#1563b8]" : "text-kd-primary")}>
+        {countLabel}
+      </p>
+    </>
+  );
+
   return (
     <PublicQuizShell activeNav="quiz" legacyTheme={isDriving} standardContainer>
       <main className="public-container flex-1 py-5 sm:py-7">
@@ -223,22 +247,23 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
               : "border-kd-border bg-kd-surface",
           )}
         >
-          <h1
-            className={cn(
-              "break-words text-xl font-bold leading-[1.2] tracking-tight sm:text-3xl",
-              isDriving
-                ? "font-[family-name:var(--font-outfit)] text-[#123a6b]"
-                : "font-[family-name:var(--font-jakarta)] text-kd-text",
-            )}
-          >
-            {courseTitle}
-          </h1>
-          <p className={cn("mt-1 text-sm", isDriving ? "text-slate-600" : "text-kd-text-muted")}>
-            {sectionSubtitle(kind, t)}
-          </p>
-          <p className={cn("mt-1 text-xs font-medium", isDriving ? "text-[#1563b8]" : "text-kd-primary")}>
-            {countLabel}
-          </p>
+          {courseCover ? (
+            <div className="grid items-center gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0">{courseHeading}</div>
+              <Image
+                src={courseCover}
+                alt=""
+                width={1600}
+                height={900}
+                sizes="(min-width: 1024px) 360px, (min-width: 640px) calc(100vw - 104px), calc(100vw - 64px)"
+                loading="eager"
+                fetchPriority="high"
+                className="h-auto w-full rounded-xl"
+              />
+            </div>
+          ) : (
+            courseHeading
+          )}
         </header>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
@@ -368,7 +393,9 @@ export function CourseQuizzesView({ courseId, initialQuizzes }: { courseId: stri
                       durationMinutes={quiz.durationMinutes}
                       questionCount={quiz._count.questions}
                       viewCount={quiz._count.attempts ?? 0}
-                      coverImageUrl={mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl)}
+                      coverImageUrl={
+                        mediaUrl(quiz.coverImageUrl, APP_CONFIG.apiUrl) ?? getTouristGuideQuizCover(quiz.id)
+                      }
                       coverSizes={isDriving ? drivingCoverSizes : courseCoverSizes}
                       prioritizeCover={isDriving && index === 0}
                       locked={needsUnlock(quiz)}
