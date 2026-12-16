@@ -1,9 +1,15 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 
 import { Spinner } from "@/components/ui/spinner";
 
 import { AuthShell } from "../../_components/auth-shell";
 import { ResetPasswordForm } from "../../_components/reset-password-form";
+
+export const metadata: Metadata = {
+  referrer: "no-referrer",
+  robots: { index: false, follow: false },
+};
 
 export default function ResetPasswordPage() {
   return (

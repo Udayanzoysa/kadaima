@@ -13,6 +13,7 @@ export function GoogleAnalytics({ measurementId }: { measurementId?: string | nu
 
   useEffect(() => {
     if (!id || !/^G-[A-Z0-9]+$/i.test(id)) return;
+    if (/^\/(?:auth\/v1\/)?reset-password\/?$/.test(window.location.pathname)) return;
 
     let idleId: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;

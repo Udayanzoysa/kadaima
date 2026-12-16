@@ -46,6 +46,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { APP_CONFIG } from "@/config/app-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { getClientCookie } from "@/lib/cookie.client";
 
 import {
@@ -62,6 +63,7 @@ import {
   type UserTeam,
 } from "./data";
 import { getUsersColumns } from "./users-columns";
+import { UserPasswordResetDialog } from "./user-password-reset-dialog";
 import { UsersTable } from "./users-table";
 
 const STUDENT_ROLE_VALUE = "None";
@@ -118,6 +120,7 @@ function getDecodedToken(token: string | null | undefined) {
 }
 
 export function Users({ users: initialUsers }: { users?: UserRow[] }) {
+  const { t } = useI18n();
   const [usersList, setUsersList] = useState<UserRow[]>(initialUsers ?? []);
   const [rolesList, setRolesList] = useState<BackendRole[]>([]);
   const [loading, setLoading] = useState(!initialUsers);
@@ -152,6 +155,7 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
   // Activate teacher profile
   const [activateTarget, setActivateTarget] = useState<UserRow | null>(null);
   const [isActivating, setIsActivating] = useState(false);
+  const [passwordResetTarget, setPasswordResetTarget] = useState<UserRow | null>(null);
 
   useEffect(() => {
     if (selectedUserForModal) {
@@ -188,6 +192,7 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
   // Platform owner / SUPER_ADMIN can manage delegation flags; root alone grants SUPER_ADMIN
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
   const [isRootCaller, setIsRootCaller] = useState(false);
+  const [canResetRootPassword, setCanResetRootPassword] = useState(false);
 
   useEffect(() => {
     const token = getClientCookie("session_token");
@@ -196,6 +201,7 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
     const role = decoded?.role as string | undefined;
     setIsRootCaller(isRootPlatformOwner(email));
     setIsPlatformOwner(role === "SUPER_ADMIN" || isRootPlatformOwner(email));
+    setCanResetRootPassword(role === "SUPER_ADMIN");
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -500,8 +506,15 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
         setDeleteMode("hard");
       },
       (user) => setActivateTarget(user),
+      canResetRootPassword
+        ? {
+            label: t("userPasswordReset.action"),
+            canOpen: (user) => Boolean(user.id && isRootPlatformOwner(user.email)),
+            onOpen: setPasswordResetTarget,
+          }
+        : undefined,
     );
-  }, [isPlatformOwner, fetchData, usersList]);
+  }, [isPlatformOwner, fetchData, usersList, isRootCaller, canResetRootPassword, t]);
 
   const table = useReactTable({
     data: usersList,
@@ -694,6 +707,10 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
 
         <UsersTable table={table} />
       </CardContent>
+
+      {passwordResetTarget && (
+        <UserPasswordResetDialog user={passwordResetTarget} onClose={() => setPasswordResetTarget(null)} />
+      )}
 
       <AlertDialog
         open={!!activateTarget}

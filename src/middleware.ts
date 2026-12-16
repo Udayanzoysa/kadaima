@@ -84,9 +84,10 @@ function isAccountPath(pathname: string) {
 export function middleware(req: NextRequest) {
   const token = req.cookies.get("session_token")?.value;
   const { pathname } = req.nextUrl;
+  const isPasswordReset = pathname === "/reset-password" || pathname === "/auth/v1/reset-password";
 
   // Logged-in users on auth pages → role home (students must not land on /admin)
-  if (token && isAuthPage(pathname)) {
+  if (token && isAuthPage(pathname) && !isPasswordReset) {
     const payload = decodeJwtPayload(token);
     const dest = payload?.team === "Student" ? "/" : "/admin/default";
     return NextResponse.redirect(new URL(dest, req.url));

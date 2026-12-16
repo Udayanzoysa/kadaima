@@ -1,4 +1,26 @@
 {
+  "userPasswordReset": {
+    "action": "Reset password",
+    "forAccount": "Choose a reset method for {email}.",
+    "rootForAccount": "The root owner uses a one-time link sent to {email} to choose a new password.",
+    "inactive": "Activate this account before requesting a password reset.",
+    "help": "Send a reset link by email or create a one-time link to share privately. The user chooses their new password.",
+    "sessionExpired": "Your session has expired. Sign in again.",
+    "forbidden": "You do not have permission to reset this account.",
+    "rateLimited": "Too many attempts. Wait a moment and try again.",
+    "emailFailed": "The reset email could not be sent. You can create a manual link.",
+    "rootEmailFailed": "The reset email could not be sent. Try again once email delivery is restored.",
+    "requestFailed": "Could not complete the reset request. Try again.",
+    "emailSent": "Reset email sent to {email}.",
+    "shareHint": "Share this one-time link privately with the user. It expires on {expires}.",
+    "linkLabel": "One-time password reset link",
+    "copied": "Reset link copied.",
+    "copyManually": "Select and copy the link above.",
+    "close": "Close",
+    "manual": "Create manual link",
+    "email": "Send reset email",
+    "copy": "Copy link"
+  },
   "quiz": {
     "addQuiz": "Add Quiz",
     "addQuizDescription": "Create a quiz in English, Sinhala, and/or Tamil.",

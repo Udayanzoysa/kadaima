@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -59,8 +59,46 @@ const formSchema = z
   });
 
 type FormValues = z.infer<typeof formSchema>;
+type EmailResetLink = { email: string; code: string };
 
 export function ResetPasswordForm() {
+  const [fragmentLink, setFragmentLink] = useState<EmailResetLink | null | undefined>();
+
+  useEffect(() => {
+    function readFragment() {
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      if (fragment.get("channel") !== "EMAIL" || !fragment.has("code")) {
+        setFragmentLink((previous) => previous ?? null);
+        return;
+      }
+
+      const email = fragment.get("email")?.trim();
+      const code = fragment.get("code")?.trim();
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+      setFragmentLink(email && code ? { email, code } : null);
+    }
+
+    readFragment();
+    window.addEventListener("hashchange", readFragment);
+    return () => window.removeEventListener("hashchange", readFragment);
+  }, []);
+
+  if (fragmentLink === undefined) {
+    return (
+      <div className="flex justify-center py-8">
+        <Spinner className="size-6 text-kd-primary" />
+      </div>
+    );
+  }
+
+  return <ResetPasswordFields key={fragmentLink?.code} fragmentLink={fragmentLink} />;
+}
+
+function ResetPasswordFields({ fragmentLink }: { fragmentLink: EmailResetLink | null }) {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,14 +106,10 @@ export function ResetPasswordForm() {
   const [linkStatus, setLinkStatus] = useState<"checking" | "valid" | "invalid" | "manual">("checking");
   const [linkError, setLinkError] = useState("");
 
-  const linkEmail = searchParams.get("email")?.trim() || "";
-  const linkCode = (searchParams.get("code") || searchParams.get("token") || "").trim();
-  const linkChannel = searchParams.get("channel") === "SMS" ? ("SMS" as const) : ("EMAIL" as const);
-
-  const isEmailMagicLink = useMemo(
-    () => linkChannel === "EMAIL" && Boolean(linkEmail && linkCode),
-    [linkChannel, linkEmail, linkCode],
-  );
+  const linkEmail = fragmentLink?.email ?? (searchParams.get("email")?.trim() || "");
+  const linkCode = fragmentLink?.code ?? (searchParams.get("code") || searchParams.get("token") || "").trim();
+  const linkChannel = !fragmentLink && searchParams.get("channel") === "SMS" ? "SMS" : "EMAIL";
+  const isEmailMagicLink = linkChannel === "EMAIL" && Boolean(linkEmail && linkCode);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -103,6 +137,7 @@ export function ResetPasswordForm() {
 
     fetch(`${APP_CONFIG.apiUrl}/auth/validate-reset-token`, {
       method: "POST",
+      referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         channel: "EMAIL",
@@ -154,6 +189,7 @@ export function ResetPasswordForm() {
 
       const response = await fetch(`${APP_CONFIG.apiUrl}/auth/reset-password`, {
         method: "POST",
+        referrerPolicy: "no-referrer",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });

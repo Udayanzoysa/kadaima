@@ -3,7 +3,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { parse } from "date-fns";
-import { Check, Clock, Mail, MoreHorizontal, X } from "lucide-react";
+import { Check, Clock, KeyRound, Mail, MoreHorizontal, X } from "lucide-react";
 import { siGoogle } from "simple-icons";
 import { toast } from "sonner";
 
@@ -188,6 +188,7 @@ export const getUsersColumns = (
   onSoftDelete?: (user: UserRow) => void,
   onHardDelete?: (user: UserRow) => void,
   onActivateTeacher?: (user: UserRow) => void,
+  passwordReset?: { label: string; canOpen: (user: UserRow) => boolean; onOpen: (user: UserRow) => void },
 ): ColumnDef<UserRow>[] => [
   {
     id: "select",
@@ -337,6 +338,12 @@ export const getUsersColumns = (
               <DropdownMenuItem onClick={() => onAction?.("view", row.original)}>View profile</DropdownMenuItem>
               {isRoot ? null : (
                 <DropdownMenuItem onClick={() => onAction?.("edit", row.original)}>Edit user</DropdownMenuItem>
+              )}
+              {passwordReset?.canOpen(row.original) && (
+                <DropdownMenuItem onSelect={() => passwordReset.onOpen(row.original)}>
+                  <KeyRound className="size-4" />
+                  {passwordReset.label}
+                </DropdownMenuItem>
               )}
               {row.original.teacherProfile?.reviewStatus === "Pending" && !isRoot ? (
                 <>
