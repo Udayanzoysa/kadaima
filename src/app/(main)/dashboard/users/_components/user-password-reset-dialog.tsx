@@ -24,10 +24,12 @@ export function UserPasswordResetDialog({ user, onClose }: { user: UserRow; onCl
   const [copyStatus, setCopyStatus] = useState<"copied" | "copyManually" | null>(null);
   const active = user.status === "Active";
   const emailOnly = isRootPlatformOwner(user.email);
+  const canSendEmail = active && result === null;
+  const canCreateManualLink = active && !emailOnly && result?.delivery !== "manual";
 
   async function requestReset(delivery: Delivery) {
-    if (!user.id || !active || pending || result) return;
-    if (emailOnly && delivery === "manual") return;
+    if (!user.id || pending) return;
+    if (delivery === "email" ? !canSendEmail : !canCreateManualLink) return;
     const token = getClientCookie("session_token");
     if (!token) {
       setErrorKey("sessionExpired");
@@ -99,7 +101,12 @@ export function UserPasswordResetDialog({ user, onClose }: { user: UserRow; onCl
         {errorKey && <p role="alert" className="text-destructive text-sm">{t(`userPasswordReset.${errorKey}`)}</p>}
 
         {result?.delivery === "email" && (
-          <p role="status" className="text-sm">{t("userPasswordReset.emailSent", { email: user.email })}</p>
+          <div className="space-y-2">
+            <p role="status" className="text-sm">{t("userPasswordReset.emailSent", { email: user.email })}</p>
+            {canCreateManualLink && (
+              <p className="text-muted-foreground text-sm">{t("userPasswordReset.manualAfterEmail")}</p>
+            )}
+          </div>
         )}
         {result?.delivery === "manual" && (
           <div className="space-y-2">
@@ -114,23 +121,21 @@ export function UserPasswordResetDialog({ user, onClose }: { user: UserRow; onCl
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           <Button type="button" variant="outline" onClick={onClose} disabled={pending !== null}>
             {t("userPasswordReset.close")}
           </Button>
-          {active && !result && (
-            <>
-              {!emailOnly && (
-                <Button type="button" variant="secondary" disabled={pending !== null} onClick={() => void requestReset("manual")}>
-                  {pending === "manual" && <Spinner className="size-4" />}
-                  {t("userPasswordReset.manual")}
-                </Button>
-              )}
-              <Button type="button" disabled={pending !== null} onClick={() => void requestReset("email")}>
-                {pending === "email" && <Spinner className="size-4" />}
-                {t("userPasswordReset.email")}
-              </Button>
-            </>
+          {canCreateManualLink && (
+            <Button type="button" variant="secondary" disabled={pending !== null} onClick={() => void requestReset("manual")}>
+              {pending === "manual" && <Spinner className="size-4" />}
+              {t("userPasswordReset.manual")}
+            </Button>
+          )}
+          {canSendEmail && (
+            <Button type="button" disabled={pending !== null} onClick={() => void requestReset("email")}>
+              {pending === "email" && <Spinner className="size-4" />}
+              {t("userPasswordReset.email")}
+            </Button>
           )}
           {result?.delivery === "manual" && (
             <Button type="button" onClick={() => void copyLink()}>{t("userPasswordReset.copy")}</Button>

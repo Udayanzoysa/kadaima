@@ -12,6 +12,7 @@
     "rootEmailFailed": "The reset email could not be sent. Try again once email delivery is restored.",
     "requestFailed": "Could not complete the reset request. Try again.",
     "emailSent": "Reset email sent to {email}.",
+    "manualAfterEmail": "If the email hasn’t arrived, create a manual link. It replaces the emailed link.",
     "shareHint": "Share this one-time link privately with the user. It expires on {expires}.",
     "linkLabel": "One-time password reset link",
     "copied": "Reset link copied.",

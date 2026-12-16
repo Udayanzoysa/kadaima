@@ -192,7 +192,7 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
   // Platform owner / SUPER_ADMIN can manage delegation flags; root alone grants SUPER_ADMIN
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
   const [isRootCaller, setIsRootCaller] = useState(false);
-  const [canResetRootPassword, setCanResetRootPassword] = useState(false);
+  const [canResetPasswords, setCanResetPasswords] = useState(false);
 
   useEffect(() => {
     const token = getClientCookie("session_token");
@@ -201,7 +201,7 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
     const role = decoded?.role as string | undefined;
     setIsRootCaller(isRootPlatformOwner(email));
     setIsPlatformOwner(role === "SUPER_ADMIN" || isRootPlatformOwner(email));
-    setCanResetRootPassword(role === "SUPER_ADMIN");
+    setCanResetPasswords(role === "SUPER_ADMIN");
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -506,15 +506,15 @@ export function Users({ users: initialUsers }: { users?: UserRow[] }) {
         setDeleteMode("hard");
       },
       (user) => setActivateTarget(user),
-      canResetRootPassword
+      canResetPasswords
         ? {
             label: t("userPasswordReset.action"),
-            canOpen: (user) => Boolean(user.id && isRootPlatformOwner(user.email)),
+            canOpen: (user) => Boolean(user.id && (isRootCaller || isRootPlatformOwner(user.email))),
             onOpen: setPasswordResetTarget,
           }
         : undefined,
     );
-  }, [isPlatformOwner, fetchData, usersList, isRootCaller, canResetRootPassword, t]);
+  }, [isPlatformOwner, fetchData, usersList, isRootCaller, canResetPasswords, t]);
 
   const table = useReactTable({
     data: usersList,
